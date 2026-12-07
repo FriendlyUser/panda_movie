@@ -1,0 +1,4 @@
+# Everything the film kit makes
+/film/.build/
+__pycache__/
+*.pyc
