@@ -29,6 +29,15 @@ As of 7 December 2026.
 
 **Done**
 
+- **The film itself**, made on GitHub by "Make the movie" (real) on 7 December 2026.
+  [Run 47873115461](https://github.com/FriendlyUser/panda_movie/actions/runs/47873115461)
+  rendered its 1,200 frames, in 1 hour 52 minutes. Then
+  [run 47895685304](https://github.com/FriendlyUser/panda_movie/actions/runs/47895685304), with
+  the workflows as they are now, took those frames from the cache, checked that every one was
+  there, and joined them again, in 9 minutes. As that run's `probe.md` measures it, the film is
+  1920 x 1080 at 24 frames a second, 1,200 frames and 50.0 seconds long, H.264 High in yuv420p,
+  with stereo AAC sound at 48 kHz, at -14.0 LUFS with a true peak of -1.2 dBFS, and 129 MB. It
+  is on both runs' pages, as the artifact `pao-real`, until 7 March 2027.
 - **The story and the cut** (`film/pao/STORY.md`): 13 shots and 1,200 frames, exactly 50 seconds
   at 24 frames a second.
 - **The making of it**: every shot, set, prop and move, and the sound. Each shot went through
@@ -42,21 +51,11 @@ As of 7 December 2026.
   end in 12 minutes: 50.0 seconds at 640 x 360, at -14.0 LUFS
   ([run 47887510264](https://github.com/FriendlyUser/panda_movie/actions/runs/47887510264)).
 
-**Under way**
-
-The final render, on GitHub:
-[run 47873115461](https://github.com/FriendlyUser/panda_movie/actions/runs/47873115461) of "Make
-the movie" (real), started at 16:59 UTC on 7 December 2026. By 18:20 it had rendered 12 of the
-13 shots, and the last, S07 choice, was still going. When the run ends, the film is on its page,
-as the artifact `pao-real` (see "On GitHub"). If a shot fails, "Re-run failed jobs" there
-carries on from the frames it kept.
-
-Rendered frames are not kept in git (`film/.build/` is ignored). GitHub keeps them in its cache,
-and drops any it has not used for 7 days: after that, or on a computer of your own, they are
-rendered again.
-
 **Not done**
 
+- Nobody has watched the film GitHub made. Its shots were reviewed as they were made (see "How
+  the film was reviewed"), and the film was measured (above), but it has not been played
+  through as it will go up.
 - The film has not been uploaded to YouTube.
 - The repository has no licence (see "Licences").
 - A few small faults were let stand (see "Known faults").
@@ -174,11 +173,11 @@ short for `python film/make.py`.
 | `python film/make.py pao rough` | one frame in three at 640 x 360, joined with the sound into a rough cut | `pao/rough/`, `pao/pao_rough.mp4` | some 45 minutes |
 | `python film/make.py pao sheet helmet` | a dozen of a shot's rough frames on a sheet, to see it move | `pao/sheets/helmet_rough.png` | seconds |
 | `python film/make.py pao draft` | every frame at 960 x 540, joined with the sound | `pao/draft/`, `pao/pao_draft.mp4` | hours |
-| `python film/make.py pao final` | every frame at 1280 x 720 (scaled up to 1920 x 1080 in the cut) | `pao/final/` | some 6 hours |
+| `python film/make.py pao final` | every frame at 1280 x 720 (scaled up to 1920 x 1080 in the cut) | `pao/final/` | some 7 hours |
 | `python film/make.py pao sound` | the sound alone, and a picture of it | `pao/sound.wav`, `pao/sound.png` | 15 s |
 | `python film/make.py pao cut` | the frames there are, and the sound, joined into the film | `pao/pao.mp4` | minutes |
 | `python film/make.py pao thumb` | the picture YouTube shows | `pao/thumbnail.png` | a moment |
-| `python film/make.py pao all` | check, sound, final, cut and thumb: the film as it is uploaded | `pao/final/`, `pao/sound.wav`, `pao/sound.png`, `pao/pao.mp4`, `pao/thumbnail.png` | some 6 hours |
+| `python film/make.py pao all` | check, sound, final, cut and thumb: the film as it is uploaded | `pao/final/`, `pao/sound.wav`, `pao/sound.png`, `pao/pao.mp4`, `pao/thumbnail.png` | some 7 hours |
 
 `rough`, `draft`, `final`, `stills`, `sheet` and `all` can be given shot names (or the start of
 one) to work on those shots alone: `make.py pao final grove helmet`. `frames` takes one shot and
@@ -188,13 +187,27 @@ the final.
 
 `rough` and `draft` make the sound only if there is none yet: see "Sound".
 
-The final render's time is mostly in four shots:
+Where the final render's time goes, as GitHub took it in the real run of 7 December 2026, each
+shot on a runner of its own:
 
-- grove: about 26 seconds a frame, for 135 frames.
-- choice and helmet: the longest shots, at 195 and 165 frames.
-- wake: about 24 seconds a frame.
+| Shot | Frames | A frame | The shot |
+|---|---|---|---|
+| S01 wake | 75 | 25 s | 32 min |
+| S02 thaw | 75 | 28 s | 35 min |
+| S03 dome | 75 | 23 s | 29 min |
+| S04 grove | 135 | 13 s | 28 min |
+| S05 capsule | 90 | 36 s | 53 min |
+| S06 seed | 60 | 27 s | 27 min |
+| S07 choice | 195 | 32 s | 104 min |
+| S08 drawing | 30 | 28 s | 14 min |
+| S09 helmet | 165 | 24 s | 66 min |
+| S10 ridge | 75 | 9 s | 11 min |
+| S11 earth | 90 | 8 s | 12 min |
+| S12 pod | 45 | 13 s | 10 min |
+| S13 leap | 90 | 6 s | 8 min |
 
-The Moon's shots are quickest, at 8 to 10 seconds a frame.
+One after another, that is about 7 hours. The shots in the loft and the vault take 24 to 36
+seconds a frame; the Moon's take 6 to 13.
 
 ## On GitHub
 
@@ -220,6 +233,8 @@ choose "Make the movie", then "Run workflow", and choose:
   `make.py pao rough` makes. About 12 minutes.
 - **real**: the film as it goes up to YouTube, and its thumbnail. It is what `make.py pao all`
   makes. About two hours, most of them for its longest shot, S07 choice.
+
+A run whose frames are all in the cache renders none of them, and takes under 10 minutes.
 
 From a terminal with GitHub's CLI:
 
@@ -275,14 +290,14 @@ Things to know:
 - **Time limit.** GitHub stops a job after 6 hours. So that a shot that runs long keeps what it
   rendered, its render is stopped after 335 minutes, and its job after 355: the frames it made
   go to the cache, the shot fails, and "Re-run failed jobs" carries on from them. The longest
-  shot, S07 choice, takes about two hours.
+  shot, S07 choice, takes about 1 hour 45 minutes.
 - **The cache.** GitHub keeps up to 10 GB of cache for a repository. It drops what was used
   least recently when that is full, and anything not used for 7 days. The final frames of the
-  whole film come to about 1.1 GB.
+  whole film come to about 1.2 GB.
 - **What it costs.** Nothing, on a public repository's standard runners. On a private one, the
-  runs count against the account's Actions minutes: here a real run's jobs come to about 8 hours
-  in all, and a test's to about 1 hour. A private repository's runners can be slower, which
-  makes both longer.
+  runs count against the account's Actions minutes: here a real run's jobs came to about 7.5
+  hours in all, and a test's to about 1 hour. A private repository's runners can be slower,
+  which makes both longer.
 
 ## How the film is put together
 
@@ -459,17 +474,25 @@ These were let stand, for this version:
 
 ## What is left to do
 
-1. **The final render**, and the film from it: under way on GitHub (see "Where it stands").
-   When the run ends, download `pao-real` from its page, and keep it.
-2. **Check the film before it goes up.** It should be:
+1. **Download the film, keep it, and watch it.** It is the artifact `pao-real` on the page of
+   [run 47895685304](https://github.com/FriendlyUser/panda_movie/actions/runs/47895685304), and
+   GitHub deletes it on 7 March 2027. From a terminal:
+
+   ```bash
+   gh run download 47895685304 -R FriendlyUser/panda_movie -n pao-real
+   ```
+
+   Watch it on a phone, as most people will see it, and listen for the silence after the
+   airlock opens.
+2. **Check a film made again before it goes up**, after a change. It should be:
    - 1920 x 1080, at 24 frames a second;
    - 50.0 seconds long;
    - H.264 High, yuv420p;
    - AAC at 48 kHz;
    - -14 LUFS.
 
-   From GitHub, `gh run download <run id> -n pao-real` fetches the film, and its `probe.md`
-   has all of this. For a film made on your own computer:
+   A film made on GitHub has all of this in its `probe.md`. For a film made on your own
+   computer:
 
    ```bash
    ffprobe -v error -show_entries stream=codec_name,profile,width,height,pix_fmt,r_frame_rate,sample_rate:format=duration -of default=noprint_wrappers=1 film/.build/pao/pao.mp4
@@ -479,9 +502,7 @@ These were let stand, for this version:
    ffmpeg -hide_banner -nostats -i film/.build/pao/pao.mp4 -vn -af ebur128 -f null - 2>&1 | sed -n '/Summary:/,$p'
    ```
 
-   The second gives the loudness: its line `I:` should say -14.0 LUFS.
-
-   Watch it on a phone, and listen for the silence after the airlock opens.
+   The second gives the loudness: its line `I:` should say -14.0 LUFS. Then watch it, as above.
 3. **Upload it to YouTube**, as `film/pao/upload.md` says. It has the title, the description,
    the tags, the settings to choose, and the thumbnail.
 4. **Choose a licence** (see "Licences").
