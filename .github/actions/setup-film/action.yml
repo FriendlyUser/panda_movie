@@ -29,7 +29,7 @@ runs:
 
     - name: The system's packages, from the cache
       id: debs
-      uses: actions/cache/restore@v4
+      uses: actions/cache/restore@v6
       with:
         path: ~/.film-debs/*.deb
         key: ${{ steps.apt.outputs.key }}
@@ -47,13 +47,13 @@ runs:
 
     - name: The system's packages, kept for the jobs after this one
       if: steps.debs.outputs.cache-hit != 'true'
-      uses: actions/cache/save@v4
+      uses: actions/cache/save@v6
       with:
         path: ~/.film-debs/*.deb
         key: ${{ steps.apt.outputs.key }}
 
     - name: Python 3.13
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@v7
       with:
         python-version: "3.13"
         cache: pip
@@ -65,7 +65,7 @@ runs:
 
     - name: Forma, from the cache
       id: cached
-      uses: actions/cache/restore@v4
+      uses: actions/cache/restore@v6
       with:
         path: ~/.forma
         key: forma-${{ inputs.forma }}-${{ runner.os }}-${{ runner.arch }}
@@ -86,7 +86,7 @@ runs:
 
     - name: Forma, kept for the jobs after this one
       if: steps.cached.outputs.cache-hit != 'true'
-      uses: actions/cache/save@v4
+      uses: actions/cache/save@v6
       with:
         path: ~/.forma
         key: ${{ steps.cached.outputs.cache-primary-key }}

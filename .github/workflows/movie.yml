@@ -43,7 +43,7 @@ jobs:
       look: ${{ steps.plan.outputs.look }}
       every: ${{ steps.plan.outputs.every }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up the film kit
         uses: ./.github/actions/setup-film
@@ -83,7 +83,7 @@ jobs:
       LOOK: ${{ needs.plan.outputs.look }}
       EVERY: ${{ needs.plan.outputs.every }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up the film kit
         uses: ./.github/actions/setup-film
@@ -107,7 +107,7 @@ jobs:
           echo "tools=$( { cat film/requirements.txt; echo "$FORMA_COMMIT"; } | sha1sum | cut -c1-8)" >> "$GITHUB_OUTPUT"
 
       - name: Frames rendered before, from the cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ${{ steps.stamp.outputs.frames }}
           key: frames-${{ env.FILM }}-${{ env.LOOK }}-${{ env.SHOT }}-${{ steps.stamp.outputs.stamp }}-${{ steps.stamp.outputs.tools }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -132,13 +132,13 @@ jobs:
 
       - name: The frames to the cache, for the next run
         if: always() && steps.after.outcome == 'success' && steps.after.outputs.n != steps.before.outputs.n
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ${{ steps.stamp.outputs.frames }}
           key: frames-${{ env.FILM }}-${{ env.LOOK }}-${{ env.SHOT }}-${{ steps.stamp.outputs.stamp }}-${{ steps.stamp.outputs.tools }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: The frames to the job that joins them
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: frames-${{ matrix.shot }}
           path: ${{ steps.stamp.outputs.frames }}
@@ -157,13 +157,13 @@ jobs:
       LOOK: ${{ needs.plan.outputs.look }}
       MOVIE: ${{ inputs.movie }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up the film kit
         uses: ./.github/actions/setup-film
 
       - name: The frames of every shot
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: frames-*
           path: film/.build/${{ env.FILM }}/${{ needs.plan.outputs.look }}
@@ -225,7 +225,7 @@ jobs:
           } | tee probe.md | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: The film, as the run's artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ env.FILM }}-${{ inputs.movie }}
           path: |
