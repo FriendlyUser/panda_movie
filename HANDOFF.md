@@ -231,7 +231,9 @@ How it runs:
      test;
    - keeps its frames in the cache for the next run, even when it fails or is cut short.
 3. **Join the film.** This job downloads every shot's frames, then makes the sound, joins the
-   cut, makes the thumbnail, and measures the result. A test makes a thumbnail only if the frame
+   cut, makes the thumbnail, and measures the result. A real run first checks that every frame
+   is there, and stops if one is not: the cut would stand in for it with the frame before, which
+   a test wants and the real film does not. A test makes a thumbnail only if the frame
    it shows is one of those the test rendered (one in three); THUMBNAIL, in `pao/film.py`, names
    that frame. If not, the test goes on without one.
 
@@ -240,8 +242,9 @@ What comes out is on the run's page, under Artifacts: `pao-test` or `pao-real`. 
 - the film, `pao_rough.mp4` or `pao.mp4`;
 - `thumbnail.png`;
 - `sound.png`, a picture of the sound;
-- `probe.md`, which is also on the run's page. It holds the film's streams as ffprobe reads them,
-  and its loudness as YouTube measures it: the integrated loudness should be -14 LUFS.
+- `probe.md`, which is also on the run's page and in the join's log. It holds the film's streams
+  as ffprobe reads them, and its loudness as YouTube measures it: the integrated loudness should
+  be -14 LUFS.
 
 Each shot's frames are kept there too for seven days, as `frames-<shot>`.
 

@@ -174,6 +174,29 @@ jobs:
           for folder in frames-*; do mv "$folder" "${folder#frames-}"; done
           ls
 
+      - name: Every frame is there
+        # The cut stands in for a frame that is not there with the one before it, which a test
+        # wants (it renders one frame in three) and the real film does not: a shot whose frames
+        # did not all come through stops it here.
+        if: inputs.movie == 'real'
+        run: |
+          python - <<'PY'
+          import os, sys
+          sys.path.insert(0, "film")
+          from kit.film import Film
+          from kit.shoot import folder_of
+          film = Film(os.environ["FILM"])
+          short = []
+          for shot in film.shots:
+              folder = folder_of(film, shot, os.environ["LOOK"])
+              there = {p.stem for p in folder.glob("[0-9][0-9][0-9][0-9].png")} if folder.exists() else set()
+              gone = [i for i in range(shot.frames) if "%04d" % i not in there]
+              if gone:
+                  short.append("%s: %d of its %d frames are not there, the first %d" % (shot.name, len(gone), shot.frames, gone[0]))
+          print("\n".join(short) or "All %d frames of the %d shots are there." % (film.frames, len(film.shots)))
+          sys.exit(1 if short else 0)
+          PY
+
       - name: The sound
         run: python film/make.py "$FILM" sound
 
@@ -194,12 +217,12 @@ jobs:
             echo "### $film ($MOVIE)"
             echo
             echo '```'
-            ffprobe -v error -show_entries stream=codec_name,profile,width,height,pix_fmt,r_frame_rate,sample_rate,channels:format=duration,size,bit_rate \
+            ffprobe -v error -show_entries stream=codec_name,profile,width,height,pix_fmt,r_frame_rate,nb_frames,sample_rate,channels:format=duration,size,bit_rate \
               -of default=noprint_wrappers=1 "$film"
             echo
             ffmpeg -hide_banner -nostats -i "$film" -vn -af ebur128=peak=true -f null - 2>&1 | sed -n '/Summary:/,$p'
             echo '```'
-          } | tee probe.md >> "$GITHUB_STEP_SUMMARY"
+          } | tee probe.md | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: The film, as the run's artifact
         uses: actions/upload-artifact@v4
