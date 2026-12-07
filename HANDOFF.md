@@ -38,12 +38,22 @@ As of 7 December 2026.
   - `make.py pao check`: "nothing wrong".
 - **What goes up to YouTube with it** (`film/pao/upload.md`): the title, description, tags,
   settings and thumbnail.
+- **Making the movie on GitHub** (see "On GitHub"). A test run made the rough cut from start to
+  end in 12 minutes: 50.0 seconds at 640 x 360, at -14.0 LUFS
+  ([run 47887510264](https://github.com/FriendlyUser/panda_movie/actions/runs/47887510264)).
 
 **Under way**
 
-The final render, on the machine where the film was made. Rendered frames are not kept in git
-(`film/.build/` is ignored), so whoever carries on makes them again: on GitHub (see "On GitHub")
-or on their own computer.
+The final render, on GitHub:
+[run 47873115461](https://github.com/FriendlyUser/panda_movie/actions/runs/47873115461) of "Make
+the movie" (real), started at 16:59 UTC on 7 December 2026. By 18:20 it had rendered 12 of the
+13 shots, and the last, S07 choice, was still going. When the run ends, the film is on its page,
+as the artifact `pao-real` (see "On GitHub"). If a shot fails, "Re-run failed jobs" there
+carries on from the frames it kept.
+
+Rendered frames are not kept in git (`film/.build/` is ignored). GitHub keeps them in its cache,
+and drops any it has not used for 7 days: after that, or on a computer of your own, they are
+rendered again.
 
 **Not done**
 
@@ -207,9 +217,9 @@ The Moon's shots are quickest, at 8 to 10 seconds a frame.
 choose "Make the movie", then "Run workflow", and choose:
 
 - **test**: the rough cut, one frame in three at 640 x 360, with the sound. It is what
-  `make.py pao rough` makes. Some 15 to 20 minutes.
+  `make.py pao rough` makes. About 12 minutes.
 - **real**: the film as it goes up to YouTube, and its thumbnail. It is what `make.py pao all`
-  makes. Some one and a half hours.
+  makes. About two hours, most of them for its longest shot, S07 choice.
 
 From a terminal with GitHub's CLI:
 
@@ -246,7 +256,8 @@ What comes out is on the run's page, under Artifacts: `pao-test` or `pao-real`. 
   as ffprobe reads them, and its loudness as YouTube measures it: the integrated loudness should
   be -14 LUFS.
 
-Each shot's frames are kept there too for seven days, as `frames-<shot>`.
+GitHub keeps it there for 90 days: download the film to keep it longer. Each shot's frames are
+kept there too, for seven days, as `frames-<shot>`.
 
 Things to know:
 
@@ -264,12 +275,14 @@ Things to know:
 - **Time limit.** GitHub stops a job after 6 hours. So that a shot that runs long keeps what it
   rendered, its render is stopped after 335 minutes, and its job after 355: the frames it made
   go to the cache, the shot fails, and "Re-run failed jobs" carries on from them. The longest
-  shot takes about an hour.
+  shot, S07 choice, takes about two hours.
 - **The cache.** GitHub keeps up to 10 GB of cache for a repository. It drops what was used
   least recently when that is full, and anything not used for 7 days. The final frames of the
   whole film come to about 1.1 GB.
-- **What it costs.** Nothing, on a public repository's standard runners. On a private one, a
-  real run uses about 7 hours of the account's Actions minutes, and a test about 1 to 2 hours.
+- **What it costs.** Nothing, on a public repository's standard runners. On a private one, the
+  runs count against the account's Actions minutes: here a real run's jobs come to about 8 hours
+  in all, and a test's to about 1 hour. A private repository's runners can be slower, which
+  makes both longer.
 
 ## How the film is put together
 
@@ -446,7 +459,8 @@ These were let stand, for this version:
 
 ## What is left to do
 
-1. **The final render**, and the film from it: Make the movie, real (or `make.py pao all`).
+1. **The final render**, and the film from it: under way on GitHub (see "Where it stands").
+   When the run ends, download `pao-real` from its page, and keep it.
 2. **Check the film before it goes up.** It should be:
    - 1920 x 1080, at 24 frames a second;
    - 50.0 seconds long;

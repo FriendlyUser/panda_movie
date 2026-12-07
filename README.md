@@ -43,8 +43,8 @@ this folder, once the computer is set up as `HANDOFF.md` says ("Setting up a com
 Everything that is made goes into `film/.build/`, which git does not keep.
 
 Or on GitHub, with nothing installed: under Actions, "Make the movie" makes the film, either as
-a test (the rough cut, in some 15 to 20 minutes) or for real (the film for YouTube, in some one
-and a half hours), and leaves it on the run's page to download. `HANDOFF.md` says how.
+a test (the rough cut, in about 12 minutes) or for real (the film for YouTube, in about two
+hours), and leaves it on the run's page to download. `HANDOFF.md` says how.
 
 ## Where this came from
 
