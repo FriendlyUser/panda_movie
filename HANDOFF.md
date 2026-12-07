@@ -264,8 +264,8 @@ The film keeps a few rules. STORY.md says more, under "Colour" and "What holds i
 - **Gold.** There is no warm or gold light before frame 110 of S04, when the lantern comes on.
   Gold is the keepers' colour: the lantern's, and the escape pod's lamp's. The lamp blinks on the
   film's beat, every 30 frames (film frames 907, 937, 967 and so on).
-- **His paws.** After the choice in S07, his paws stay at his chest with the capsule. Food goes
-  up to the mouth; the seed is held at the heart.
+- **The seed at his chest.** After the choice in S07, the seed stays at his chest, and he never
+  lets go of it. Food goes up to the mouth; the seed is held at the heart.
 - **Length.** The film is exactly 50 seconds. `make.py pao check` fails if the shots add up to
   anything else (SECONDS, in `pao/film.py`).
 
@@ -387,5 +387,6 @@ These were let stand, for this version:
 
 The film and the kit were made in the app's repository,
 [FriendlyUser/deskpet_godot](https://github.com/FriendlyUser/deskpet_godot), on its branch
-`claude/modest-maxwell-w0zld0`. The history of every change is there. They were copied here at
-that branch's commit `102da0b`. From here on, the film is worked on in this repository.
+`claude/modest-maxwell-w0zld0`. The history of every change is there. They were copied here from
+that branch, as it was at its commit `636bf69`. From here on, the film is worked on in this
+repository.

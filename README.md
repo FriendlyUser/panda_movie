@@ -48,8 +48,8 @@ and a half hours), and leaves it on the run's page to download. `HANDOFF.md` say
 ## Where this came from
 
 The kit and the film were made in the app's repository, on its branch
-`claude/modest-maxwell-w0zld0`, and copied here from its commit `102da0b`, with Panda's folder
-as the app has it at that commit. Their history is there. Godot's import files for the sprite
+`claude/modest-maxwell-w0zld0`, and copied here from it, as it was at its commit `636bf69`, with
+Panda's folder as the app has it there. Their history is there. Godot's import files for the sprite
 sheets are left out: they only matter inside the app, and Godot makes them again.
 
 ## How AI was used
