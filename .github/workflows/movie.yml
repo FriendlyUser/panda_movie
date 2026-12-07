@@ -1,0 +1,209 @@
+name: Make the movie
+
+# Started by hand: Actions, "Make the movie", "Run workflow", and choose
+#
+#   test   the rough cut: one frame in three, at 640 x 360, joined with the sound. Some 15 to 20
+#          minutes. It is what `make.py pao rough` makes.
+#   real   the film as it goes up to YouTube: every frame at 1280 x 720, joined at 1920 x 1080
+#          with the sound, and its thumbnail. Some one and a half hours. It is what
+#          `make.py pao all` makes.
+#
+# The shots render side by side, a runner each. Each shot's frames are kept in the cache under
+# the shot's stamp: the kit's name for the state of every file the shot is made from. So a run
+# renders only the shots that have changed since the last one, and a shot that was cut short
+# carries on where it stopped. What comes out is the run's artifact: the film, its thumbnail,
+# a picture of its sound, and what ffprobe and ffmpeg say of it (also on the run's page).
+
+on:
+  workflow_dispatch:
+    inputs:
+      movie:
+        description: "test: the rough cut, in minutes. real: the film for YouTube, every frame."
+        type: choice
+        options: [test, real]
+        default: test
+
+permissions:
+  contents: read
+
+concurrency:
+  group: movie-${{ github.ref }}-${{ inputs.movie }}
+  cancel-in-progress: false
+
+env:
+  FILM: pao
+
+jobs:
+  plan:
+    name: Check the film and list its shots
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      shots: ${{ steps.plan.outputs.shots }}
+      look: ${{ steps.plan.outputs.look }}
+      every: ${{ steps.plan.outputs.every }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up the film kit
+        uses: ./.github/actions/setup-film
+
+      - name: The film's checks
+        run: python film/make.py "$FILM" check
+
+      - name: The shots, and how they are rendered
+        id: plan
+        env:
+          MOVIE: ${{ inputs.movie }}
+        run: |
+          python film/make.py "$FILM" list
+          case "$MOVIE" in
+            test) echo "look=rough" >> "$GITHUB_OUTPUT"; echo "every=3" >> "$GITHUB_OUTPUT" ;;
+            real) echo "look=final" >> "$GITHUB_OUTPUT"; echo "every=1" >> "$GITHUB_OUTPUT" ;;
+            *) echo "The movie is test or real, not $MOVIE"; exit 1 ;;
+          esac
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, sys
+          sys.path.insert(0, "film")
+          from kit.film import Film
+          print("shots=" + json.dumps([shot.name for shot in Film(os.environ["FILM"]).shots]))
+          PY
+
+  shot:
+    name: Render ${{ matrix.shot }}
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        shot: ${{ fromJSON(needs.plan.outputs.shots) }}
+    env:
+      SHOT: ${{ matrix.shot }}
+      LOOK: ${{ needs.plan.outputs.look }}
+      EVERY: ${{ needs.plan.outputs.every }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up the film kit
+        uses: ./.github/actions/setup-film
+
+      - name: The shot's stamp, and where its frames go
+        id: stamp
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import os, sys
+          sys.path.insert(0, "film")
+          from kit.film import Film
+          from kit.shoot import folder_of, sized
+          film = Film(os.environ["FILM"])
+          shot = film.shot(os.environ["SHOT"])
+          look = os.environ["LOOK"]
+          print("stamp=" + shot.stamp(repr(sorted(sized(film, look, shot).items()))))     # as kit/shoot.py's shoot() stamps it
+          print("frames=" + os.path.relpath(folder_of(film, shot, look)))
+          PY
+
+      - name: Frames rendered before, from the cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ steps.stamp.outputs.frames }}
+          key: frames-${{ env.FILM }}-${{ env.LOOK }}-${{ env.SHOT }}-${{ steps.stamp.outputs.stamp }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: frames-${{ env.FILM }}-${{ env.LOOK }}-${{ env.SHOT }}-${{ steps.stamp.outputs.stamp }}-
+
+      - name: Count the frames there are
+        id: before
+        env:
+          FRAMES: ${{ steps.stamp.outputs.frames }}
+        run: echo "n=$(find "$FRAMES" -name '[0-9][0-9][0-9][0-9].png' 2>/dev/null | wc -l)" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Render the frames that are not there
+        timeout-minutes: 335
+        run: python film/make.py "$FILM" final "$SHOT" --look "$LOOK" --every "$EVERY"
+
+      - name: Count the frames there are now
+        id: after
+        if: always() && steps.before.outcome == 'success'
+        env:
+          FRAMES: ${{ steps.stamp.outputs.frames }}
+        run: echo "n=$(find "$FRAMES" -name '[0-9][0-9][0-9][0-9].png' 2>/dev/null | wc -l)" | tee -a "$GITHUB_OUTPUT"
+
+      - name: The frames to the cache, for the next run
+        if: always() && steps.after.outcome == 'success' && steps.after.outputs.n != steps.before.outputs.n
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ steps.stamp.outputs.frames }}
+          key: frames-${{ env.FILM }}-${{ env.LOOK }}-${{ env.SHOT }}-${{ steps.stamp.outputs.stamp }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: The frames to the job that joins them
+        uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.shot }}
+          path: ${{ steps.stamp.outputs.frames }}
+          include-hidden-files: true          # they are under film/.build, which is hidden
+          overwrite: true                     # a job run again replaces what it uploaded before
+          if-no-files-found: error
+          compression-level: 0                # PNG files are already compressed
+          retention-days: 7
+
+  join:
+    name: Join the film
+    needs: [plan, shot]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      LOOK: ${{ needs.plan.outputs.look }}
+      MOVIE: ${{ inputs.movie }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up the film kit
+        uses: ./.github/actions/setup-film
+
+      - name: The frames of every shot
+        uses: actions/download-artifact@v4
+        with:
+          pattern: frames-*
+          path: film/.build/${{ env.FILM }}/${{ needs.plan.outputs.look }}
+
+      - name: Each shot's frames in a folder of its name, as the kit keeps them
+        run: |
+          cd "film/.build/$FILM/$LOOK"
+          for folder in frames-*; do mv "$folder" "${folder#frames-}"; done
+          ls
+
+      - name: The sound
+        run: python film/make.py "$FILM" sound
+
+      - name: The cut
+        run: python film/make.py "$FILM" cut --look "$LOOK"
+
+      - name: The thumbnail
+        run: python film/make.py "$FILM" thumb --look "$LOOK"
+
+      - name: What ffprobe and ffmpeg say of it
+        run: |
+          cd "film/.build/$FILM"
+          film=$(ls *.mp4)
+          {
+            echo "### $film ($MOVIE)"
+            echo
+            echo '```'
+            ffprobe -v error -show_entries stream=codec_name,profile,width,height,pix_fmt,r_frame_rate,sample_rate,channels:format=duration,size,bit_rate \
+              -of default=noprint_wrappers=1 "$film"
+            echo
+            ffmpeg -hide_banner -nostats -i "$film" -vn -af ebur128=peak=true -f null - 2>&1 | sed -n '/Summary:/,$p'
+            echo '```'
+          } | tee probe.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: The film, as the run's artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.FILM }}-${{ inputs.movie }}
+          path: |
+            film/.build/${{ env.FILM }}/*.mp4
+            film/.build/${{ env.FILM }}/thumbnail.png
+            film/.build/${{ env.FILM }}/sound.png
+            film/.build/${{ env.FILM }}/probe.md
+          include-hidden-files: true
+          overwrite: true
+          if-no-files-found: error

@@ -7,6 +7,7 @@ giant panda wakes on the Moon after 5,000 years asleep, starving in a dome that 
 air; he finds one living bamboo seed, does not eat it, and carries it out into the vacuum
 towards a ship home.
 
+    HANDOFF.md           where the work stands, and how to carry it on: start here
     characters/panda/    Panda as the app has it
       *.webp             its 15 clips as sprite sheets: idle, walk, sit, sleep, 4 dances and more
       character.json     how the app plays them
@@ -16,24 +17,33 @@ towards a ship home.
     film/                the film kit and the films
       README.md          the manual
       make.py            makes a film: python3 film/make.py pao all
+      requirements.txt   the Python packages it needs, at the versions the film was made with
       kit/               the tools (a Python package)
       hello/             the smallest film there can be, to copy
       pao/               PAO: the story and the cut (STORY.md), the shots, sets, props and sound,
                          and what goes up to YouTube with it (upload.md)
       test_kit.py        checks of the kit
+    .github/             the checks, run on every push, and "Make the movie", which makes the
+                         film on GitHub: a test cut in minutes, or the real film
 
 The kit poses the same model the app draws Panda's clips from, so Pao, the film's hero, is the
 app's Panda in three dimensions, moved by the app's own code. It builds the sets with
 [Forma](https://github.com/wrong-nebula/forma), renders every frame with
 [Blender](https://www.blender.org) on the processor, makes the sound by code, and joins it all
-into a file YouTube takes as it is. `film/README.md` says what it needs and how to use it. In
-short, from this folder:
+into a file YouTube takes as it is. `HANDOFF.md` says how to set a computer up for it, with
+the versions the film was made with, and `film/README.md` is the kit's manual. In short, from
+this folder, with Python 3.13, ffmpeg and Forma installed:
 
+    pip install -r film/requirements.txt
     python3 film/make.py pao check     # what can be wrong, before a frame is rendered
     python3 film/make.py pao rough     # a rough cut with sound
     python3 film/make.py pao all       # the film, as it is uploaded
 
 Everything that is made goes into `film/.build/`, which git does not keep.
+
+Or on GitHub, with nothing installed: under Actions, "Make the movie" makes the film, either as
+a test (the rough cut, in some 15 to 20 minutes) or for real (the film for YouTube, in some one
+and a half hours), and leaves it on the run's page to download. `HANDOFF.md` says how.
 
 ## Where this came from
 

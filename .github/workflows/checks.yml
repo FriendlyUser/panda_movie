@@ -1,0 +1,34 @@
+name: Checks
+
+# On every push to main and every pull request that touches the film: the kit's own checks
+# (film/test_kit.py, with Blender, Forma and ffmpeg all there, so that none is skipped) and the
+# film's (make.py pao check: everything that can be wrong before a frame is rendered). It takes
+# a few minutes, most of them setting up.
+
+on:
+  push:
+    branches: [main]
+    paths: ["film/**", "characters/**", ".github/**"]
+  pull_request:
+    paths: ["film/**", "characters/**", ".github/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: The kit's checks and the film's
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up the film kit
+        uses: ./.github/actions/setup-film
+
+      - name: The kit's checks
+        run: python film/test_kit.py
+
+      - name: The film's checks
+        run: python film/make.py pao check
