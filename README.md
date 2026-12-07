@@ -23,8 +23,9 @@ towards a ship home.
       pao/               PAO: the story and the cut (STORY.md), the shots, sets, props and sound,
                          and what goes up to YouTube with it (upload.md)
       test_kit.py        checks of the kit
-    .github/             the checks, run on every push, and "Make the movie", which makes the
-                         film on GitHub: a test cut in minutes, or the real film
+    .github/             the checks, run on a push to main or a pull request that changes the
+                         film, and "Make the movie", which makes the film on GitHub: a test
+                         cut in minutes, or the real film
 
 The kit poses the same model the app draws Panda's clips from, so Pao, the film's hero, is the
 app's Panda in three dimensions, moved by the app's own code. It builds the sets with
@@ -32,12 +33,12 @@ app's Panda in three dimensions, moved by the app's own code. It builds the sets
 [Blender](https://www.blender.org) on the processor, makes the sound by code, and joins it all
 into a file YouTube takes as it is. `HANDOFF.md` says how to set a computer up for it, with
 the versions the film was made with, and `film/README.md` is the kit's manual. In short, from
-this folder, with Python 3.13, ffmpeg and Forma installed:
+this folder, once the computer is set up as `HANDOFF.md` says ("Setting up a computer"):
 
-    pip install -r film/requirements.txt
-    python3 film/make.py pao check     # what can be wrong, before a frame is rendered
-    python3 film/make.py pao rough     # a rough cut with sound
-    python3 film/make.py pao all       # the film, as it is uploaded
+    python3.13 -m venv .venv && . .venv/bin/activate && pip install -r film/requirements.txt
+    python film/make.py pao check      # what can be wrong, before a frame is rendered
+    python film/make.py pao rough      # a rough cut with sound
+    python film/make.py pao all        # the film, as it is uploaded
 
 Everything that is made goes into `film/.build/`, which git does not keep.
 

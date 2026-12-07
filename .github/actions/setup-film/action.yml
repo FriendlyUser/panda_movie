@@ -1,9 +1,9 @@
 name: Set up the film kit
 description: >-
   What film/make.py needs, on an Ubuntu 24.04 runner: ffmpeg, the Inter typeface, the system
-  libraries Blender links against, Python 3.13 with film/requirements.txt (Blender as the bpy
-  module among them), and Forma at the commit the film was made with. Forma is built once,
-  then taken from the cache.
+  libraries Blender needs, Python 3.13 with film/requirements.txt (Blender as the bpy module
+  among them), and Forma at the commit the film was made with. The system's packages and Forma
+  are fetched or built once, then taken from the cache.
 
 inputs:
   forma:
@@ -13,18 +13,44 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: System packages
+    - name: The system's packages to install
+      id: apt
       shell: bash
       run: |
-        sudo apt-get update -q
         # ffmpeg joins the film, and fonts-inter has the titles' typeface. Then what Blender's
-        # module needs: the libraries it links against (ldd on bpy/__init__.so), and something
-        # to start its graphics on, though Cycles renders on the processor. Mesa's Vulkan driver
+        # module needs: the libraries it links against (ldd on bpy/__init__.so), and something to
+        # start its graphics on, though Cycles renders on the processor. Mesa's Vulkan driver
         # draws on the processor too, as on the computer the film was made on; without it
         # Blender falls back to EGL, and without that it stops (Aborted, core dumped).
-        sudo apt-get install -y -q --no-install-recommends ffmpeg fonts-inter \
-          libgl1 libglx0 libx11-6 libxext6 libxfixes3 libxi6 libxrender1 libxkbcommon0 libsm6 libice6 \
-          mesa-vulkan-drivers libegl1 libegl-mesa0
+        packages="ffmpeg fonts-inter libgl1 libglx0 libx11-6 libxext6 libxfixes3 libxi6 libxrender1 libxkbcommon0 libsm6 libice6 mesa-vulkan-drivers libegl1 libegl-mesa0"
+        echo "packages=$packages" >> "$GITHUB_OUTPUT"
+        # The packages fetched are kept for as long as the runner's image is the same.
+        echo "key=film-debs-$ImageOS-$ImageVersion-$(echo "$packages" | sha1sum | cut -c1-12)" >> "$GITHUB_OUTPUT"
+
+    - name: The system's packages, from the cache
+      id: debs
+      uses: actions/cache/restore@v4
+      with:
+        path: ~/.film-debs/*.deb
+        key: ${{ steps.apt.outputs.key }}
+
+    - name: The system's packages
+      shell: bash
+      env:
+        PACKAGES: ${{ steps.apt.outputs.packages }}
+      run: |
+        # Ubuntu's mirror is sometimes slow (once, 14 minutes for these): what is in the cache
+        # is not fetched again.
+        mkdir -p ~/.film-debs/partial
+        sudo apt-get update -q
+        sudo apt-get install -y -q --no-install-recommends -o Dir::Cache::Archives="$HOME/.film-debs" $PACKAGES
+
+    - name: The system's packages, kept for the jobs after this one
+      if: steps.debs.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: ~/.film-debs/*.deb
+        key: ${{ steps.apt.outputs.key }}
 
     - name: Python 3.13
       uses: actions/setup-python@v5
@@ -67,7 +93,10 @@ runs:
 
     - name: Forma, where the kit looks for it
       shell: bash
+      env:
+        REV: ${{ inputs.forma }}
       run: |
         echo "FORMA=$HOME/.forma/bin/forma" >> "$GITHUB_ENV"
+        echo "FORMA_COMMIT=$REV" >> "$GITHUB_ENV"
         "$HOME/.forma/bin/forma" --version
         python -c "import bpy; print('Blender', bpy.app.version_string)"

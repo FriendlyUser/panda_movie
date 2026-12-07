@@ -102,13 +102,16 @@ jobs:
           print("stamp=" + shot.stamp(repr(sorted(sized(film, look, shot).items()))))     # as kit/shoot.py's shoot() stamps it
           print("frames=" + os.path.relpath(folder_of(film, shot, look)))
           PY
+          # The stamp does not cover the versions of Blender and the rest, or of Forma: frames
+          # made with others are not taken from the cache.
+          echo "tools=$( { cat film/requirements.txt; echo "$FORMA_COMMIT"; } | sha1sum | cut -c1-8)" >> "$GITHUB_OUTPUT"
 
       - name: Frames rendered before, from the cache
         uses: actions/cache/restore@v4
         with:
           path: ${{ steps.stamp.outputs.frames }}
-          key: frames-${{ env.FILM }}-${{ env.LOOK }}-${{ env.SHOT }}-${{ steps.stamp.outputs.stamp }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: frames-${{ env.FILM }}-${{ env.LOOK }}-${{ env.SHOT }}-${{ steps.stamp.outputs.stamp }}-
+          key: frames-${{ env.FILM }}-${{ env.LOOK }}-${{ env.SHOT }}-${{ steps.stamp.outputs.stamp }}-${{ steps.stamp.outputs.tools }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: frames-${{ env.FILM }}-${{ env.LOOK }}-${{ env.SHOT }}-${{ steps.stamp.outputs.stamp }}-${{ steps.stamp.outputs.tools }}-
 
       - name: Count the frames there are
         id: before
@@ -132,7 +135,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ${{ steps.stamp.outputs.frames }}
-          key: frames-${{ env.FILM }}-${{ env.LOOK }}-${{ env.SHOT }}-${{ steps.stamp.outputs.stamp }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: frames-${{ env.FILM }}-${{ env.LOOK }}-${{ env.SHOT }}-${{ steps.stamp.outputs.stamp }}-${{ steps.stamp.outputs.tools }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: The frames to the job that joins them
         uses: actions/upload-artifact@v4
@@ -178,6 +181,9 @@ jobs:
         run: python film/make.py "$FILM" cut --look "$LOOK"
 
       - name: The thumbnail
+        # A test renders one frame in three: if THUMBNAIL (in film.py) names another, a test
+        # has no thumbnail, and goes on without it.
+        continue-on-error: ${{ inputs.movie == 'test' }}
         run: python film/make.py "$FILM" thumb --look "$LOOK"
 
       - name: What ffprobe and ffmpeg say of it
