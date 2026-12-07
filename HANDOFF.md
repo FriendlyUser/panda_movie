@@ -209,7 +209,7 @@ seconds a frame; the Moon's take 6 to 13.
 
 ## On GitHub
 
-`.github/` holds two workflows and the setup they share. The setup,
+`.github/` holds three workflows and the setup two of them share. The setup,
 `.github/actions/setup-film/`, installs:
 
 - the system's packages;
@@ -269,8 +269,17 @@ What comes out is on the run's page, under Artifacts: `pao-test` or `pao-real`. 
   as ffprobe reads them, and its loudness as YouTube measures it: the integrated loudness should
   be -14 LUFS.
 
-GitHub keeps it there for 90 days: download the film to keep it longer. Each shot's frames are
-kept there too, for seven days, as `frames-<shot>`.
+GitHub keeps it there for 90 days. Each shot's frames are kept there too, for seven days, as
+`frames-<shot>`.
+
+**Keep the film** (`.github/workflows/keep.yml`), started by hand, puts the film a run made on a
+release of this repository, where it is not deleted: the film, its thumbnail, the picture of its
+sound and `probe.md`, under a tag at the commit the film was made from. Give it the run's number
+(the last part of its page's address) and a tag:
+
+```bash
+gh workflow run keep.yml -f run=<run number> -f tag=pao-<date>
+```
 
 Things to know:
 

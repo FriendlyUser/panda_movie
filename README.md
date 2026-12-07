@@ -25,8 +25,9 @@ towards a ship home.
                          and what goes up to YouTube with it (upload.md)
       test_kit.py        checks of the kit
     .github/             the checks, run on a push to main or a pull request that changes the
-                         film, and "Make the movie", which makes the film on GitHub: a test
-                         cut in minutes, or the real film
+                         film; "Make the movie", which makes the film on GitHub: a test cut in
+                         minutes, or the real film; and "Keep the film", which puts a film on a
+                         release, to keep
 
 The kit poses the same model the app draws Panda's clips from, so Pao, the film's hero, is the
 app's Panda in three dimensions, moved by the app's own code. It builds the sets with

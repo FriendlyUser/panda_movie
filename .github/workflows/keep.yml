@@ -1,0 +1,81 @@
+name: Keep the film
+
+# Puts the film that a run of "Make the movie" made on a release of this repository, where it
+# stays: a run's artifacts are deleted after 90 days, and a release's files are not. The release
+# is tagged at the commit the film was made from, and holds the film, its thumbnail, the picture
+# of its sound and probe.md. Started by hand, under Actions, with the run's number (the last
+# part of its page's address) and a tag for the release.
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: The number of a "Make the movie" run that made the film
+        required: true
+      tag:
+        description: The release's tag, e.g. pao-2026-12-07
+        required: true
+      movie:
+        description: Which film of that run
+        type: choice
+        options: [real, test]
+        default: real
+
+permissions:
+  contents: write     # to make the release
+  actions: read       # to take the film from the other run
+
+jobs:
+  keep:
+    name: Put the film on a release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      FILM: pao
+      RUN: ${{ inputs.run }}
+      TAG: ${{ inputs.tag }}
+      MOVIE: ${{ inputs.movie }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: The run that made the film
+        id: run
+        run: |
+          IFS=$'\t' read -r name conclusion sha < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq '[.name, .conclusion, .head_sha] | @tsv')
+          if [ "$name" != "Make the movie" ] || [ "$conclusion" != "success" ]; then
+            echo "Run $RUN is \"$name\", $conclusion: it should be a run of \"Make the movie\" that succeeded."
+            exit 1
+          fi
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "There is a release $TAG already. Choose another tag, or delete that release first."
+            exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: The film, from that run
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ env.FILM }}-${{ inputs.movie }}
+          run-id: ${{ inputs.run }}
+          github-token: ${{ github.token }}
+          path: film
+
+      - name: The release
+        env:
+          SHA: ${{ steps.run.outputs.sha }}
+        run: |
+          ls -l film
+          {
+            echo "*PAO: 5,000 Years Above Earth*, the $MOVIE film, as \"Make the movie\" made it in [run $RUN](https://github.com/$GITHUB_REPOSITORY/actions/runs/$RUN), from commit $SHA."
+            echo
+            echo "- the film: $(cd film && ls *.mp4)"
+            echo "- \`thumbnail.png\`: the picture YouTube shows (if the run made one)"
+            echo "- \`sound.png\`: a picture of the sound"
+            echo "- \`probe.md\`: the film's streams as ffprobe reads them, and its loudness"
+            echo
+            echo "The film is not under the repository's licence: all rights in it are reserved."
+            echo
+            cat film/probe.md
+          } > notes.md
+          gh release create "$TAG" film/*.mp4 film/*.png film/probe.md \
+            --repo "$GITHUB_REPOSITORY" --target "$SHA" \
+            --title "PAO: 5,000 Years Above Earth ($TAG)" --notes-file notes.md
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,assets --jq '.url, (.assets[] | "\(.name): \(.size) bytes")' | tee -a "$GITHUB_STEP_SUMMARY"
