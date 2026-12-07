@@ -56,9 +56,20 @@ work, but only Ubuntu 24.04 has been tried. It was made with these versions:
 `film/requirements.txt` pins the Python packages. On Ubuntu 24.04, from the repository's folder,
 first the system's packages:
 
+- ffmpeg;
+- the Inter typeface;
+- what Blender needs: the libraries it links against, and something to start its graphics on.
+  Blender needs graphics even though Cycles renders on the processor. Mesa's Vulkan driver
+  draws on the processor too. A desktop has these already; a server may not.
+
+They are the same packages the GitHub workflows install:
+
 ```bash
-sudo apt-get install ffmpeg fonts-inter
+sudo apt-get install ffmpeg fonts-inter libgl1 libglx0 libx11-6 libxext6 libxfixes3 libxi6 libxrender1 libxkbcommon0 libsm6 libice6 mesa-vulkan-drivers libegl1 libegl-mesa0
 ```
+
+If neither Vulkan nor EGL is there, Blender stops at the first frame it renders: "Couldn't open
+libEGL.so.1", then "Aborted (core dumped)".
 
 Then Python 3.13. Ubuntu 24.04's own Python is 3.12; uv, pyenv or the deadsnakes PPA give 3.13.
 

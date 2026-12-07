@@ -17,10 +17,14 @@ runs:
       shell: bash
       run: |
         sudo apt-get update -q
-        # ffmpeg joins the film, fonts-inter has the titles' typeface, and the rest are what
-        # Blender's module links against (ldd on bpy/__init__.so).
+        # ffmpeg joins the film, and fonts-inter has the titles' typeface. Then what Blender's
+        # module needs: the libraries it links against (ldd on bpy/__init__.so), and something
+        # to start its graphics on, though Cycles renders on the processor. Mesa's Vulkan driver
+        # draws on the processor too, as on the computer the film was made on; without it
+        # Blender falls back to EGL, and without that it stops (Aborted, core dumped).
         sudo apt-get install -y -q --no-install-recommends ffmpeg fonts-inter \
-          libgl1 libglx0 libx11-6 libxext6 libxfixes3 libxi6 libxrender1 libxkbcommon0 libsm6 libice6
+          libgl1 libglx0 libx11-6 libxext6 libxfixes3 libxi6 libxrender1 libxkbcommon0 libsm6 libice6 \
+          mesa-vulkan-drivers libegl1 libegl-mesa0
 
     - name: Python 3.13
       uses: actions/setup-python@v5
