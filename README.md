@@ -8,6 +8,7 @@ air; he finds one living bamboo seed, does not eat it, and carries it out into t
 towards a ship home.
 
     HANDOFF.md           where the work stands, and how to carry it on: start here
+    LICENSE              the GNU GPL, version 3: the licence of the code (see "Licence")
     characters/panda/    Panda as the app has it
       *.webp             its 15 clips as sprite sheets: idle, walk, sit, sleep, 4 dances and more
       character.json     how the app plays them
@@ -88,3 +89,30 @@ from the model.
 **What no AI image, video, music or voice generator made.** Any frame or sound of the film, or
 any frame of Panda's clips. Every frame of the film is rendered by Blender from the code above,
 with the app's own model of Panda. The film's titles are set in Inter, an open-source typeface.
+
+## Licence
+
+The code is free software: you can share it and change it under the terms of the GNU General
+Public License as published by the Free Software Foundation, version 3 or (at your option) any
+later version (GPL-3.0-or-later). `LICENSE` holds the licence's text. The code is:
+
+- everything in `film/` but the two files named below: the kit, `make.py`, the checks, the
+  manual, and the films' scripts (their shots, sets, props and sounds, and the code that draws
+  the pictures);
+- the workflows and the setup they share, in `.github/`.
+
+It comes with no warranty, as the licence says.
+
+Not under that licence, and all rights reserved:
+
+- the films themselves, as they are rendered: every frame and every sound of them;
+- *PAO*'s story and cut (`film/pao/STORY.md`), and the text that goes up to YouTube with it
+  (`film/pao/upload.md`);
+- Panda (`characters/panda/`): its sprite sheets, its model (`_source/make_frames.py`), the
+  script that fitted the model and its reference picture;
+- the characters: Panda, and the app's other buddies the film draws (Twiga, Frankie, Kibo, Ember
+  and Pebble), their names and their designs. The licence of the code that draws them does not
+  extend to them;
+- this README and `HANDOFF.md`.
+
+Copyright © 2026 David Li.

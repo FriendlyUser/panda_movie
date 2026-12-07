@@ -20,8 +20,7 @@ git clone https://github.com/FriendlyUser/panda_movie
 
 FriendlyUser owns it. To push to it, or to run "Make the movie" there, ask the owner to add you
 as a collaborator. A fork works too: turn Actions on under the fork's Actions tab first, and its
-cache starts empty. The owner decides where the film goes up on YouTube, and under what licence
-the repository is shared.
+cache starts empty. The owner decides where the film goes up on YouTube.
 
 ## Where it stands
 
@@ -57,7 +56,6 @@ As of 7 December 2026.
   the film was reviewed"), and the film was measured (above), but it has not been played
   through as it will go up.
 - The film has not been uploaded to YouTube.
-- The repository has no licence (see "Licences").
 - A few small faults were let stand (see "Known faults").
 
 ## Setting up a computer
@@ -505,22 +503,26 @@ These were let stand, for this version:
    The second gives the loudness: its line `I:` should say -14.0 LUFS. Then watch it, as above.
 3. **Upload it to YouTube**, as `film/pao/upload.md` says. It has the title, the description,
    the tags, the settings to choose, and the thumbnail.
-4. **Choose a licence** (see "Licences").
-5. **The known faults**, if there is time.
+4. **The known faults**, if there is time.
 
 ## Licences
 
-- **This repository.** It has no licence file, so for now nobody else may reuse its code or its
-  film. The owner chooses one.
+- **This repository.** The code is under the GNU GPL, version 3 or any later version
+  (`LICENSE`): the kit, the films' scripts (the shots, sets, props and sounds, and the code that
+  draws the pictures), and the workflows. The films as they are rendered, the story
+  (`film/pao/STORY.md`), the text for YouTube (`film/pao/upload.md`), Panda
+  (`characters/panda/`) and the characters the film draws are not: all rights in them are
+  reserved. The README's "Licence" says exactly which is which.
 - **Blender.** Blender is free software under the GNU GPL, and the kit uses it as a Python module
   (bpy). Blender's own licensing FAQ asks that scripts and add-ons written against its Python
-  API be shared under a GPL-compatible licence. Giving the code a GPL-compatible licence avoids
-  the question.
+  API be shared under a GPL-compatible licence. The code here is under the GPL itself, which
+  settles that.
 - **Forma** is under the GPL-3.0-or-later. The kit runs it as a separate program, and none of it
   is in this repository.
 - **Inter** is under the SIL Open Font License. The titles are drawn with it, but the font's
   files are not in this repository.
-- **Panda** comes from the desk-pet app, which has the same owner as this repository.
+- **Panda** comes from the desk-pet app, which has the same owner as this repository. Its
+  pictures and its model are not under the GPL here.
 
 ## Where this came from
 
