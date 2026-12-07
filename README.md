@@ -24,6 +24,7 @@ towards a ship home.
       pao/               PAO: the story and the cut (STORY.md), the shots, sets, props and sound,
                          and what goes up to YouTube with it (upload.md)
       test_kit.py        checks of the kit
+      LICENSE            the licence's text again, so that the folder keeps it when copied
     .github/             the checks, run on a push to main or a pull request that changes the
                          film; "Make the movie", which makes the film on GitHub: a test cut in
                          minutes, or the real film; and "Keep the film", which puts a film on a
@@ -95,11 +96,12 @@ with the app's own model of Panda. The film's titles are set in Inter, an open-s
 
 The code is free software: you can share it and change it under the terms of the GNU General
 Public License as published by the Free Software Foundation, version 3 or (at your option) any
-later version (GPL-3.0-or-later). `LICENSE` holds the licence's text. The code is:
+later version (GPL-3.0-or-later). `LICENSE` holds the licence's text, and `film/LICENSE` the same,
+so that the folder keeps it when it is copied on its own. The code is:
 
-- everything in `film/` but the two files named below: the kit, `make.py`, the checks, the
-  manual, and the films' scripts (their shots, sets, props and sounds, and the code that draws
-  the pictures);
+- everything in `film/` but its copy of the licence's text and the two files named below: the
+  kit, `make.py`, the checks, the manual, and the films' scripts (their shots, sets, props and
+  sounds, and the code that draws the pictures);
 - the workflows and the setup they share, in `.github/`.
 
 It comes with no warranty, as the licence says.

@@ -521,7 +521,9 @@ These were let stand, for this version:
   draws the pictures), and the workflows. The films as they are rendered, the story
   (`film/pao/STORY.md`), the text for YouTube (`film/pao/upload.md`), Panda
   (`characters/panda/`) and the characters the film draws are not: all rights in them are
-  reserved. The README's "Licence" says exactly which is which.
+  reserved. The README's "Licence" says exactly which is which. `film/` has its own copy of
+  the licence (`film/LICENSE`), and its manual says the same in its own "Licence", so that the
+  folder keeps its terms wherever it is copied.
 - **Blender.** Blender is free software under the GNU GPL, and the kit uses it as a Python module
   (bpy). Blender's own licensing FAQ asks that scripts and add-ons written against its Python
   API be shared under a GPL-compatible licence. The code here is under the GPL itself, which
@@ -540,3 +542,7 @@ The film and the kit were made in the app's repository,
 `claude/modest-maxwell-w0zld0`. The history of every change is there. They were copied here from
 that branch, as it was at its commit `636bf69`. From here on, the film is worked on in this
 repository.
+
+The app's repository still has its own `film/`, the same as this one file for file on
+7 December 2026, and under the same licence; the app itself is under none. A change made
+here is not made there by itself: copy it across if the two are to stay alike.
