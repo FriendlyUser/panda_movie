@@ -32,3 +32,6 @@ jobs:
 
       - name: The film's checks
         run: python film/make.py pao check
+
+      - name: The 30-minute featurette script check
+        run: python film/pao_feature/validate_script.py --summary
