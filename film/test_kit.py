@@ -109,19 +109,45 @@ def check_acting_names_a_mesh_by_its_pose_alone():
 # ---------------------------------------------------------------- Panda's mesh
 
 def _limited(seconds, what):
+    """Fails what runs inside it if it takes more than `seconds`: by an alarm where the
+    system has one, or by the clock where it has not (Windows has no SIGALRM)."""
+    if not hasattr(signal, "SIGALRM") or not hasattr(signal, "alarm"):
+        @contextlib.contextmanager
+        def by_the_clock():
+            began = time.time()
+            yield
+            took = time.time() - began
+            if took > seconds:
+                raise AssertionError("%s took more than %d s (%.0f s)" % (what, seconds, took))
+        return by_the_clock()
+
     def late(*_):
         raise AssertionError("%s took more than %d s" % (what, seconds))
-    signal.signal(signal.SIGALRM, late)
-    signal.alarm(seconds)
+
+    @contextlib.contextmanager
+    def by_the_alarm():
+        before = signal.signal(signal.SIGALRM, late)
+        signal.alarm(seconds)
+        try:
+            yield
+        finally:
+            signal.alarm(0)
+            signal.signal(signal.SIGALRM, before)
+    return by_the_alarm()
+
+
+def skimage():
+    try:
+        import skimage  # noqa: F401
+    except ImportError:
+        raise Skip("scikit-image is not installed")
 
 
 def check_panda_mesh_is_whole():
     """Panda's mesh is 1.2 m tall, closed (every edge joins two triangles), and painted in real colours."""
-    _limited(120, "meshing one pose")
-    try:
+    skimage()
+    with _limited(120, "meshing one pose"):
         made = panda.mesh({})
-    finally:
-        signal.alarm(0)
     corners, triangles = made["corners"], made["triangles"]
     assert np.isfinite(corners).all() and len(triangles) > 20000, len(triangles)
     tall = corners[:, 2].max() - corners[:, 2].min()
@@ -143,11 +169,9 @@ def check_panda_mesh_always_ends():
     Left to itself, refining this pose stops near 90,000 corners for reasons of its own, well
     under the kit's limit, so the limit is tried here with a smaller one: the mesh must stop
     being cut soon after it passes it."""
-    _limited(240, "meshing an arm bent past what the model can draw")
-    try:
+    skimage()
+    with _limited(240, "meshing an arm bent past what the model can draw"):
         made = panda.mesh(dict(arm_r=mf.arm(115, 12, 0, 50)), most=30000)
-    finally:
-        signal.alarm(0)
     corners = len(made["corners"])
     assert 0 < corners < 30000 * 2, "%d corners: the refining went on past its limit" % corners
 
@@ -381,6 +405,42 @@ def check_check_sees_what_a_camera_sees():
     assert not check.seen(camera, (0.0, -20.0, 1.0))[0], "what is behind the camera is not seen"
 
 
+def _made_up_film(transitions, folder):
+    """A film of three made-up shots, for checking the checks: nothing is rendered from it."""
+    film = type("F", (), {})()
+    film.title, film.folder = "made up", Path(folder)
+    film.module = type("M", (), dict(TRANSITIONS=transitions))
+    film.shots = []
+    for name in ("first", "second", "third"):
+        shot = _Shot()
+        shot.name, shot.set = name, None
+        film.shots.append(shot)
+    film.frames = sum(shot.frames for shot in film.shots)
+    film.seconds = film.frames / FPS
+    film.size = (1920, 1080)
+    return film
+
+
+def check_check_validates_transitions():
+    """A transition must join neighbouring shots, name a kind there is, and not be longer than the shots it joins."""
+    with tempfile.TemporaryDirectory() as folder:
+        def wrong_for(transitions):
+            said = []
+            good = check.all_of(_made_up_film(transitions, folder), say=said.append)
+            return good, "\n".join(said)
+        good, said = wrong_for([dict(between=("first", "second"), kind="dissolve", duration=0.25),
+                                dict(between=("second", "third"), kind="dip", duration=0.42)])
+        assert good and "transition" not in said, said
+        for transitions, words in (
+            ([dict(between=("first", "third"), kind="dissolve", duration=0.25)], "one after the other"),
+            ([dict(between=("first", "second"), kind="warp", duration=0.25)], "not a kind of transition"),
+            ([dict(between=("first", "second"), kind="dissolve", duration=4.0)], "too long"),
+            ([dict(between=("first", "second"), kind="dissolve", duration=0.25)] * 2, "already a transition"),
+        ):
+            good, said = wrong_for(transitions)
+            assert not good and words in said, "%r was not caught:\n%s" % (transitions, said)
+
+
 # ---------------------------------------------------------------- the cut
 
 def check_cut_writes_words():
@@ -431,6 +491,64 @@ def check_cut_stands_in_for_missing_frames():
         paths, missing = cut.frames_of(film, "rough")
         assert len(paths) == 96 and missing == 94
         assert paths[5].name == "0000.png" and paths[10].name == "0010.png" and paths[95].name == "0010.png"
+
+
+def check_cut_transitions_dissolve_and_dip():
+    """A dissolve and a dip blend the frames either side of a cut, smoothly, and the joined film keeps its exact length."""
+    ffmpeg()
+    from PIL import Image
+    with tempfile.TemporaryDirectory() as folder:
+        film = Film("hello")
+        film.build = Path(folder)
+        shots = []
+        for name, colour in (("first", lambda i: (10 + 4 * i, 40, 90)), ("second", lambda i: (200 - 4 * i, 60, 20))):
+            shot = type("S", (), dict(name=name, frames=24))()
+            shots.append(shot)
+            there = film.build / "rough" / name
+            there.mkdir(parents=True)
+            for i in range(shot.frames):
+                Image.new("RGB", (64, 36), colour(i)).save(there / ("%04d.png" % i))
+        film.shots = shots
+        film.frames = sum(shot.frames for shot in shots)
+        boundary, half = shots[0].frames, max(1, round(0.25 * FPS / 2))
+
+        def ease(u):
+            return 0.5 * (1 - math.cos(math.pi * u))
+
+        def pixel(path):
+            with Image.open(path) as picture:
+                return picture.convert("RGB").getpixel((0, 0))
+
+        for kind in ("dissolve", "dip"):
+            film.module = type("M", (), dict(TRANSITIONS=[dict(between=("first", "second"), kind=kind, duration=0.25)], FADES=(0.0, 0.0)))
+            paths, missing = cut.frames_of(film, "rough")
+            assert len(paths) == film.frames and missing == 0
+            before = list(paths)
+            paths = cut._apply_transitions(film, "rough", paths)
+            assert len(paths) == film.frames, "a transition changed the number of frames"
+            assert paths[:boundary - half] == before[:boundary - half] and paths[boundary + half:] == before[boundary + half:], "a transition changed a frame away from its cut"
+            for k in range(half):
+                u = (k + 1) / (half + 1)
+                leaving, entering = pixel(before[boundary - half + k]), pixel(before[boundary + k])
+                last, first = pixel(before[boundary - 1]), pixel(before[boundary])
+                got_out, got_in = pixel(paths[boundary - half + k]), pixel(paths[boundary + k])
+                if kind == "dissolve":
+                    want_out = tuple(a * (1 - 0.5 * ease(u)) + b * 0.5 * ease(u) for a, b in zip(leaving, first))
+                    want_in = tuple(a * (1 - (0.5 + 0.5 * ease(u))) + b * (0.5 + 0.5 * ease(u)) for a, b in zip(last, entering))
+                else:
+                    want_out = tuple(a * (1 - ease(u)) for a in leaving)
+                    want_in = tuple(b * ease(u) for b in entering)
+                assert all(abs(got - want) <= 2 for got, want in zip(got_out, want_out)), (kind, k, got_out, want_out)
+                assert all(abs(got - want) <= 2 for got, want in zip(got_in, want_in)), (kind, k, got_in, want_in)
+                assert got_out != leaving and got_in != entering, "a boundary frame was left a hard cut"
+            out = cut.join(film, "rough", say=lambda text: None)
+            probe = subprocess.run(["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0",
+                                    "-show_entries", "stream=nb_read_frames:format=duration",
+                                    "-of", "default=noprint_wrappers=1", str(out)], capture_output=True, text=True).stdout
+            counted = int([line for line in probe.splitlines() if line.startswith("nb_read_frames=")][0].split("=")[1])
+            seconds = float([line for line in probe.splitlines() if line.startswith("duration=")][0].split("=")[1])
+            assert counted == film.frames, "%d frames were joined, not %d" % (counted, film.frames)
+            assert abs(seconds - film.seconds) < 0.1, seconds
 
 
 def check_cut_joins_what_youtube_takes():

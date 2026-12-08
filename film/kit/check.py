@@ -123,6 +123,38 @@ def all_of(film, say=print):
     names = [s.name for s in film.shots]
     if len(set(names)) != len(names):
         wrong.append("a shot is in the cut twice: every shot has its own name")
+    cuts = set()
+    for n, entry in enumerate(getattr(film.module, "TRANSITIONS", ())):
+        if not isinstance(entry, dict):
+            wrong.append("transition %d is %r: it must be dict(between=..., kind=..., duration=...)" % (n, entry))
+            continue
+        pair = entry.get("between")
+        if not isinstance(pair, (tuple, list)) or len(pair) != 2:
+            wrong.append("transition %d: between is %r: it must be (from shot, to shot)" % (n, pair))
+            continue
+        first, second = pair
+        where = "%s -> %s" % (first, second)
+        if first not in names or second not in names:
+            wrong.append("transition %d (%s): there is no such shot in the cut" % (n, where))
+            continue
+        at = names.index(first)
+        if at + 1 >= len(names) or names[at + 1] != second:
+            wrong.append("transition %d (%s): they are not shots one after the other in the cut" % (n, where))
+            continue
+        kind = entry.get("kind")
+        if kind not in ("dissolve", "dip"):
+            wrong.append("transition %d (%s): %r is not a kind of transition (dissolve or dip)" % (n, where, kind))
+        duration = entry.get("duration")
+        if isinstance(duration, bool) or not isinstance(duration, (int, float)) or not math.isfinite(duration) or duration <= 0:
+            wrong.append("transition %d (%s): duration is %r: it must be a positive number of seconds" % (n, where, duration))
+        else:
+            half = max(1, round(duration * FPS / 2))
+            if half >= film.shots[at].frames or half >= film.shots[at + 1].frames:
+                wrong.append("transition %d (%s): %d frames at each side is too long for shots of %d and %d frames"
+                             % (n, where, half, film.shots[at].frames, film.shots[at + 1].frames))
+        if (first, second) in cuts:
+            wrong.append("transition %d (%s): there is already a transition at that cut" % (n, where))
+        cuts.add((first, second))
     for one in film.shots:
         try:
             found = shot(one, say)

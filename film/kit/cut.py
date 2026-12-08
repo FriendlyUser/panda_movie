@@ -17,11 +17,17 @@ A film's film.py may say more about its cut:
     GRAIN = 4                           film grain, 0 for none (ffmpeg's noise filter)
     VIGNETTE = 0.35                     the corners darkened, 0 for none
     THUMBNAIL = dict(shot="earth", t=2.0, text="PAO", ...)
+    TRANSITIONS = [dict(between=("wake", "thaw"), kind="dissolve", duration=0.25), ...]
+        a smooth change across a cut: "dissolve" blends one shot into the next, "dip"
+        goes through black. `between` is two shots one after the other in SHOTS, and
+        `duration` is the whole change in seconds, half at the end of the first shot and
+        half at the start of the second. The film keeps its exact length.
 
 A frame that is missing is stood in for by the last one before it, so a film can be watched
 while it is still being rendered. ffmpeg does the work, and has to be installed.
 """
 import json
+import math
 import shutil
 import subprocess
 from pathlib import Path
@@ -121,6 +127,76 @@ def frames_of(film, look, say=print):
     return out, missing
 
 
+def _ease(u):
+    """A smooth start and end: slow, quick, slow, and 0 to 1 over 0 to 1."""
+    u = max(0.0, min(1.0, u))
+    return 0.5 * (1 - math.cos(math.pi * u))
+
+
+def _rgb(path, size):
+    """A frame as an RGB picture of a size (frames of a look are all one size)."""
+    from PIL import Image
+    with Image.open(path) as picture:
+        picture = picture.convert("RGB")
+        if picture.size != size:
+            picture = picture.resize(size, Image.LANCZOS)
+        return picture.copy()
+
+
+def _apply_transitions(film, look, paths):
+    """Puts the smooth changes of TRANSITIONS into a list of frame paths: the frames at
+    each cut are replaced by blended ones, kept in .build/<film>/transitions_<look>.
+
+    The list is as long as it was: nothing is cut short or moved, so the film keeps its
+    exact length, and every other frame is left as it was."""
+    entries = tuple(getattr(film.module, "TRANSITIONS", ()) or ())
+    if not entries:
+        return paths
+    from PIL import Image
+    out = film.build / ("transitions_%s" % look)
+    out.mkdir(parents=True, exist_ok=True)
+    for old in out.glob("*.png"):
+        old.unlink()
+    paths = list(paths)
+    names = [one.name for one in film.shots]
+    for n, entry in enumerate(entries):
+        between = tuple(entry.get("between", ()))
+        if len(between) != 2 or between[0] not in names or between[1] not in names or names.index(between[1]) != names.index(between[0]) + 1:
+            raise ValueError("TRANSITIONS[%d]: between is %r: it must be two shots one after the other in the cut" % (n, entry.get("between")))
+        kind = entry.get("kind")
+        if kind not in ("dissolve", "dip"):
+            raise ValueError("TRANSITIONS[%d]: %r is not a kind of transition (dissolve or dip)" % (n, kind))
+        duration = entry.get("duration")
+        if isinstance(duration, bool) or not isinstance(duration, (int, float)) or not math.isfinite(duration) or duration <= 0:
+            raise ValueError("TRANSITIONS[%d]: duration is %r: it must be a positive number of seconds" % (n, duration))
+        at = names.index(between[0])
+        first, second = film.shots[at], film.shots[at + 1]
+        half = max(1, round(duration * FPS / 2))
+        if half >= first.frames or half >= second.frames:
+            raise ValueError("TRANSITIONS[%d] (%s -> %s): %d frames at each side is too long for shots of %d and %d frames"
+                             % (n, first.name, second.name, half, first.frames, second.frames))
+        boundary = sum(one.frames for one in film.shots[:at + 1])       # the first frame of the second shot
+        with Image.open(paths[boundary]) as picture:
+            size = picture.size
+        black = Image.new("RGB", size, (0, 0, 0))
+        leaving = [_rgb(paths[i], size) for i in range(boundary - half, boundary)]
+        entering = [_rgb(paths[i], size) for i in range(boundary, boundary + half)]
+        last, opening = _rgb(paths[boundary - 1], size), _rgb(paths[boundary], size)
+        for k in range(half):
+            u = (k + 1) / (half + 1)
+            if kind == "dissolve":
+                out_going = Image.blend(leaving[k], opening, 0.5 * _ease(u))
+                in_coming = Image.blend(last, entering[k], 0.5 + 0.5 * _ease(u))
+            else:
+                out_going = Image.blend(black, leaving[k], 1.0 - _ease(u))
+                in_coming = Image.blend(black, entering[k], _ease(u))
+            for index, picture in ((boundary - half + k, out_going), (boundary + k, in_coming)):
+                path = out / ("%s_%02d_%04d.png" % (kind, n, index))
+                picture.save(path)
+                paths[index] = path
+    return paths
+
+
 def _run(args, say=print):
     done = subprocess.run(args, capture_output=True, text=True)
     if done.returncode:
@@ -146,6 +222,7 @@ def join(film, look="final", out=None, sound=None, say=print):
     build.mkdir(parents=True, exist_ok=True)
     out = Path(out) if out else build / ("%s%s.mp4" % (film.name, "" if look == "final" else "_" + look))
     paths, missing = frames_of(film, look)
+    paths = _apply_transitions(film, look, paths)
     if missing:
         say("  %d of %d frames are not rendered yet: each is stood in for by the one before" % (missing, len(paths)))
     listing = build / ("frames_%s.txt" % look)
