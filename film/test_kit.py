@@ -551,6 +551,25 @@ def check_cut_transitions_dissolve_and_dip():
             assert abs(seconds - film.seconds) < 0.1, seconds
 
 
+def check_cut_fades_every_combination():
+    """Every pair of FADES joins: in and out, in alone, out alone, and neither."""
+    ffmpeg()
+    from PIL import Image
+    with tempfile.TemporaryDirectory() as folder:
+        film = Film("hello")
+        film.build = Path(folder)
+        shot = type("S", (), dict(name="wave", frames=24))()
+        film.shots, film.frames = [shot], shot.frames
+        there = film.build / "rough" / shot.name
+        there.mkdir(parents=True)
+        for i in range(shot.frames):
+            Image.new("RGB", (64, 36), (40 + i, 60, 90)).save(there / ("%04d.png" % i))
+        for fades in ((0.0, 0.0), (0.25, 0.0), (0.0, 0.25), (0.25, 0.25)):
+            film.module = type("M", (), dict(FADES=fades))
+            out = cut.join(film, "rough", say=lambda text: None)
+            assert out.exists() and out.stat().st_size > 0, fades
+
+
 def check_cut_joins_what_youtube_takes():
     """The joined film is H.264 in yuv420p at 24 frames a second with AAC at 48 kHz, as long as its frames, its index at the front."""
     ffmpeg()
