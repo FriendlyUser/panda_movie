@@ -7,8 +7,8 @@ FRAMES = 75
 CUES = {"cross": 0.0, "shut": 0.125, "tap1": 0.625, "snore1": 1.25, "tap2": 1.875, "snore2": 2.5}
 STILLS = (0.3, 1.5, 2.6)
 
-PINK_AT = (555, 795)
-BLUE_AT = (1350, 785)
+PINK_AT = (655, 920)
+BLUE_AT = (1295, 920)
 SNORE = 1.25                                    # seconds between snores
 
 
@@ -35,12 +35,13 @@ def draw(frame_index, size=(1920, 1080)):
     # peaks exactly on snore1 and snore2, exaggerated for comedy
     snore = math.cos(2.0 * math.pi * (t - CUES["snore1"]) / SNORE) if asleep else 0.0
 
-    pink = dict(facing=1, eye_mode="sly", look_dir=(0.45, 0.0), brow="grumpy",
-                mouth_open=0.0, flipper_back="rest", flipper_front="crossed",
-                foot_r_lift=(-26.0 * tap, 0.0))
-    blue = dict(facing=-1, eye_mode="sleep" if asleep else "open",
-                flipper_back="lounge", flipper_front="lounge",
-                lean_deg=-21.0, breath=2.0 * snore, head_nod=-2.0 * snore)
+    pink = dict(facing=1, stance="stand", flippers="crossed", eyes="half",
+                brows="grumpy", mouth="frown", look=(0.6, 0.0), tap=tap,
+                breath=0.5 + 0.5 * math.sin(2.0 * math.pi * t / 1.4))
+    blue = dict(facing=-1, stance="sit", lean=-16, flippers="behind_head",
+                eyes="closed" if asleep else "open", mouth="smile",
+                breath=0.5 + 0.5 * snore)
 
     return d.render_scene(size, pink, blue, pink_at=PINK_AT, blue_at=BLUE_AT,
-                          zzz=dict(origin=(1420, 390), t=t) if asleep else None)
+                          pink_scale=0.86, blue_scale=0.86,
+                          zzz=dict(origin=(1365, 385), t=t) if asleep else None)
