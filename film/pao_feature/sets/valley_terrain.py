@@ -21,7 +21,7 @@ EDGE = 40.0
 BOWL = (-3.0, 3.0)
 
 STREAM_BENDS = [(11.0, -15.0), (7.0, -9.0), (4.5, -3.0), (1.5, 1.0), (-1.0, 5.0), (-4.5, 8.0), (-8.0, 12.0), (-13.0, 17.0)]
-BED = 0.5
+BED = 0.06
 BANKS = 1.15
 DEEP = 0.24
 
@@ -168,7 +168,7 @@ def water():
     tang = np.gradient(pts, axis=0)
     tang = tang / np.linalg.norm(tang, axis=1, keepdims=True)
     norm = np.stack([-tang[:, 1], tang[:, 0]], axis=1)
-    half = 0.26
+    half = 0.60
     left = pts - half * norm
     right = pts + half * norm
     level = np.array([max(height(px, py), ground(px, py)) for px, py in pts]) + 0.055
@@ -232,7 +232,7 @@ def logs():
     ground at both ends so neither end cantilevers into air."""
     rng = np.random.default_rng(77)
     out = []
-    for angd, rad in ((-62, 23), (-38, 26), (-14, 21), (12, 25), (38, 22), (64, 26), (88, 21)):
+    for angd, rad in ((-62, 23), (-45, 19), (-38, 26), (-20, 18), (-14, 21), (12, 25), (30, 19), (38, 22), (64, 26), (88, 21)):
         a = math.radians(angd)
         x, y = BOWL[0] + rad * math.sin(a), BOWL[1] + rad * math.cos(a)
         yaw = -angd + rng.uniform(-18, 18)              # roughly along the contour

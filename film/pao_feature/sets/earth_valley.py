@@ -94,8 +94,8 @@ def build(stage):
     floor = stage.shape("valley_floor", corners, triangles, colours=colours, material=_ground_material(stage))
     wc, wt = terrain.water()
     water = stage.shape("valley_water", wc, wt,
-                        material=stage.paint("valley_stream", "#7fb5ab", rough=0.06))
-    stage.mottle("valley_stream", "#a8c8bd", scale=6.0, detail=4, bump=0.03, sharp=0.3)
+                        material=stage.paint("valley_stream", "#2c3f39", rough=0.05))
+    stage.mottle("valley_stream", "#3e544c", scale=6.0, detail=4, bump=0.03, sharp=0.3)
     places = terrain.clumps()
     culms = _lay(stage, [shapes["clump_culms"]], places, "bamboo")
     blades = _lay(stage, [shapes["clump_blades"]], places, "leaves")
