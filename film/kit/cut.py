@@ -249,13 +249,12 @@ def join(film, look="final", out=None, sound=None, say=print):
         chain.append("[%s][t%d]overlay=eof_action=pass[v%d]" % (last, n, n + 1))
         last = "v%d" % (n + 1)
     fades = getattr(m, "FADES", (0.0, 0.0))
-    end = "null"
+    steps = []
     if fades[0]:
-        end = "fade=in:st=0:d=%.3f" % fades[0]
+        steps.append("fade=in:st=0:d=%.3f" % fades[0])
     if fades[1]:
-        end += ("," if end != "null" else "") + "fade=out:st=%.3f:d=%.3f" % (seconds - fades[1], fades[1])
-        end = end.replace("null,", "")
-    chain.append("[%s]%s[v]" % (last, end))
+        steps.append("fade=out:st=%.3f:d=%.3f" % (seconds - fades[1], fades[1]))
+    chain.append("[%s]%s[v]" % (last, ",".join(steps) or "null"))
     sound = Path(sound) if sound else build / "sound.wav"
     if sound.exists():
         heard = loudness(sound)
