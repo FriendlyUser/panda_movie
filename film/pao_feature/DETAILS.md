@@ -1,0 +1,5 @@
+PROMPT 1.
+
+We are producing a cohesive 5-Act animated sculta movie based on the files under `film/pao_feature` with the story in STORY.md and the acts described in `film/pao_feature/acts/*.md`. Refer to the clip available at panda_movie/sample.mp4, as an example LOW QUALITY VERSION of the animation.
+
+MAKE NOT MISTAKES and ensure MOVIE IS OSCAR WORTHY. WE EXPECT A FULL LENGTH FILM. NO CHANGES TO THE STORY DURING THIS ITERATION. 
