@@ -61,10 +61,11 @@ def draw(frame_index, size=(1920, 1080)):
 
     pink = dict(facing=1, stance="stand", eyes="open", lashes=True,
                 blink=_blink(t), brows="none", mouth="talk", mouth_open=_talk(t),
+                look=(0.55, 0.0),
                 flipper_near="gesture", flipper_far="rest",
                 squash=(sx, sy), breath=breath)
     blue = dict(facing=-1, stance="sit", lean=-14, flippers="behind_head",
-                eyes="open", look=(-0.65, -0.05), blink=_half_blink(t),
+                eyes="open", look=(-0.7, -0.05), blink=_half_blink(t),
                 brows="none", mouth="smile",
                 breath=0.5 + 0.5 * math.sin(2.0 * math.pi * t / 1.9 + 1.3))
 

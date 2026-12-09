@@ -19,7 +19,7 @@ WHITE = st.WHITE
 TEXT_INK = st.TEXT_INK
 SPARKLE_FILL = (247, 215, 116, 255)
 SPARKLE_EDGE = (201, 162, 74, 255)
-ZZZ_FILL = (127, 149, 194, 255)
+ZZZ_FILL = (82, 108, 156, 255)
 CLOUD_SHADOW = (176, 198, 224)
 CLOUD_LINE = (150, 170, 196)
 
@@ -287,15 +287,13 @@ def _hash01(i, seed):
     return v - math.floor(v)
 
 
-def _cloud_ring(rect, r_lo, r_hi, phase, step=1.28):
-    """Overlapping round cloud puffs walking one rounded-rectangle edge.
+def _cloud_puffs(path, r_lo, r_hi, phase, step=0.66):
+    """Overlapping round cloud puffs walking one rounded-rectangle path.
 
-    Puffs are laid down with irregular sizes and spacing so the silhouette reads
-    as hand-drawn clouds rather than a regular gear-tooth scallop.
+    Sizes breathe along the path in slow waves (mixed with a hash so neighbours
+    swell and shrink unevenly), so the silhouette reads as hand-drawn cloud
+    lobes rather than a regular gear-tooth scallop.
     """
-    x0, y0, x1, y1 = rect
-    r_avg = 0.5 * (r_lo + r_hi)
-    path = _round_path(x0, y0, x1, y1, 1.7 * r_avg)
     arr = np.asarray(path, dtype=np.float64)
     if len(arr) < 2:
         return []
@@ -314,16 +312,12 @@ def _cloud_ring(rect, r_lo, r_hi, phase, step=1.28):
         u = (d - cum[j]) / max(seg[j], 1e-9)
         x = loop[j, 0] + (loop[j + 1, 0] - loop[j, 0]) * u
         y = loop[j, 1] + (loop[j + 1, 1] - loop[j, 1]) * u
-        # Mix two waves with a hash so neighbouring puffs swell and shrink
-        # unevenly, like hand-drawn cloud lobes.
         wave = 0.5 + 0.5 * math.sin(i * 2.399 + phase)
         wave2 = 0.5 + 0.5 * math.sin(i * 5.11 + 1.7 * phase)
         r = r_lo + (r_hi - r_lo) * (0.55 * wave + 0.25 * wave2
-                                    + 0.20 * _hash01(i * 3.1, phase))
+                                   + 0.20 * _hash01(i * 3.1, phase))
         out.append((x, y, r))
-        # Advance by a fraction of the radius: neighbours overlap into lobes,
-        # and the jittered step keeps the spacing from looking machine-regular.
-        d += r * (0.72 + 0.40 * _hash01(i, phase))
+        d += r * (step + 0.24 * _hash01(i, phase))
         i += 1
     return out
 
@@ -338,107 +332,112 @@ def _discs_mask(size, discs):
     return mask
 
 
-def _band(mask, radius):
-    """A thin band just inside a binary mask's boundary, without rank filters."""
-    r = max(1.0, float(radius))
-    eroded = mask.filter(ImageFilter.GaussianBlur(r))
-    eroded = eroded.point(lambda v: 255 if v >= 244 else 0)
-    return ImageChops.subtract(mask, eroded)
-
-
 _CLOUD_CACHE = {}
 
 
-def _build_cloud(size):
-    """The dream frame at full opacity, built once per canvas size.
+def _build_cloud(size, phase=0.4):
+    """The dream frame at full opacity, built once per canvas size and breath.
 
-    It is a static comic frame, so it is cached rather than redrawn every frame;
-    only its overall opacity changes from frame to frame.
+    A fluffy ring of overlapping lobes with a white page outside it: a soft
+    periwinkle shadow cast inward on the scene, a crisp slate outline around
+    both silhouettes, and a 3D rim on the inward side of every puff.
     """
     w, h = size
-    # Compose at most at 1080p, then scale up in one go: 4x less work at 4K and
-    # full resolution at 1080p.
-    scale = min(1.0, float(st.BASE_W) / w)
-    ws, wh = max(8, int(round(w * scale))), max(8, int(round(h * scale)))
-    kk = (w / float(st.BASE_W)) * scale
-    phase = 0.4
+    k = w / float(st.BASE_W)
 
-    # The hole: a rectangle with big puffs biting in from every edge.  The
-    # border is deliberately thick, like the reference's pillowy frame, and the
-    # bottom edge is kept shallow so the characters' feet stay visible.
-    ix0, iy0 = 96.0 * kk, 50.0 * kk
-    ix1, iy1 = ws - 96.0 * kk, wh - 2.0 * kk
-    r_lo, r_hi = 100.0 * kk, 158.0 * kk
-    inner = _cloud_ring((ix0, iy0, ix1, iy1), r_lo, r_hi, phase, step=1.30)
-    # Keep the top puffs from swallowing the speech bubble, and the bottom puffs
-    # from covering the feet: cap the radius near those edges.
-    inner = [(x, y, (min(r, 120.0 * kk) if y < 0.20 * wh
-                     else min(r, 80.0 * kk) if y > 0.87 * wh else r))
-             for x, y, r in inner]
-    inner_m = _discs_mask((ws, wh), inner)
-    rect = Image.new("L", (ws, wh), 0)
-    ImageDraw.Draw(rect).rounded_rectangle(
-        [ix0, iy0, ix1, iy1], radius=1.7 * 0.5 * (r_lo + r_hi), fill=255)
-    hole = ImageChops.subtract(rect, inner_m).filter(ImageFilter.GaussianBlur(1.2 * kk))
-    page = ImageChops.invert(hole)
+    # The ring's centre line: inset enough that both fluffy silhouettes stay on
+    # the page, with a shallow bottom so the penguins' feet stay visible.
+    x0, y0 = 116.0 * k, 104.0 * k
+    x1, y1 = w - 116.0 * k, h - 56.0 * k
+    corner = 150.0 * k
+    path = _round_path(x0, y0, x1, y1, corner, step_px=6.0 * k)
+    centres = ((x0 + corner, y0 + corner), (x1 - corner, y0 + corner),
+               (x1 - corner, y1 - corner), (x0 + corner, y1 - corner))
 
-    overlay = Image.new("RGBA", (ws, wh), (0, 0, 0, 0))
+    puffs = []
+    for x, y, r in _cloud_puffs(path, 58.0 * k, 88.0 * k, phase):
+        # Slightly larger lobes at the four corners, and never off the page.
+        near = min(math.hypot(x - cx, y - cy) for cx, cy in centres)
+        r *= 1.0 + 0.10 * math.exp(-(near / (1.1 * corner)) ** 2)
+        r = min(r, min(x, y, w - x, h - y) - 8.0 * k)
+        puffs.append((x, y, max(6.0 * k, r)))
+
+    # The scene hole: the rounded rectangle with the puffs biting in from every
+    # side. The page is everything else, so it stays clean white outside the
+    # outer silhouette too. Soft comic edges are composed at half size: it is
+    # invisible after the upscale and keeps a 1080p frame well under 0.15 s.
+    half = (max(8, w // 2), max(8, h // 2))
+    puffs_s = [(x * 0.5, y * 0.5, r * 0.5) for x, y, r in puffs]
+    body_s = _discs_mask(half, puffs_s)
+    bigger_s = _discs_mask(half, [(x, y, r + 4.5 * k * 0.5) for x, y, r in puffs_s])
+    rect_s = Image.new("L", half, 0)
+    ImageDraw.Draw(rect_s).rounded_rectangle(
+        [x0 * 0.5, y0 * 0.5, x1 * 0.5, y1 * 0.5], radius=corner * 0.5, fill=255)
+    hole_s = ImageChops.subtract(rect_s, body_s).filter(
+        ImageFilter.GaussianBlur(max(0.5, 1.0 * k * 0.5)))
+    page = ImageChops.invert(hole_s).resize((w, h), Image.BILINEAR)
+
+    overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     overlay.paste((255, 255, 255, 255), (0, 0), page)
 
-    # Soft blue shading just inside the white rim: the cloud's own volume, so the
-    # puffs read as rounded clouds instead of a flat cut-out.
-    rim = ImageChops.subtract(page, page.filter(ImageFilter.GaussianBlur(10.0 * kk)))
-    rim = rim.filter(ImageFilter.GaussianBlur(6.0 * kk))
-    puff = Image.new("RGBA", (ws, wh), (206, 222, 240, 0))
-    puff.putalpha(rim.point(lambda v: min(130, int(v * 0.95))))
-    overlay.alpha_composite(puff)
+    # Everything soft (shadow, outline, 3D rim) is painted on one half-size
+    # decoration tile and laid over the page in a single upscale.
+    deco = Image.new("RGBA", half, (0, 0, 0, 0))
 
-    # Soft blue-grey cloud shadow on the scene side of the inner scallops.
-    fac = 0.5
-    sw, sh = max(8, int(ws * fac)), max(8, int(wh * fac))
-    hole_s = hole.resize((sw, sh), Image.BILINEAR)
-    blur_s = hole_s.filter(ImageFilter.GaussianBlur(max(1.0, 24.0 * kk * fac)))
-    band_s = ImageChops.subtract(hole_s, blur_s).point(
-        lambda v: min(255, int(v * 1.9)))
-    shadow = Image.new("RGBA", (ws, wh), CLOUD_SHADOW + (0,))
-    shadow.putalpha(band_s.resize((ws, wh), Image.BILINEAR))
-    overlay.alpha_composite(shadow)
+    # 1. Soft cool drop shadow cast inward onto the igloo scene by the ring.
+    blur_s = hole_s.filter(ImageFilter.GaussianBlur(max(1.0, 8.0 * k)))
+    band_s = ImageChops.subtract(hole_s, blur_s).point(lambda v: min(255, int(v * 1.9)))
+    shadow = Image.new("RGBA", half, CLOUD_SHADOW + (0,))
+    shadow.putalpha(band_s)
+    deco.alpha_composite(shadow)
 
-    # Slate outline along the scene-facing cloud edge.
-    line = Image.new("RGBA", (ws, wh), CLOUD_LINE + (0,))
-    line.putalpha(_band(hole, 2.2 * kk))
-    overlay.alpha_composite(line)
+    # 2. Crisp slate outline around both the outer and the inner silhouette.
+    ring = ImageChops.subtract(bigger_s, body_s).filter(
+        ImageFilter.GaussianBlur(max(0.5, 0.6 * k * 0.5)))
+    line = Image.new("RGBA", half, CLOUD_LINE + (0,))
+    line.putalpha(ring)
+    deco.alpha_composite(line)
 
-    # A fainter outer scallop near the page edge for the fluffy silhouette.
-    ox0, oy0 = 4.0 * kk, 4.0 * kk
-    ox1, oy1 = ws - 4.0 * kk, wh - 4.0 * kk
-    outer = _cloud_ring((ox0, oy0, ox1, oy1), 70.0 * kk, 96.0 * kk,
-                        phase + 1.7, step=1.55)
-    outer_m = _discs_mask((ws, wh), outer).filter(ImageFilter.GaussianBlur(1.2 * kk))
-    outer_a = _band(outer_m, 1.6 * kk).point(lambda v: int(v * 0.35))
-    outer_line = Image.new("RGBA", (ws, wh), CLOUD_LINE + (0,))
-    outer_line.putalpha(outer_a)
-    overlay.alpha_composite(outer_line)
+    # 3. (The white body is the page above.)  Now the per-puff soft 3D rim: a
+    # cool-blue crescent on the inward-facing side of every lobe, blurred and
+    # clipped to the cloud body.
+    cres = Image.new("L", half, 0)
+    cd = ImageDraw.Draw(cres)
+    fx, fy = 0.25 * w, 0.22 * h
+    for x, y, r in puffs_s:
+        dx, dy = fx - x, fy - y
+        n = math.hypot(dx, dy) or 1.0
+        ox, oy = x + dx / n * 0.45 * r, y + dy / n * 0.45 * r
+        rr = max(1.0, r * 0.62)
+        cd.ellipse([x - r, y - r, x + r, y + r], fill=255)
+        cd.ellipse([ox - rr, oy - rr, ox + rr, oy + rr], fill=0)
+    cres = ImageChops.multiply(cres, body_s).filter(
+        ImageFilter.GaussianBlur(max(0.5, 2.5 * k)))
+    puff = Image.new("RGBA", half, (204, 221, 239, 0))
+    puff.putalpha(cres.point(lambda v: min(175, int(v * 0.85))))
+    deco.alpha_composite(puff)
 
-    return overlay.resize((w, h), Image.BILINEAR)
+    overlay.alpha_composite(deco.resize((w, h), Image.BILINEAR))
+
+    return overlay
 
 
 def draw_cloud_border(canvas, k, t, amount=1.0):
-    """The S03 dream frame: big overlapping cloud puffs around a scalloped hole,
-    a white page, a slate outline on the scene side, and a soft blue shadow.
+    """The S03 dream frame: a fluffy cloud ring with both silhouettes on show,
+    a white page, a soft periwinkle shadow and a 3D rim on every puff.
 
-    The hole is a rounded rectangle with cloud puffs biting into it from every
-    edge, so the white border bulges into the scene like the reference.  Edges
-    are unions of convex discs (never a sawtooth), and the outline is a thin band
-    taken from the union silhouette, so no circle line shows inside the frame.
+    The ring is cached per canvas size and per breath step of `t`, so a frame
+    only pays for a composite once the cloud has been built.
     """
     amount = max(0.0, min(1.0, float(amount)))
     if amount <= 0.001:
         return
-    overlay = _CLOUD_CACHE.get(canvas.size)
+    step = int(round((0.5 + 0.5 * math.sin(2.0 * math.pi * t / 2.6)) * 7.0))
+    key = (canvas.size, step)
+    overlay = _CLOUD_CACHE.get(key)
     if overlay is None:
-        overlay = _build_cloud(canvas.size)
-        _CLOUD_CACHE[canvas.size] = overlay
+        overlay = _build_cloud(canvas.size, phase=0.4 + 0.55 * step)
+        _CLOUD_CACHE[key] = overlay
     if amount >= 0.999:
         canvas.alpha_composite(overlay)
     else:
@@ -504,7 +503,7 @@ def draw_sparkles(canvas, k, positions, t, appear=1.0):
 def draw_zzz(canvas, k, origin, t):
     """Three bold Z/z letters rising and fading above Blue's head."""
     letters = ("Z", "z", "z")
-    sizes = (46, 38, 30)
+    sizes = (48, 40, 32)
     for i, (ch, size) in enumerate(zip(letters, sizes)):
         p = (t * 0.55 + i * 0.30) % 1.0
         fade = min(1.0, p / 0.18) * (1.0 - p) ** 0.9
@@ -513,7 +512,7 @@ def draw_zzz(canvas, k, origin, t):
         x = origin[0] + 14.0 + p * (34.0 + i * 20.0) + i * 5.0
         y = origin[1] - 12.0 - p * (118.0 + i * 10.0)
         font = st.load_font(max(8, int(round(size * k))))
-        sw = max(1, int(round(3.0 * k)))
+        sw = max(2, int(round(4.2 * k)))
         bbox = font.getbbox(ch, stroke_width=sw)
         tw = bbox[2] - bbox[0] + 8
         th = bbox[3] - bbox[1] + 8

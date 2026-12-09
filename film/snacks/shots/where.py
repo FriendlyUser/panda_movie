@@ -71,7 +71,7 @@ def draw(frame_index, size=(1920, 1080)):
     blue = dict(facing=-1, stance="stand", eyes="wide", brows="up",
                 mouth="shout", mouth_open=0.92 - 0.25 * fx.smooth(t, 1.8, 0.7),
                 flipper_near="point", flipper_far="reach_in",
-                squash=(sx, sy), look=(0.6, 0.0),
+                squash=(sx, sy), look=(0.7, 0.0),
                 breath=0.5 + 0.5 * math.sin(2.0 * math.pi * t / 1.2))
 
     pop = (t - CUES["bubble"]) / 0.22
@@ -80,8 +80,8 @@ def draw(frame_index, size=(1920, 1080)):
     return d.render_scene(
         size, pink, blue, pink_at=PINK_AT, blue_at=(bx, by),
         pink_scale=0.86, blue_scale=0.86, bubble=bubble,
-        sparkles=dict(positions=[(1075, 480, 30.0), (1440, 410, 32.0),
-                                 (1470, 535, 22.0)], t=t,
+        sparkles=dict(positions=[(1055, 465, 32.0), (1450, 395, 34.0),
+                                 (1495, 520, 22.0)], t=t,
                       appear=fx.smooth(t, 0.35, 0.3)),
         boing_arcs=_arcs(t), cam_offset=_shake(t),
         cam_zoom=1.0 + 0.012 * math.exp(-t * 8.0))

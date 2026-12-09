@@ -125,16 +125,23 @@ def _smooth_base(size):
 
     light = np.array(style.WALL_LIGHT, dtype=np.float64)
     mid = np.array(style.WALL_MID, dtype=np.float64)
-    edge = np.array(style.WALL_EDGE, dtype=np.float64)
-    glow_col = np.array((247.0, 251.0, 255.0))
+    # The dome's cool rim, and the bright cozy ice that glows behind the penguins.
+    edge = np.array((181.0, 208.0, 234.0))
+    glow_col = np.array((234.0, 245.0, 254.0))
 
     t = np.clip((Y + 60.0) / 800.0, 0.0, 1.0)[..., None]
     wall = light + (mid - light) * t
 
     r = np.hypot((X - 960.0) / 1150.0, (Y - 380.0) / 860.0)
     wall = wall + (edge - wall) * (_smoothstep(0.35, 1.2, r)[..., None]) * 0.92
+    # A whisper more vignette in the upper-left and upper-right ice corners, so
+    # the dome reads as genuinely curved above the brick rows.
+    rc = np.hypot((X - 960.0) / 1080.0, (Y - 420.0) / 760.0)
+    upper = 0.5 + 0.5 * np.clip((420.0 - Y) / 420.0, 0.0, 1.0)
+    corner = _smoothstep(0.55, 1.25, rc) * upper
+    wall = wall + (edge - wall) * corner[..., None] * 0.5
     glow = np.clip(1.0 - r, 0.0, 1.0) ** 1.55
-    wall = wall + (glow_col - wall) * glow[..., None] * 0.52
+    wall = wall + (glow_col - wall) * glow[..., None] * 0.55
 
     ybase = 640.0 + 22.0 * ((X - 960.0) / 960.0) ** 2
     tf = np.clip((Y - ybase) / 440.0, 0.0, 1.0)[..., None]
@@ -241,6 +248,11 @@ def _nightstand(canvas, k):
         style.stroke(draw, [(gx, gy), (gx + 42, gy - 1.5)], k,
                      fill=(150, 116, 98, 255), width=style.lw(k, 2.5))
 
+    # A soft dark-wood lip right under the tabletop overhang.
+    style.soft_poly(canvas, [(x * k, y * k) for x, y in
+                            ((-70, 560), (266, 548), (264, 570), (-70, 582))],
+                    (92, 63, 52, 115), 6.0 * k)
+
     # Front apron and drawer.
     front = [(0, 580), (238, 568), (240, 704), (2, 718)]
     style.poly(draw, front, k, fill=style.WOOD_FRONT, outline=INK)
@@ -298,32 +310,41 @@ def _rug(canvas, k):
                             style.rgba(style.RUG_LIGHT, 150), 24 * k)
 
 
+_PILLOW_AT = (1365.0, 730.0)
+
+
 def _pillow_shape():
-    w, h = 290.0, 214.0
-    ang = math.radians(-8.0)
+    """A plump butter cushion, 640 x 465, tipped -9 degrees: a full rounded
+    square whose four corners swell into soft pillow ears."""
+    w, h = 320.0, 232.5
+    ang = math.radians(-9.0)
     ca, sa = math.cos(ang), math.sin(ang)
+    cx, cy = _PILLOW_AT
 
     def place(x, y):
-        return (1460 + x * ca - y * sa, 715 + x * sa + y * ca)
+        return (cx + x * ca - y * sa, cy + x * sa + y * ca)
 
-    pts, corners = [], []
-    steps = 72
+    def corner_swell(th):
+        dev = min(abs(((th - (math.pi / 4.0 + q * math.pi / 2.0)) + math.pi)
+                      % (2.0 * math.pi) - math.pi) for q in range(4))
+        return 1.0 + 0.10 * math.exp(-(dev / 0.30) ** 2)
+
+    pts = []
+    steps = 96
     for i in range(steps):
         th = 2.0 * math.pi * i / steps
         ct, stt = math.cos(th), math.sin(th)
-        x = w * math.copysign(abs(ct) ** 0.64, ct)
-        y = h * math.copysign(abs(stt) ** 0.64, stt)
-        dev = min(abs(((th - (math.pi / 4.0 + q * math.pi / 2.0)) + math.pi)
-                      % (2.0 * math.pi) - math.pi) for q in range(4))
-        pinch = 1.0 - 0.11 * math.exp(-(dev / 0.34) ** 2)
-        pts.append(place(x * pinch, y * pinch))
+        x = w * math.copysign(abs(ct) ** 0.62, ct)
+        y = h * math.copysign(abs(stt) ** 0.62, stt)
+        ear = corner_swell(th)
+        pts.append(place(x * ear, y * ear))
+    corners = []
     for q in range(4):
         th = math.pi / 4.0 + q * math.pi / 2.0
         ct, stt = math.cos(th), math.sin(th)
-        x = w * math.copysign(abs(ct) ** 0.64, ct)
-        y = h * math.copysign(abs(stt) ** 0.64, stt)
-        pinch = 1.0 - 0.11
-        corners.append(place(x * pinch, y * pinch))
+        x = w * math.copysign(abs(ct) ** 0.62, ct)
+        y = h * math.copysign(abs(stt) ** 0.62, stt)
+        corners.append(place(x * corner_swell(th), y * corner_swell(th)))
     return pts, corners
 
 
@@ -332,45 +353,73 @@ _PILLOW, _PILLOW_CORNERS = _pillow_shape()
 
 def _pillow(canvas, k):
     draw = ImageDraw.Draw(canvas, "RGBA")
-    _shadow(canvas, k, 1490, 946, 300, 36, (116, 138, 170, 46), 18)
+    cx, cy = _PILLOW_AT
+    _shadow(canvas, k, cx + 55, cy + 238, 330, 38, (116, 138, 170, 46), 18)
 
     style.poly(draw, _PILLOW, k, fill=style.PILLOW, outline=INK)
-    # bottom-right shade and top-left light, both clipped to the cushion
-    _clip_soft(canvas, k, _PILLOW, style.rgba(style.PILLOW_SHADE, 205), 16.0,
-               dx=-38.0, dy=-46.0)
-    _clip_soft(canvas, k, _PILLOW, style.rgba(style.PILLOW_LIGHT, 200), 14.0,
-               dx=26.0, dy=34.0)
+    # Warm shade along the bottom-right and a cream highlight on the top-left,
+    # both clipped to the cushion.
+    _clip_soft(canvas, k, _PILLOW, style.rgba(style.PILLOW_SHADE, 205), 18.0,
+               dx=46.0, dy=56.0)
+    _clip_soft(canvas, k, _PILLOW, style.rgba(style.PILLOW_LIGHT, 210), 16.0,
+               dx=-32.0, dy=-40.0)
 
-    # Short, subtle creases radiating inward from the four pinched corners:
-    # warm brown-gold, not harsh ink, and only a third of the way in.
+    # Gentle warm-gold fold creases radiating in from the four plump corners.
+    gold = (196, 158, 91, 215)
     for p0 in _PILLOW_CORNERS:
-        p1 = (1460 + (p0[0] - 1460) * 0.72, 715 + (p0[1] - 715) * 0.72)
-        mx = 0.5 * (p0[0] + p1[0]) + (p1[1] - p0[1]) * 0.08
-        my = 0.5 * (p0[1] + p1[1]) - (p1[0] - p0[0]) * 0.08
-        style.stroke(draw, [p0, (mx, my), p1], k, fill=(184, 147, 82, 210),
+        p1 = (cx + (p0[0] - cx) * 0.70, cy + (p0[1] - cy) * 0.70)
+        mx = 0.5 * (p0[0] + p1[0]) + (p1[1] - p0[1]) * 0.09
+        my = 0.5 * (p0[1] + p1[1]) - (p1[0] - p0[0]) * 0.09
+        style.stroke(draw, [p0, (mx, my), p1], k, fill=gold,
                      width=style.lw(k, 3.0))
     style.poly(draw, _PILLOW, k, fill=None, outline=INK)
 
 
 def _paper_ball(canvas, k, cx, cy, r, seed):
+    """A hand-drawn crumpled paper ball: a bumpy alternating silhouette, soft
+    cool-grey crease facets and short fold strokes, deterministic per seed."""
     draw = ImageDraw.Draw(canvas, "RGBA")
     rng = random.Random(seed)
-    n = 9
+    n = rng.randint(10, 12)
     pts = []
     for i in range(n):
-        a = 2.0 * math.pi * i / n
-        rr = r * (0.82 + 0.20 * rng.random())
+        a = 2.0 * math.pi * i / n + rng.uniform(-0.10, 0.10)
+        if i % 2 == 0:  # convex bump
+            rr = r * rng.uniform(0.92, 1.06)
+        else:          # concave dent
+            rr = r * rng.uniform(0.62, 0.78)
         pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
-    shape = style.spline_poly(pts, samples_per_seg=3)
-    style.poly(draw, shape, k, fill=WHITE, outline=INK, width=style.lw(k, 6.0))
-    _clip_soft(canvas, k, shape, style.rgba(WHITE_SHADE, 190), 8.0,
-               dx=-4.0, dy=-5.0)
-    for a0 in (-0.9, 0.5):
-        style.stroke(draw, [(cx + r * 0.55 * math.cos(a0), cy + r * 0.5 * math.sin(a0)),
-                            (cx, cy),
-                            (cx + r * 0.5 * math.cos(a0 + 2.0),
-                             cy + r * 0.5 * math.sin(a0 + 2.0))],
-                     k, fill=PAPER_LINE, width=style.lw(k, 4.0))
+    shape = style.spline_poly(pts, samples_per_seg=5)
+    style.poly(draw, shape, k, fill=WHITE, outline=None)
+    _clip_soft(canvas, k, shape, style.rgba(WHITE_SHADE, 150), 7.0,
+               dx=5.0, dy=6.0)
+
+    # Two or three soft cool-grey crease facets, built from the smooth boundary
+    # so every vertex sits on (or inside) the ball.
+    m = len(shape)
+    facet = (216, 226, 238, 220)
+    for _ in range(rng.randint(2, 3)):
+        i0 = rng.randrange(m)
+        i1 = (i0 + rng.randint(max(2, m // 22), max(3, m // 9))) % m
+        p0 = (float(shape[i0][0]), float(shape[i0][1]))
+        p1 = (float(shape[i1][0]), float(shape[i1][1]))
+        g = rng.uniform(0.30, 0.55)
+        c0 = (cx + (p0[0] - cx) * g, cy + (p0[1] - cy) * g)
+        c1 = (cx + (p1[0] - cx) * g, cy + (p1[1] - cy) * g)
+        style.poly(draw, [(cx, cy), c0, p0, p1, c1], k, fill=facet, outline=None)
+
+    # Short interior fold strokes in the paper-line grey.
+    for _ in range(rng.randint(3, 4)):
+        a0 = rng.uniform(0.0, 2.0 * math.pi)
+        a1 = a0 + rng.uniform(0.5, 1.4)
+        r0, r1 = r * rng.uniform(0.15, 0.35), r * rng.uniform(0.55, 0.80)
+        style.stroke(draw, [(cx + r0 * math.cos(a0), cy + r0 * math.sin(a0)),
+                            (cx + r1 * math.cos(a0 + 0.12), cy + r1 * math.sin(a0 + 0.12)),
+                            (cx + (r1 - r0) * 0.8 * math.cos(a1),
+                             cy + (r1 - r0) * 0.8 * math.sin(a1))],
+                     k, fill=PAPER_LINE, width=style.lw(k, 3.0))
+
+    style.poly(draw, shape, k, fill=None, outline=INK, width=style.lw(k, 5.0))
 
 
 def _sheet(canvas, k, cx, cy, w, h, angle_deg):
@@ -421,6 +470,10 @@ def _box(canvas, k):
                  width=style.lw(k, 3.0))
     style.stroke(draw, [(108, 920), (110, 1080)], k, fill=(188, 152, 112, 255),
                  width=style.lw(k, 3.0))
+
+    # A warm inner shadow on the box's back wall, behind the crumpled paper.
+    _clip_soft(canvas, k, [(10, 928), (30, 858), (192, 872), (210, 914)],
+               (116, 82, 58, 135), 9.0, dx=10.0, dy=12.0)
 
     # Crumpled green paper spilling out of the open top.
     green = style.spline_poly([(52, 918), (58, 866), (102, 842), (146, 860),

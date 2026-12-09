@@ -22,11 +22,11 @@ PI = math.pi
 # Smooth egg silhouette, facing +x.  The little three-point notch at the lower
 # back is the tail stub; everything else is one continuous bean with no waist.
 BODY_KEYS = np.array([
-    (0, -300), (52, -294), (92, -268), (112, -228), (118, -186), (121, -146),
-    (130, -100), (138, -56), (134, -20), (114, 2), (70, 14), (0, 18),
-    (-70, 14), (-114, 2), (-126, 4), (-150, -6), (-130, -24), (-138, -56),
-    (-130, -100), (-121, -146), (-118, -186), (-112, -228), (-92, -268),
-    (-52, -294),
+    (0, -300), (50, -295), (88, -272), (110, -235), (114, -205), (118, -168),
+    (126, -120), (132, -72), (132, -55), (128, -24), (108, 0), (64, 14), (0, 19),
+    (-64, 14), (-108, 0), (-124, 3), (-148, -6), (-130, -24),
+    (-132, -55), (-132, -72), (-126, -120), (-118, -168), (-114, -205),
+    (-110, -235), (-88, -272), (-50, -295),
 ], dtype=float)
 
 # Heart-topped white face that flows into the belly.  Biased toward +x, with
@@ -38,10 +38,11 @@ MASK_KEYS = np.array([
     (-74, -205), (-62, -240), (-26, -262), (4, -254),
 ], dtype=float)
 
-# Rounded down-pointing beak, top edge from (8,-187) to (40,-187), tip (24,-163).
+# Plump rounded down-pointing beak: soft dome across the top (y=-188) and a
+# lower tip (24,-161), so it reads as a squishy chibi button rather than a wedge.
 BEAK_KEYS = np.array([
-    (8, -187), (16, -190), (32, -190), (40, -187), (40, -180), (36, -172),
-    (30, -166), (24, -163), (18, -166), (12, -172), (8, -180),
+    (8, -188), (16, -191), (32, -191), (40, -188), (40, -180), (36, -171),
+    (30, -165), (24, -161), (18, -165), (12, -171), (8, -180),
 ], dtype=float)
 
 
@@ -125,7 +126,7 @@ FLIPPERS = {
     "gesture": ((96, -145), (148, -146), (192, -164), 46, 36),
     # The reference whisper: the back (-x) arm crosses the chest to the beak.
     "to_beak": ((-92, -135), (-26, -108), (28, -162), 40, 28),
-    "point": ((98, -146), (174, -150), (236, -128), 46, 36),
+    "point": ((96, -142), (146, -142), (186, -162), 46, 34),
     "reach_in": ((98, -146), (58, -190), (8, -146), 46, 34),
     "out": ((98, -150), (150, -166), (178, -214), 46, 36),
 }
@@ -200,8 +201,8 @@ def draw_penguin(canvas, k, gx, gy, scale=1.0, palette=style.PINK, pose=None):
 
     # The whole rig is scaled about the ground point; the seated pose is a
     # shorter, rounder body, not a different character.
-    sx = (1.05 if sitting else 1.0) * float(squash[0])
-    sy = (0.90 if sitting else 1.0) * float(squash[1])
+    sx = (1.02 if sitting else 1.0) * float(squash[0])
+    sy = (0.93 if sitting else 1.0) * float(squash[1])
     sx *= 1.0 + 0.03 * breath
 
     def T(points):
@@ -253,13 +254,16 @@ def draw_penguin(canvas, k, gx, gy, scale=1.0, palette=style.PINK, pose=None):
         path_c = T(path)
         style.poly(draw, path_c, k, fill=body, outline=None)
 
-        # A soft shade patch partway down the paddle: keeping it clear of the
-        # open root avoids a hard colour step where the flipper meets the body.
-        root_x = shoulder[0] + (control[0] - shoulder[0]) * 0.35
-        root_y = shoulder[1] + (control[1] - shoulder[1]) * 0.35
-        root = _ellipse(root_x, root_y, 10, 13)
-        style.clipped_soft_band(canvas, path_c * k, T(root) * k, style.rgba(shade, 215),
-                                blur_of(7))
+        if not seamless:
+            # A soft shade patch partway down the paddle: keeping it clear of
+            # the open root avoids a hard colour step where the flipper meets
+            # the body.  Seamless arms skip it entirely so the shoulder stays
+            # exact `body` colour with no blurred halo over the outline.
+            root_x = shoulder[0] + (control[0] - shoulder[0]) * 0.35
+            root_y = shoulder[1] + (control[1] - shoulder[1]) * 0.35
+            root = _ellipse(root_x, root_y, 10, 13)
+            style.clipped_soft_band(canvas, path_c * k, T(root) * k, style.rgba(shade, 215),
+                                    blur_of(7))
         if seamless:
             # Flippers that cross the belly keep their outline, except right at
             # the shoulder where it blends into the body: no cutoff line there.
@@ -321,16 +325,26 @@ def draw_penguin(canvas, k, gx, gy, scale=1.0, palette=style.PINK, pose=None):
         beak_dir = -1 if ex > 24 else 1
         if coverage > 0.02:
             y0 = ey - ery + 2.0 * ery * coverage
-            slope = 0.22 * beak_dir
             xl, xr = ex - erx * 1.55, ex + erx * 1.55
-            yl, yr = y0 + slope * (xl - ex), y0 + slope * (xr - ex)
-            cover = np.array([[xl, yl], [xr, yr],
-                              [xr, ey - ery * 3.2], [xl, ey - ery * 3.2]])
+            if eyes == "half" and brows != "grumpy":
+                # Playful half-lid: nearly horizontal with a gentle cheeky bow,
+                # so a smirk reads cheeky instead of furious.
+                slope = 0.05 * beak_dir
+                lid = style.spline_poly(
+                    np.array([[xl, y0 + slope * (xl - ex)],
+                              [ex, y0 - 2.0],
+                              [xr, y0 + slope * (xr - ex)]]),
+                    samples_per_seg=10, closed=False)
+            else:
+                # Grumpy (or a blink): the sharp inward-slanted annoyed lid.
+                slope = 0.22 * beak_dir
+                lid = np.array([[xl, y0 + slope * (xl - ex)],
+                                [xr, y0 + slope * (xr - ex)]])
+            cover = np.vstack([lid, [[xr, ey - ery * 3.2], [xl, ey - ery * 3.2]]])
             _clip_fill(canvas, mask_c * k, TH(cover) * k, style.WHITE)
-            style.stroke(draw, TH(np.array([[xl, yl], [xr, yr]])), k,
-                         width=style.lw(k, style.STROKE_DETAIL))
+            style.stroke(draw, TH(lid), k, width=style.lw(k, style.STROKE_DETAIL))
 
-            if lashes and eyes == "half" and blink < 0.55:
+            if lashes and eyes == "half" and blink < 0.55 and brows != "grumpy":
                 outer_x = ex - beak_dir * erx * 0.93
                 outer_y = y0 + slope * (outer_x - ex)
                 _lash(outer_x, outer_y, outer_sign=-beak_dir, base_up=0.0)
@@ -384,7 +398,8 @@ def draw_penguin(canvas, k, gx, gy, scale=1.0, palette=style.PINK, pose=None):
             # inner ends low, slanting down toward the beak, with a soft bow
             pts = _brow_curve(ex, y0, direction, -4.0, 5.0, -1.2)
         elif kind == "sly":
-            pts = _brow_curve(ex, y0, direction, 3.0, 4.0, -1.8)
+            # Playful sneaky: a small raised arch, not an angry furrow.
+            pts = _brow_curve(ex, y0 - 2.0, direction, 3.0, 1.0, -5.0)
         elif kind == "up":
             pts = _brow_curve(ex, y0, direction, 2.0, 2.0, -6.5)
         elif kind == "raised_one":
@@ -398,6 +413,12 @@ def draw_penguin(canvas, k, gx, gy, scale=1.0, palette=style.PINK, pose=None):
             pts = _brow_curve(ex, y0, direction, 2.0, 2.0, -2.0)
         style.stroke(draw, TH(style.spline_poly(pts, samples_per_seg=12, closed=False)), k,
                      width=style.lw(k, style.STROKE_DETAIL))
+
+    def _beak_highlight(beak_c):
+        """A soft warm-cream crescent along the upper-left beak dome."""
+        hi = TH(_ellipse(16.0, -186.0, 8.0, 2.8, tilt=-0.35))
+        style.clipped_soft_band(canvas, beak_c * k, hi * k,
+                                (255, 224, 180, 170), blur_of(1.8))
 
     def draw_beak_open(drop, shift):
         lower = -163.0 + drop
@@ -424,6 +445,7 @@ def draw_penguin(canvas, k, gx, gy, scale=1.0, palette=style.PINK, pose=None):
         style.poly(draw, beak_c, k, fill=style.BEAK, outline=None)
         lower_band = TH(np.array([[-12, -179], [60, -179], [60, -145], [-12, -145]]))
         _clip_fill(canvas, beak_c * k, lower_band * k, style.BEAK_SHADE)
+        _beak_highlight(beak_c)
         style.poly(draw, beak_c, k, fill=None, outline=style.INK)
 
     def draw_beak_closed():
@@ -431,6 +453,7 @@ def draw_penguin(canvas, k, gx, gy, scale=1.0, palette=style.PINK, pose=None):
         style.poly(draw, beak_c, k, fill=style.BEAK, outline=None)
         lower_band = TH(np.array([[-12, -177], [60, -177], [60, -145], [-12, -145]]))
         _clip_fill(canvas, beak_c * k, lower_band * k, style.BEAK_SHADE)
+        _beak_highlight(beak_c)
         style.poly(draw, beak_c, k, fill=None, outline=style.INK)
 
     # -------------------------------------------------------------- pose names
@@ -543,8 +566,8 @@ def draw_penguin(canvas, k, gx, gy, scale=1.0, palette=style.PINK, pose=None):
                                     style.rgba(style.BLUSH, int(255 * blush)),
                                     blur_of(9))
 
-    look_x = float(look[0]) * 4.0
-    look_y = float(look[1]) * 4.0
+    look_x = float(look[0]) * 7.5
+    look_y = float(look[1]) * 7.5
     far_eye = (-14.0 + look_x, -200.0 + look_y)
     near_eye = (60.0 + look_x, -198.0 + look_y)
 

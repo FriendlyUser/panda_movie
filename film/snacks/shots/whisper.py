@@ -33,6 +33,7 @@ def draw(frame_index, size=(1920, 1080)):
 
     pink = dict(facing=1, stance="sit", lean=6.0 * fx.smooth(t, 0.0, 0.3),
                 eyes="half", look=(0.6, 0.0), blush=0.78, mouth="talk",
+                brows="sly",
                 mouth_open=_whisper_mouth(t), flipper_near="to_beak",
                 flipper_far="rest", breath=0.5 + 0.5 * math.sin(2.0 * math.pi * t / 1.7))
     blue = dict(facing=-1, stance="sit", lean=-4.0,
