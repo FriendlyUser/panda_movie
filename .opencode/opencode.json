@@ -13,18 +13,21 @@
   ],
   "model": "opencode/muse-ember-1.1-free",
   "default_agent": "producer",
+  "permissions": [
+    { "action": "read", "resource": "*", "effect": "allow" },
+    { "action": "glob", "resource": "*", "effect": "allow" },
+    { "action": "grep", "resource": "*", "effect": "allow" },
+    { "action": "edit", "resource": "**/*", "effect": "allow" },
+    { "action": "subagent", "resource": "*", "effect": "allow" },
+    { "action": "shell", "resource": "*", "effect": "allow" },
+    { "action": "shell", "resource": "rm -rf /*", "effect": "deny" },
+    { "action": "shell", "resource": "del /s *", "effect": "deny" },
+    { "action": "shell", "resource": "git push *", "effect": "deny" }
+  ],
   "agent": {
     "producer": {
-      "model": "google/gemini-4-neon-high",
-      "mode": "primary",
-      "permissions": [
-        { "action": "read", "resource": "*", "effect": "allow" },
-        { "action": "glob", "resource": "*", "effect": "allow" },
-        { "action": "grep", "resource": "*", "effect": "allow" },
-        { "action": "subagent", "resource": "*", "effect": "allow" },
-        { "action": "edit", "resource": "*", "effect": "deny" },
-        { "action": "shell", "resource": "*", "effect": "deny" }
-      ]
+      "model": "opencode/muse-ember-1.1-free",
+      "mode": "primary"
     },
     "asset-builder": {
       "model": "opencode/muse-ember-1.1-free",
@@ -37,6 +40,17 @@
     "transition-lead": {
       "model": "opencode/muse-ember-1.1-free",
       "mode": "subagent"
+    },
+    "qc-muse-fallback": {
+      "model": "opencode/muse-ember-1.1-free",
+      "mode": "subagent",
+      "permissions": [
+        { "action": "read", "resource": "*", "effect": "allow" },
+        { "action": "glob", "resource": "*", "effect": "allow" },
+        { "action": "grep", "resource": "*", "effect": "allow" },
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "*", "effect": "deny" }
+      ]
     }
   }
 }
