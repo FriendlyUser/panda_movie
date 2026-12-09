@@ -1,7 +1,7 @@
 name: Checks
 
 # On every push to main and every pull request that touches the film: the kit's own checks
-# (film/test_kit.py, with Blender, Forma and ffmpeg all there, so that none is skipped) and the
+# (film/test_kit.py, with Blender, Sculta and ffmpeg all there, so that none is skipped) and the
 # film's (make.py pao check: everything that can be wrong before a frame is rendered). It takes
 # a few minutes, most of them setting up.
 

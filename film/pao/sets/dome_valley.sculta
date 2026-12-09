@@ -1,10 +1,10 @@
 # Sanctuary Dome-04, the valley floor: what is built on it. The wing walls of the vault's forecourt,
 # the vault's mouth behind its door, and the shapes of the stones that lie about (dome.py lays them,
 # where dome_terrain.py says). The floor itself is made by dome_terrain.py, and the door by
-# props/door.forma.
+# props/door.sculta.
 # Lengths are metres; x is to our right, y away from us (from the door towards the tree), z up. The
 # origin is the foot of the great tree, on the valley floor.
-DY = -40                          # the face of the door's wall (props/door.forma, turned to face the tree)
+DY = -40                          # the face of the door's wall (props/door.sculta, turned to face the tree)
 WX0 = 5; WX1 = 9; WV1 = 7         # each wing wall runs from (WX0, DY) to (WX1, DY + WV1): dome_terrain.py's WING
 TOP = 6.0; FALL = 0.73            # how high a wing wall is at the door's wall, and how fast its top falls with the bank
 THICK = 0.8

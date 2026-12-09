@@ -4,8 +4,8 @@ A film is a folder next to this kit (film/pao is one), and a Python package:
 
     film.py             its name, and its shots in order
     shots/<name>.py     one shot each
-    sets/<name>.py      its sets, and sets/<name>.forma, what Forma makes each from
-    props/<name>.forma  what is held, worn or carried
+    sets/<name>.py      its sets, and sets/<name>.sculta, what Sculta makes each from
+    props/<name>.sculta  what is held, worn or carried
     moves.py            moves written for this film (any other module of its own is fine too)
     score.py            its sound
 
@@ -101,7 +101,7 @@ class Shot:
             if path.suffix != ".py":
                 continue
             text = path.read_text()
-            for name in re.findall(r"""["']([\w./-]+\.(?:forma|glb|png|json|npz))["']""", text):
+            for name in re.findall(r"""["']([\w./-]+\.(?:sculta|glb|png|json|npz))["']""", text):
                 for base in (self.film.folder, FILM, path.parent):
                     if (base / name).exists():
                         todo.append(base / name)

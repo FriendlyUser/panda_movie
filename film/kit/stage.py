@@ -1,11 +1,11 @@
 """The stage: Blender, set for a shot.
 
-A set is built on it once: `bring` what Forma made, give it materials and lights. Then, for
+A set is built on it once: `bring` what Sculta made, give it materials and lights. Then, for
 each frame, Panda's mesh is swapped for that frame's, the camera is put in its place, and the
 frame is rendered with Cycles.
 
     stage = Stage("draft")
-    room = stage.bring(sets.made("pao/sets/cryo.forma"))
+    room = stage.bring(sets.made("pao/sets/cryo.sculta"))
     stage.panel(at=(0, -2, 3), look=(0, 0, 1), strength=400, colour="#9fc4ff", size=2)
     for frame in takes:                                  # from acting.bake
         stage.panda(frame)
@@ -152,7 +152,7 @@ class Stage:
         return bpy.data.objects[name]
 
     def bring(self, path, name=None, at=(0.0, 0.0, 0.0), turn=0.0, size=1.0, glass="thin"):
-        """Brings in a .glb file (a set or a prop that Forma made) and gives what it holds: a
+        """Brings in a .glb file (a set or a prop that Sculta made) and gives what it holds: a
         dictionary of its objects by name, with the whole of it under the name "" (an empty
         object that the rest hang from: move that, and everything moves).
 

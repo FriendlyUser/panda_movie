@@ -2,13 +2,8 @@ name: Set up the film kit
 description: >-
   What film/make.py needs, on an Ubuntu 24.04 runner: ffmpeg, the Inter typeface, the system
   libraries Blender needs, Python 3.13 with film/requirements.txt (Blender as the bpy module
-  among them), and Forma at the commit the film was made with. The system's packages and Forma
-  are fetched or built once, then taken from the cache.
-
-inputs:
-  forma:
-    description: The commit of Forma (github.com/wrong-nebula/forma) to build. This one is 0.4.5, as the film was made with.
-    default: 089f2dfd8d71e30730d143599926aa9b2fb90e79
+  among them), and Sculta 0.4.6 from npm. The system's packages are fetched once, then taken
+  from the cache.
 
 runs:
   using: composite
@@ -39,7 +34,7 @@ runs:
       env:
         PACKAGES: ${{ steps.apt.outputs.packages }}
       run: |
-        # Ubuntu's mirror is sometimes slow (once, 14 minutes for these): what is in the cache
+        # Ubuntu's mirror is sometimes slow (14 minutes for these): what is in the cache
         # is not fetched again.
         mkdir -p ~/.film-debs/partial
         sudo apt-get update -q
@@ -63,40 +58,16 @@ runs:
       shell: bash
       run: python -m pip install --quiet --requirement film/requirements.txt
 
-    - name: Forma, from the cache
-      id: cached
-      uses: actions/cache/restore@v6
-      with:
-        path: ~/.forma
-        key: forma-${{ inputs.forma }}-${{ runner.os }}-${{ runner.arch }}
-
-    - name: Forma, built
-      if: steps.cached.outputs.cache-hit != 'true'
+    - name: Sculta
       shell: bash
-      env:
-        REV: ${{ inputs.forma }}
       run: |
-        src="$RUNNER_TEMP/forma-src"
-        git init -q "$src"
-        git -C "$src" fetch -q --depth 1 https://github.com/wrong-nebula/forma "$REV"
-        git -C "$src" checkout -q FETCH_HEAD
-        cargo build --release --locked -p forma-cli --manifest-path "$src/Cargo.toml"
-        mkdir -p ~/.forma/bin
-        cp "$src/target/release/forma" ~/.forma/bin/
+        npm install -g sculta-3d@0.4.6
+        echo "SCULTA=$(command -v sculta)" >> "$GITHUB_ENV"
+        echo "SCULTA_VERSION=0.4.6" >> "$GITHUB_ENV"
+        sculta --version
 
-    - name: Forma, kept for the jobs after this one
-      if: steps.cached.outputs.cache-hit != 'true'
-      uses: actions/cache/save@v6
-      with:
-        path: ~/.forma
-        key: ${{ steps.cached.outputs.cache-primary-key }}
-
-    - name: Forma, where the kit looks for it
+    - name: Sculta and Blender, where the kit looks for them
       shell: bash
-      env:
-        REV: ${{ inputs.forma }}
       run: |
-        echo "FORMA=$HOME/.forma/bin/forma" >> "$GITHUB_ENV"
-        echo "FORMA_COMMIT=$REV" >> "$GITHUB_ENV"
-        "$HOME/.forma/bin/forma" --version
+        sculta --version
         python -c "import bpy; print('Blender', bpy.app.version_string)"

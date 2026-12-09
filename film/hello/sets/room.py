@@ -1,9 +1,9 @@
-"""The room: what Forma made of room.forma, and its light."""
+"""The room: what Sculta made of room.sculta, and its light."""
 from kit import sets
 
 
 def build(stage):
-    room = stage.bring(sets.made("hello/sets/room.forma"))
+    room = stage.bring(sets.made("hello/sets/room.sculta"))
     stage.glows("lamp", 30.0)                                  # the lamp's ball shows as a light...
     stage.lamp(at=(-1.5, 1.2, 1.6), strength=180, colour="#ffb45e", size=0.14, name="LampLight")   # ...and this is the light it gives
     stage.panel(at=(2.5, -3.0, 3.5), look=(0, 0, 0.6), strength=350, colour="#bcd4ff", size=3.0, name="Window")

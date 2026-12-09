@@ -1,11 +1,11 @@
 """The vault: the cryo bunker under the dome's valley, where Pao has slept for 5,000 years. The
 film opens here.
 
-A concrete and steel room, 16 x 12 x 4.5 m (vault.forma): its floor is z = 0, its middle is the
-origin, and the camera's side is -y. Seven pods stand in it (props/cryopod.forma): Pao's at the
+A concrete and steel room, 16 x 12 x 4.5 m (vault.sculta): its floor is z = 0, its middle is the
+origin, and the camera's side is -y. Seven pods stand in it (props/cryopod.sculta): Pao's at the
 head of the aisle by the near wall, the only one alight, and six dead ones in two columns either
 side of the aisle, iced over, two of them open and empty. At the far end (+y) a rusted ramp goes
-up to the blast door (props/door.forma, turned to face the room), and beyond the door there is
+up to the blast door (props/door.sculta, turned to face the room), and beyond the door there is
 only light.
 
     power(stage, k)                 the pod's strips, its readout and their light: 1 working, 0 dead
@@ -28,11 +28,11 @@ from kit.panda import mf
 
 from .. import world
 
-HX, HY, HZ = 8.0, 6.0, 4.5                 # half as wide, half as deep, and how high the room is (as in vault.forma)
+HX, HY, HZ = 8.0, 6.0, 4.5                 # half as wide, half as deep, and how high the room is (as in vault.sculta)
 SILL, LAND, RUN = 1.0, 1.0, 3.2            # the doorway's sill, and the ramp up to it: its landing and its slope
 PX = 3.4                                    # the columns of dead pods, either side of the aisle
 
-# Pao's pod, and the measurements of the pod that a shot needs (as in cryopod.forma).
+# Pao's pod, and the measurements of the pod that a shot needs (as in cryopod.sculta).
 POD = (0.0, -3.0)                           # its middle, on the floor
 BED = 0.40                                  # the top of its mattress
 HINGE = (0.0, 1.07, 0.70)                   # its lid's hinge, from the pod's middle
@@ -44,7 +44,7 @@ TILT, TURN = -12.0, 20.0                    # the screen is tipped back this muc
 DEAD = [((-PX, -3.0), 1.5, 0.0), ((PX, -3.0), -1.0, 0.0), ((-PX, 0.0), 0.5, 32.0),
         ((PX, 0.0), 2.0, 0.0), ((-PX, 3.0), -1.5, 0.0), ((PX, 3.0), 1.0, 58.0)]
 
-DOOR_AT = (0.0, HY + 1.0, 0.0)              # where door.forma's own middle goes: its wall's face is then the outside of ours
+DOOR_AT = (0.0, HY + 1.0, 0.0)              # where door.sculta's own middle goes: its wall's face is then the outside of ours
 DOOR_OPEN = 105.0                           # how far the door swings when it is wide open, in degrees
 SHUT = 0.002                                # as far open as the door may be and still let no light in
 SUN = (-0.32, 1.0, 0.62)                    # the way the light comes in through the door from: outside, up, a little from our left
@@ -373,7 +373,7 @@ def _soft_glass(material, misted=0.22, mirrors=0.45):
 
 
 def _by_name(brought):
-    """What bring gave, by the names the parts have in the .forma file (a second copy of a file
+    """What bring gave, by the names the parts have in the .sculta file (a second copy of a file
     comes with its names ending .001)."""
     return {name.split(".")[0]: part for name, part in brought.items()}
 
@@ -393,10 +393,10 @@ def _twin(stage, pod, at, turn):
 
 def build(stage):
     import bpy
-    room = stage.bring(sets.made("pao/sets/vault.forma"), name="vault")
-    pod = _by_name(stage.bring(sets.made("pao/props/cryopod.forma"), name="pod", at=(POD[0], POD[1], 0.0)))
-    dead = _by_name(stage.bring(sets.made("pao/props/cryopod.forma"), name="dead"))
-    blast = stage.bring(sets.made("pao/props/door.forma"), name="door", at=DOOR_AT, turn=180.0)
+    room = stage.bring(sets.made("pao/sets/vault.sculta"), name="vault")
+    pod = _by_name(stage.bring(sets.made("pao/props/cryopod.sculta"), name="pod", at=(POD[0], POD[1], 0.0)))
+    dead = _by_name(stage.bring(sets.made("pao/props/cryopod.sculta"), name="dead"))
+    blast = stage.bring(sets.made("pao/props/door.sculta"), name="door", at=DOOR_AT, turn=180.0)
 
     # ---- the room: concrete stained by five thousand years of damp, steel gone to rust, dust on everything
     stage.paint("vault_concrete", world.CONCRETE, rough=0.95)
@@ -420,7 +420,7 @@ def build(stage):
     stage.mottle("door_steel", world.RUST, scale=1.2, detail=6, bump=0.2, sharp=0.6, rough=0.9)
     stage.paint("door_dark", "#202226", rough=0.6, metal=0.5)
 
-    # ---- the door: set in the far wall, its back to the room. What door.forma has outside (its
+    # ---- the door: set in the far wall, its back to the room. What door.sculta has outside (its
     # own wall, the sign and lamp over it, its ramp down to the valley) is not seen from here.
     for name, part in blast.items():
         if name and name not in ("blast_door", "door_frame", "bunker"):
@@ -597,7 +597,7 @@ def lid(stage, open_):
 # Mist is sheets that a noise makes wispy (the kit has no such thing: see `_mist`), and in it a
 # few glints of ice, thrown out and sinking (motes). All of it is worked out from the time alone.
 def _stadium(long_, wide, n=64):
-    """The outline of the pod's tub (a stadium, long in y), as in cryopod.forma."""
+    """The outline of the pod's tub (a stadium, long in y), as in cryopod.sculta."""
     a = 2 * math.pi * (np.arange(n) + 0.5) / n
     return np.stack([wide / 2 * np.cos(a), wide / 2 * np.sin(a) + (long_ / 2 - wide / 2) * np.sign(np.sin(a))], axis=1)
 

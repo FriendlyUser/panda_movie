@@ -37,7 +37,7 @@ def bearing(degrees, far=1.0):
 # Where things stand on the plain: (x, y). The terrain is level under each dome, makes the
 # pod's ridge, and keeps its craters off the pipes.
 RUINS = [bearing(158, 235), bearing(197, 470), bearing(176, 690), bearing(-30, 560), bearing(85, 380)]     # the sister domes' middles
-KINDS = ["a", "b", "a", "b", "a"]           # which of moon_ruin.forma's two ruins stands at each
+KINDS = ["a", "b", "a", "b", "a"]           # which of moon_ruin.sculta's two ruins stands at each
 TURNS = [40.0, 200.0, 290.0, 110.0, 160.0]  # and how each is turned, in degrees
 POD = bearing(5.0, 186.0)                   # the escape pod, on its ridge, the way the film ends
 RIDGE_WAY = -8.0                            # the bearing the ridge runs along, away from the dome: across the sun's way

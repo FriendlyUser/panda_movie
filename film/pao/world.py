@@ -17,7 +17,7 @@ DOME_RINGS = 9                      # rings of panels from the floor to the crow
 CROWN_UP = 82.0                     # how far up the dome the steel crown starts, in degrees from the floor
 CROWN = 6.7                         # the crown's radius: a steel cap, where the glass ends
 TREE = 44.0                         # how tall the tree is: its top limbs brace against the crown
-# sets/shell.forma is this dome, made by Forma with the same numbers. Every set that shows the
+# sets/shell.sculta is this dome, made by Sculta with the same numbers. Every set that shows the
 # dome brings that one file. Its pane k of a ring is k * 10 degrees round from +x.
 HATCH = (0.0, 0.0, 48.0)            # Airlock 00, in the middle of the crown: the top of the dome
 CRACK = "glass_up8_0"               # the pane that fails: the top ring of glass, on the +x side

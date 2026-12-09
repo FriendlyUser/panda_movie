@@ -3,7 +3,7 @@
     python3 film/make.py pao check
 
 Each check prints what it looked at. One that fails says what is wrong and where, and the
-command ends with an error. They need no Blender; the sets are made, so they need Forma.
+command ends with an error. They need no Blender; the sets are made, so they need Sculta.
 
 A film's film.py may say SECONDS = 50: then the shots must add up to exactly that.
 """
@@ -167,13 +167,13 @@ def all_of(film, say=print):
                     wrong.append("%s: its set, sets/%s.py, has no build(stage)" % (one.name, one.set))
             except Exception as error:
                 wrong.append("%s: its set, sets/%s.py, cannot be read: %r" % (one.name, one.set, error))
-    scripts = sorted(list((film.folder / "sets").glob("*.forma")) + list((film.folder / "props").glob("*.forma")))
+    scripts = sorted(list((film.folder / "sets").glob("*.sculta")) + list((film.folder / "props").glob("*.sculta")))
     for script in scripts:
         try:
             sets.made(script)
         except sets.Wrong as error:
             wrong.append(str(error))
-    say("  %d sets and props made by Forma" % len(scripts))
+    say("  %d sets and props made by Sculta" % len(scripts))
     for one in getattr(film.module, "TITLES", ()):
         if not (0 <= one["at"] and one["at"] + one["lasts"] <= film.seconds + 1e-6):
             wrong.append("the title %r runs past the end of the film" % one["text"])

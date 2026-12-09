@@ -70,7 +70,7 @@ versions:
 | Python | 3.13 (3.13.18) | all of it. bpy 5.3.0 runs on Python 3.13 only |
 | bpy (Blender as a Python module) | 5.3.0 | rendering. About 900 MB installed. It is made for Linux on x86-64, macOS 13 or later on Apple silicon, and Windows; not for Intel Macs or Linux on ARM |
 | numpy, scipy, scikit-image, Pillow | 2.5.3, 1.18.1, 0.26.0, 13.0.0 | the kit, the sound, Panda's model |
-| Forma | 0.4.5: commit `089f2df` of [wrong-nebula/forma](https://github.com/wrong-nebula/forma) | the sets and props. Built with Rust: it needs 1.82 or later, and was built with 1.97 |
+| Sculta | 0.4.6 (the npm package `sculta-3d`) | the sets and props. Installed with `npm install -g sculta-3d@0.4.6`; it needs Node and npm |
 | ffmpeg | 6.1.1 (Ubuntu's package) | joining the film, and measuring how loud it is |
 | Inter typeface | 4.0 (Ubuntu's `fonts-inter`) | the titles: PAO in InterDisplay-ExtraLight, the line under it in Inter-Light. Without it the titles are set in another typeface and look different |
 
@@ -107,31 +107,23 @@ python3.13 -m venv .venv && . .venv/bin/activate && pip install -r film/requirem
 
 In each new terminal, run `. .venv/bin/activate` again: `python` is then the one with bpy.
 
-Then Forma, at the commit the film was made with. It is built with Rust 1.82 or later, and
-Ubuntu's own `cargo` (1.75) is too old: install Rust with [rustup](https://rustup.rs), and
-`sudo apt-get install build-essential` for the linker it needs. Then, from the repository's
-folder, build Forma beside it:
+Then Sculta, from npm (no Rust build: it is a self-contained WASM program in an npm
+package). Node and npm are what it needs:
 
 ```bash
-git clone https://github.com/wrong-nebula/forma ../wrong-nebula/forma
-git -C ../wrong-nebula/forma checkout 089f2dfd8d71e30730d143599926aa9b2fb90e79
-cargo build --release --locked -p forma-cli --manifest-path ../wrong-nebula/forma/Cargo.toml
+npm install -g sculta-3d@0.4.6
+sculta --version
 ```
 
-The kit looks for Forma in four places, in this order:
+The kit looks for Sculta in two places, in this order:
 
-1. where the `FORMA` environment variable says;
-2. `forma` on the `PATH`;
-3. `~/.cargo/bin/forma`;
-4. `wrong-nebula/forma/target/release/forma` in the folder that holds this repository, which is
-   where the lines above build it.
+1. where the `SCULTA` environment variable says;
+2. `sculta` on the `PATH`, where `npm install -g sculta-3d` puts it.
 
-A Forma on the `PATH` or in `~/.cargo/bin` comes before the one beside the repository, so if
-another version of Forma is there, set `FORMA`. If `FORMA` names a file that is not there, the
-kit goes on to the next place without saying so.
-When it finds no Forma at all, `make.py pao check` says to install it with
-`cargo install --git https://github.com/wrong-nebula/forma`. That builds Forma's newest commit,
-not the one the film was made with: build `089f2df` as above instead.
+If another version of Sculta is on the `PATH`, set `SCULTA` to the one the film was made
+with. If `SCULTA` names a file that is not there, the kit goes on to the next place without
+saying so. When it finds no Sculta at all, `make.py pao check` says to install it with
+`npm install -g sculta-3d`.
 
 Then see that everything is there:
 
@@ -149,7 +141,7 @@ python film/make.py pao check
 That checks everything that can be wrong before a frame is rendered, and ends with "nothing
 wrong".
 
-On a Mac with Apple silicon, which has not been tried: Homebrew's `ffmpeg` and `rust`, Python
+On a Mac with Apple silicon, which has not been tried: Homebrew's `ffmpeg` and npm (for Sculta: `npm install -g sculta-3d`), Python
 3.13 from python.org or uv, and Inter's .otf files installed for the user. The kit looks for
 InterDisplay-ExtraLight.otf and Inter-Light.otf by name, so Inter's variable font alone will
 not do.
@@ -164,7 +156,7 @@ short for `python film/make.py`.
 |---|---|---|---|
 | `python film/make.py pao list` | the cut: every shot, its length and its cues | printed | a moment |
 | `python film/make.py pao check` | everything that can be wrong before a frame is rendered | printed | 20 s |
-| `python film/make.py pao sets` | the sets and props, by Forma, and a picture of each | `sets/`, and the pictures in `pao/sets/` | a minute |
+| `python film/make.py pao sets` | the sets and props, by Sculta, and a picture of each | `sets/`, and the pictures in `pao/sets/` | a minute |
 | `python film/make.py pao tour loft` | a set alone, from each view its module names | `pao/tour/loft.png` | minutes |
 | `python film/make.py pao stills helmet` | the moments a shot names, at draft size, on a sheet | `pao/stills/sheet_helmet.png` | minutes |
 | `python film/make.py pao frames helmet 92 100` | the frames asked for, at draft size | `pao/draft/helmet/0092.png` | seconds a frame |
@@ -214,13 +206,13 @@ seconds a frame; the Moon's take 6 to 13.
 
 - the system's packages;
 - Python 3.13 with `film/requirements.txt`;
-- Forma, built at `089f2df` the first time and taken from GitHub's cache after that.
+- Sculta, built at `089f2df` the first time and taken from GitHub's cache after that.
 
 **Checks** (`.github/workflows/checks.yml`) runs:
 
 - when it runs: on a push to `main`, or a pull request, that changes something in `film/`,
   `characters/` or `.github/`. It can also be started by hand, under Actions;
-- what it runs: the kit's checks, with Blender, Forma and ffmpeg all there so that none is
+- what it runs: the kit's checks, with Blender, Sculta and ffmpeg all there so that none is
   skipped, and then the film's check;
 - how long: a few minutes, most of them setting up.
 
@@ -284,7 +276,7 @@ gh workflow run keep.yml -f run=<run number> -f tag=pao-<date>
 Things to know:
 
 - **What is rendered again.** A shot's frames are kept in GitHub's cache under its stamp (see
-  "Stamps"), and under the versions in `film/requirements.txt` and Forma's commit. A run renders
+  "Stamps"), and under the versions in `film/requirements.txt` and Sculta's commit. A run renders
   again only the shots whose stamp, or those versions, have changed since an earlier run; the
   other shots' frames come from the cache.
 - **Branches.** Checks runs on a push to `main` and on a pull request. "Make the movie" runs on
@@ -321,7 +313,7 @@ film/
     stage.py         Blender, set up for a shot: camera, lights, materials, Panda, the render
     panda.py         Panda as a mesh, from the app's own model of Panda
     acting.py        Panda's moves, and the meshes they make
-    sets.py          Forma: finding it, and making a .glb file from a .forma script
+    sets.py          Sculta: finding it, and making a .glb file from a .sculta script
     fx.py            dust, sparks, splinters, flickers and shakes, each as a function of time
     sound.py         a small synthesiser, for music and noises
     cut.py           joining the frames and the sound with ffmpeg; titles; the thumbnail
@@ -333,8 +325,8 @@ film/
     shots/<shot>.py  one file for each shot: its camera, Panda's acting, its cues, what is put
                      on the set, and what changes from frame to frame
     sets/            the four sets (vault, dome, loft, moon): each a .py file that builds it,
-                     and the .forma scripts it brings in
-    props/           the props, as .forma scripts: helmet, capsule, cryo-pod, escape pod,
+                     and the .sculta scripts it brings in
+    props/           the props, as .sculta scripts: helmet, capsule, cryo-pod, escape pod,
                      lantern, door, hatch, stalk
     props.py         what Pao wears and holds: the helmet and its pack, the capsule and its
                      seed, the stalk of dead bamboo
@@ -388,7 +380,7 @@ The frames of a shot are kept, and not rendered again, until something the shot 
 changes. Its stamp covers:
 
 - the shot's own file, and its set's;
-- every .py file of the film or the kit that those import, and every .forma, .png, .json or .npz
+- every .py file of the film or the kit that those import, and every .sculta, .png, .json or .npz
   file they name;
 - Panda's model (`characters/panda/_source/make_frames.py`);
 - the look's settings: the size, the samples and so on.
@@ -412,7 +404,7 @@ after the frames are made, so a change to them renders nothing again.
 
 Two more things are kept between runs on a computer, and not covered by a stamp:
 
-- **The versions of Blender and Forma.** After changing either, delete `film/.build/` to render
+- **The versions of Blender and Sculta.** After changing either, delete `film/.build/` to render
   everything again. GitHub's cache already tells the versions apart.
 - **Panda's meshes**, in `film/.build/pao/meshes/`, one for each pose. They are not made again
   when Panda's model changes, so after a change to `make_frames.py` or `kit/panda.py`, delete
@@ -528,7 +520,7 @@ These were let stand, for this version:
   (bpy). Blender's own licensing FAQ asks that scripts and add-ons written against its Python
   API be shared under a GPL-compatible licence. The code here is under the GPL itself, which
   settles that.
-- **Forma** is under the GPL-3.0-or-later. The kit runs it as a separate program, and none of it
+- **Sculta** is under the GPL-3.0-or-later. The kit runs it as a separate program, and none of it
   is in this repository.
 - **Inter** is under the SIL Open Font License. The titles are drawn with it, but the font's
   files are not in this repository.

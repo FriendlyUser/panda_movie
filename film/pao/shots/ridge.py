@@ -72,7 +72,7 @@ LETTERS = "#5f5c58"                          # the hatch's AIRLOCK 00, a worn gr
 # a small clear point, and a wide bloom that swells on each blink. Each is (how big, in metres
 # at its distance: a pixel there is a third of a metre; how bright at a blink; how soon it
 # fades from its middle). LAMP is the lamp itself, and its light on the dust round the pod.
-LAMP_ON = (0.22, 0.0, 4.26)                  # where the lamp is on the pod (escape_pod.forma: pod_beacon_lamp)
+LAMP_ON = (0.22, 0.0, 4.26)                  # where the lamp is on the pod (escape_pod.sculta: pod_beacon_lamp)
 HALO = (2.2, 0.55, 4.0)
 BLOOM = (8.5, 0.05, 6.0)
 LAMP = 1.4

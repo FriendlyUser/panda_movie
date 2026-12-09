@@ -29,7 +29,7 @@ Paste this as it is:
     long way home. Watch it with the sound on, and listen for the silence.
 
     How it was made: Claude, Anthropic's AI model, wrote this film as code. The story, every
-    shot, the sets, the lighting and the sound are scripts; the sets are modelled with Forma
+    shot, the sets, the lighting and the sound are scripts; the sets are modelled with Sculta
     and every frame is rendered with Blender. Pao is the panda from the desk-pet app Buddy
     Studio Desktop, the same model the app draws him from; his design follows a reference
     picture made with an AI image generator. The music and sounds are made by code from simple

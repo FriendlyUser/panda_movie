@@ -6,16 +6,16 @@ floor and the plain it stands on are 48 m below. +y is the way the film ends: th
 waits on a ridge that way, a little to the right, and the Earth hangs over the horizon a
 little to the left. The sun is low on the left, and a little behind. What is brought:
 
-    sets/shell.forma         the dome, whole, lowered 48 m: its burst pane (world.CRACK) taken
+    sets/shell.sculta         the dome, whole, lowered 48 m: its burst pane (world.CRACK) taken
                              out, with a few shards left in its frame, and vapour pouring out
-    props/hatch.forma        Airlock 00's iris, on the hole in the crown, its lettering read
+    props/hatch.sculta        Airlock 00's iris, on the hole in the crown, its lettering read
                              from the way down
-    sets/moon_crown.forma    what stands on the crown: a railing with a gate at the way down,
+    sets/moon_crown.sculta    what stands on the crown: a railing with a gate at the way down,
                              a mast with a warning lamp and a dish, a cabinet, and under the
                              hatch the airlock's well, with the lift that brings Pao up
-    sets/moon_ruin.forma     the sister domes, dead, at 230 to 700 metres
-    sets/moon_things.forma   the pipelines between the domes, torn, and the beacon masts
-    props/escape_pod.forma   the pod, on its ridge, in the ridge's shadow
+    sets/moon_ruin.sculta     the sister domes, dead, at 230 to 700 metres
+    sets/moon_things.sculta   the pipelines between the domes, torn, and the beacon masts
+    props/escape_pod.sculta   the pod, on its ridge, in the ridge's shadow
 and, made here from numbers: the plain to the horizon and its boulders (moon_terrain.py), and
 the Earth and the stars (sky.py).
 
@@ -39,8 +39,8 @@ from .. import moves, props, sky, world
 from . import moon_terrain as land
 
 R = world.DOME                               # the dome's radius: its floor is this far below the set's middle
-CAP = R + 0.12                               # the crown's steel, from the dome's middle (shell.forma: cz(r, 0.12))
-RIB = 0.2                                    # the shell's ribs, from their middle (shell.forma: RIB)
+CAP = R + 0.12                               # the crown's steel, from the dome's middle (shell.sculta: cz(r, 0.12))
+RIB = 0.2                                    # the shell's ribs, from their middle (shell.sculta: RIB)
 RING = (6.68, -0.467, 0.34)                  # the crown's heavy ring: how far out, how high, how thick
 EDGE = 6.9                                   # where the crown's steel ends and the glass begins
 HATCH_Z = 0.10                               # the hatch's seat, flush with the crown's steel
@@ -57,7 +57,7 @@ def _deck0(r):
     return math.sqrt(CAP * CAP - r * r) - R
 
 
-# The crown's warning lamp, on its mast (moon_crown.forma: MA = 165 degrees from +x, MD = 4.3 m
+# The crown's warning lamp, on its mast (moon_crown.sculta: MA = 165 degrees from +x, MD = 4.3 m
 # out, the lamp 6.24 m above the steel there).
 MAST = (4.3 * math.cos(math.radians(165.0)), 4.3 * math.sin(math.radians(165.0)), _deck0(4.3) + 6.24)
 
@@ -121,13 +121,13 @@ def along(s):
 # ---------------------------------------------------------------- the burst pane
 
 def _dome(h, j):
-    """A point of the dome as shell.forma has it (dpt): h counts half panes round, j rings up."""
+    """A point of the dome as shell.sculta has it (dpt): h counts half panes round, j rings up."""
     a, e = math.radians(h * 5.0), math.radians(j * 82.0 / 9)
     return np.array([R * math.cos(e) * math.cos(a), R * math.cos(e) * math.sin(a), R * math.sin(e) - R])
 
 
 def _pane():
-    """The burst pane's three corners (glass_up8_0: shell.forma's tri(8, 8, 10, 8, 9, 9)),
+    """The burst pane's three corners (glass_up8_0: shell.sculta's tri(8, 8, 10, 8, 9, 9)),
     its middle, and the way it faces, out of the dome."""
     hm, jm = 9.0, (8 + 8 + 9) / 3.0
     corners = [_dome(hm + (h - hm) * 0.94, jm + (j - jm) * 0.94) for h, j in ((8, 8), (10, 8), (9, 9))]
@@ -165,7 +165,7 @@ def _ground(x, y):
 
 def _open(thing, r):
     """Cuts away the faces of a mesh whose middles lie within r of the set's upright axis.
-    shell.forma's crown cap is revolved from a ring, but comes out closed over the middle,
+    shell.sculta's crown cap is revolved from a ring, but comes out closed over the middle,
     so the airlock's well would be roofed over under the iris."""
     import bmesh
     world = thing.matrix_world
@@ -290,14 +290,14 @@ def _plain(stage):
 
 
 def _ruins(stage):
-    """The sister domes: moon_ruin.forma brought once for each, one of its two ruins kept."""
+    """The sister domes: moon_ruin.sculta brought once for each, one of its two ruins kept."""
     out = []
     steel = stage.paint("ruin_steel", "#3c3e42", rough=0.7, metal=0.3)
     stage.mottle(steel, "#4d4239", scale=0.15, detail=3.0)
     foot = stage.paint("ruin_stone", world.CONCRETE, rough=0.95)
     glass = stage.glass("ruin_pane", tint="#dfe8f0")
     for n, ((x, y), kind, turn) in enumerate(zip(land.RUINS, land.KINDS, land.TURNS)):
-        ruin = stage.bring(sets.made("pao/sets/moon_ruin.forma"), name="ruin_%d" % n, at=(x, y, GROUND + land.PADS[n]), turn=turn)
+        ruin = stage.bring(sets.made("pao/sets/moon_ruin.sculta"), name="ruin_%d" % n, at=(x, y, GROUND + land.PADS[n]), turn=turn)
         for name, thing in ruin.items():
             if not name or thing.type != "MESH":
                 continue
@@ -313,11 +313,11 @@ def _ruins(stage):
 def _things(stage):
     """The pipelines, laid length by length over the ground, and the beacon masts with their
     red lamps (each lamp its own material, so that each can flicker by itself)."""
-    things = stage.bring(sets.made("pao/sets/moon_things.forma"))
+    things = stage.bring(sets.made("pao/sets/moon_things.sculta"))
     pipe = stage.paint("things_pipe", "#8c8d8f", rough=0.55, metal=0.4)
     stage.mottle(pipe, world.RUST, scale=0.4, detail=3.0)
     for name in ("pipe_run", "pipe_stub", "pipe_piece", "mast_legs", "mast_brace_a", "mast_brace_b", "mast_panel", "mast_guys", "mast_foot"):
-        things[name].rotation_mode = "XYZ"                          # Forma's objects come turned by quaternions: stage.place turns by angles
+        things[name].rotation_mode = "XYZ"                          # Sculta's objects come turned by quaternions: stage.place turns by angles
     lengths, vents = _pipes()
     for n, (kind, at, yaw, pitch) in enumerate(lengths):
         stage.copy(things["pipe_" + kind], at=at, turn=(0.0, -pitch, yaw), name="pipe_%s_%d" % (kind, n))
@@ -338,11 +338,11 @@ def _things(stage):
 
 
 def build(stage):
-    shell = stage.bring(sets.made("pao/sets/shell.forma"), at=(0.0, 0.0, GROUND))
-    hatch = stage.bring(sets.made("pao/props/hatch.forma"), at=(0.0, 0.0, HATCH_Z), turn=180.0 - READ)    # its letters read from -y as it comes
-    crown = stage.bring(sets.made("pao/sets/moon_crown.forma"))
+    shell = stage.bring(sets.made("pao/sets/shell.sculta"), at=(0.0, 0.0, GROUND))
+    hatch = stage.bring(sets.made("pao/props/hatch.sculta"), at=(0.0, 0.0, HATCH_Z), turn=180.0 - READ)    # its letters read from -y as it comes
+    crown = stage.bring(sets.made("pao/sets/moon_crown.sculta"))
     pod_at = (land.POD[0], land.POD[1], _ground(*land.POD))
-    pod = stage.bring(sets.made("pao/props/escape_pod.forma"), at=pod_at, turn=-35.0)
+    pod = stage.bring(sets.made("pao/props/escape_pod.sculta"), at=pod_at, turn=-35.0)
 
     # The dome's steel, weathered: the crown painted and scuffed, the ribs and the ring darker.
     # The glass is nearly clear, so that the sunlight through it is not tinted blue.
@@ -581,7 +581,7 @@ def alarm(stage, t, k=1.0):
 # From the crown the pod is a speck: a little ship 186 m off, down on the ridge. A shot that
 # must read it as a ship cheats it, as a cinema does: pod_at moves it whole, nearer or bigger,
 # and mast_at puts a mast beside it. PLACES["pod"] and PLACES["masts"] are still where they
-# truly stand. Its hatch (escape_pod.forma's pod_hatch, hinged on the hull's leaning wall)
+# truly stand. Its hatch (escape_pod.sculta's pod_hatch, hinged on the hull's leaning wall)
 # swings open with pod_door, and behind it is a doorway with the cabin's light in it.
 POD_TURN = -35.0                             # how build() turns the pod: its hatch then faces the dome, nearly
 HINGE_OPEN = -108.0                          # how far the hatch swings on its hinge, wide open, in degrees
@@ -590,7 +590,7 @@ MAST_HIGH = 16.6                             # how high a red lamp is over its m
 
 
 def _hull(z):
-    """How far out the pod's leaning side wall is, at height z (escape_pod.forma's hull)."""
+    """How far out the pod's leaning side wall is, at height z (escape_pod.sculta's hull)."""
     return 1.22 - (z - 1.3) * 0.6 / 1.45
 
 

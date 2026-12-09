@@ -32,10 +32,10 @@ TERRACES = 27.0                        # where the first step starts, from the m
 TREAD = 1.25                           # how high each step is
 CLIMB = 0.36                           # how steeply the steps climb, on average: metres up a metre out
 
-# The vault's door (props/door.forma, turned to face the tree): its wall stands across x from -5
+# The vault's door (props/door.sculta, turned to face the tree): its wall stands across x from -5
 # to 5, its face at y = DOOR_Y, and it is 6 m high. A bank of earth lies over the vault behind
 # it; in front, a forecourt is cut down to the valley floor between two wing walls that hold the
-# bank back (dome_valley.forma builds them with the same numbers).
+# bank back (dome_valley.sculta builds them with the same numbers).
 DOOR_Y = world.DOOR[1]
 BANK = 5.85                            # the top of the bank, just under the top of the door's wall
 WING = ((5.0, 0.0), (9.0, 7.0))        # each wing wall runs from here to there, as (across, forward from the wall)
@@ -123,7 +123,7 @@ def _forecourt(x, y):
     It reaches 0.5 m into the walls (which are 0.9 m thick, across x), so that the slope of the
     floor's mesh up to the bank behind them, one square of its grid wide, is hidden inside them
     and does not show in front of their faces in teeth. The floor is also kept down under the
-    vault's mouth behind the doorway (dome_valley.forma roofs it over), so that it does not rise
+    vault's mouth behind the doorway (dome_valley.sculta roofs it over), so that it does not rise
     through the doorway itself."""
     x, v = np.asarray(x, float), np.asarray(y, float) - DOOR_Y
     (a, a0), (b, b0) = WING

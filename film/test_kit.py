@@ -5,7 +5,7 @@
     python3 film/test_kit.py sound cut    only the checks whose names start so
 
 Each check is a function below named check_<part>_<what>, and says in its first line what it
-holds the kit to. What needs Blender, Forma or ffmpeg is skipped, with a line saying so,
+holds the kit to. What needs Blender, Sculta or ffmpeg is skipped, with a line saying so,
 where they are missing. The command ends with an error if any check fails.
 """
 import contextlib
@@ -45,11 +45,11 @@ def blender():
         raise Skip("Blender is not here as a Python module (pip install bpy)")
 
 
-def forma():
+def sculta():
     try:
-        sets.forma()
+        sets.sculta()
     except sets.Wrong:
-        raise Skip("Forma was not found (see kit/sets.py)")
+        raise Skip("Sculta was not found (see kit/sets.py)")
 
 
 def ffmpeg():
@@ -267,7 +267,7 @@ def check_film_reads_the_example():
     assert [s.name for s in film.shots] == ["wave"] and film.frames == 96 and same(film.seconds, 4.0)
     assert same(film.at("wave", 1.0), 1.0)
     names = {p.name for p in film.shot("wave").files()}
-    for wanted in ("wave.py", "room.py", "room.forma", "acting.py", "fx.py", "make_frames.py"):
+    for wanted in ("wave.py", "room.py", "room.sculta", "acting.py", "fx.py", "make_frames.py"):
         assert wanted in names, "%s is not among the files the shot is made from: %s" % (wanted, sorted(names))
     assert film.pick(["wa"])[0].name == "wave"
     try:
@@ -286,7 +286,7 @@ def _copy_of_hello():
         name = Path(folder).name
         shutil.copytree(FILM / "hello", Path(folder), dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
         for path in Path(folder).rglob("*.py"):
-            path.write_text(path.read_text().replace("hello/sets/room.forma", name + "/sets/room.forma"))
+            path.write_text(path.read_text().replace("hello/sets/room.sculta", name + "/sets/room.sculta"))
         try:
             yield Path(folder)
         finally:
@@ -301,7 +301,7 @@ def check_film_stamp_follows_its_files():
         shot = film.shot("wave")
         before = shot.stamp()
         assert before == shot.stamp()
-        script = folder / "sets" / "room.forma"
+        script = folder / "sets" / "room.sculta"
         script.write_text(script.read_text() + "\n# a change\n")
         assert shot.stamp() != before, "the set's script changed and the stamp did not"
 
@@ -664,13 +664,13 @@ def check_film_keeps_no_sound_where_the_app_looks():
     assert shoot.folder_of(Film("hello"), Film("hello").shot("wave"), "rough").relative_to(FILM).parts[0].startswith(".")
 
 
-# ---------------------------------------------------------------- Forma
+# ---------------------------------------------------------------- Sculta
 
 def check_sets_makes_and_keeps():
-    """Forma makes a set once, and the same file is given again until the script changes."""
-    forma()
+    """Sculta makes a set once, and the same file is given again until the script changes."""
+    sculta()
     with tempfile.TemporaryDirectory() as folder:
-        script = Path(folder) / "box.forma"
+        script = Path(folder) / "box.sculta"
         script.write_text('crate = box(1, 2, 3, z0=0) | mat("crate_wood", color=(0.5, 0.4, 0.3))\n')
         first = sets.made(script)
         assert first.exists() and first.stat().st_size > 500
@@ -683,11 +683,11 @@ def check_sets_makes_and_keeps():
         second.unlink()
 
 
-def check_sets_says_what_forma_said():
-    """A script Forma cannot read raises an error with Forma's own words, and leaves no file behind."""
-    forma()
+def check_sets_says_what_sculta_said():
+    """A script Sculta cannot read raises an error with Sculta's own words, and leaves no file behind."""
+    sculta()
     with tempfile.TemporaryDirectory() as folder:
-        script = Path(folder) / "wrong.forma"
+        script = Path(folder) / "wrong.sculta"
         script.write_text("crate = bax(1, 2, 3)\n")
         try:
             sets.made(script)
@@ -698,14 +698,14 @@ def check_sets_says_what_forma_said():
 
 
 def check_sets_of_every_film_build():
-    """Every Forma script of every film here builds.
+    """Every Sculta script of every film here builds.
 
-    What Forma made is kept, so on a machine that has made the sets before, Forma runs only
+    What Sculta made is kept, so on a machine that has made the sets before, Sculta runs only
     for the scripts changed since: this proves the rest were made once, not that they would
     build again. Delete film/.build/sets to build them all."""
-    forma()
-    scripts = sorted(p for p in FILM.glob("*/*/*.forma") if not p.parts[-3].startswith("."))
-    assert scripts, "no Forma script was found"
+    sculta()
+    scripts = sorted(p for p in FILM.glob("*/*/*.sculta") if not p.parts[-3].startswith("."))
+    assert scripts, "no Sculta script was found"
     for script in scripts:
         sets.made(script)
 
@@ -713,14 +713,14 @@ def check_sets_of_every_film_build():
 # ---------------------------------------------------------------- Blender
 
 def check_stage_renders_a_frame():
-    """The stage brings a set from Forma, puts Panda on it with his colours and sockets, and renders a picture that is not black."""
+    """The stage brings a set from Sculta, puts Panda on it with his colours and sockets, and renders a picture that is not black."""
     blender()
-    forma()
+    sculta()
     from PIL import Image
     from kit.stage import Stage
     with tempfile.TemporaryDirectory() as folder:
         stage = Stage(dict(size=(160, 90), samples=2, bounces=1))
-        room = stage.bring(sets.made("hello/sets/room.forma"))
+        room = stage.bring(sets.made("hello/sets/room.sculta"))
         for name in ("floor", "wall", "step", "post", "lamp", ""):
             assert name in room, "the set has no %r: %s" % (name, sorted(room))
         panel = stage.panel(at=(2.0, -3.0, 3.0), look=(0, 0, 0.6), strength=600, size=2.0)
@@ -744,7 +744,7 @@ def check_stage_renders_a_frame():
 def check_shoot_renders_only_what_is_asked():
     """A shot is rendered a frame at a time: only the frames asked for, kept, and not rendered twice."""
     blender()
-    forma()
+    sculta()
     from PIL import Image
     from kit import shoot, stage
     with tempfile.TemporaryDirectory() as folder:

@@ -3,10 +3,10 @@
 # loft itself on its deck at the top of the trunk, the steep stairs between them, and the parts
 # that dome.py lays along the rope bridges (its BRIDGES; the ropes themselves are drawn by dome.py).
 # Lengths are metres; x is to our right, y away from us (from the door towards the tree), z up. The
-# origin is the foot of the tree, on the valley floor. Where things are comes from dome_tree.forma's
-# limbs and dome_ramp.forma's platform: KEEP THEM THE SAME AS THERE AND IN dome.py.
+# origin is the foot of the tree, on the valley floor. Where things are comes from dome_tree.sculta's
+# limbs and dome_ramp.sculta's platform: KEEP THEM THE SAME AS THERE AND IN dome.py.
 #
-# The loft is seen from outside here, and from inside in sets/loft.forma: its walls, door, window,
+# The loft is seen from outside here, and from inside in sets/loft.sculta: its walls, door, window,
 # roof, bracket and porch are made with that file's numbers (its floor is at z = 43 here), so that
 # the two agree. Unlike there, its porch is only on the door's side: the lantern, under it and
 # 0.6 m out from the window, must be seen from the valley floor, and a porch under it would hide it.
@@ -18,7 +18,7 @@ def beam(m)  = m | mat("cabin_beam", color=(0.27, 0.20, 0.14), roughness=0.9)
 def iron(m)  = m | mat("cabin_iron", color=(0.09, 0.085, 0.08), metallic=0.85, roughness=0.55)
 def rope(m)  = m | mat("cabin_rope", color=(0.55, 0.47, 0.34), roughness=1.0)
 
-# ---- what every cabin is made of (sets/loft.forma's way): boards side by side, three widths in
+# ---- what every cabin is made of (sets/loft.sculta's way): boards side by side, three widths in
 # turn, so that no two gaps are alike, cut to a house's outline, and the whole leaning a little.
 P = 0.215
 def shear_xz(m, k) = m | rot(0, 45 + deg(atan(k / 2)) / 2, 0) | scale(sqrt(1 + k * k / 4) + k / 2, 1, sqrt(1 + k * k / 4) - k / 2) | rot(0, -45 + deg(atan(k / 2)) / 2, 0)
@@ -65,7 +65,7 @@ cabin_props = beam(box(0.2, 3.9, 0.22, at=[(-15.8, 6.9, 25.05), (-17.7, 6.9, 25.
   | add(box(0.14, 0.14, 2.6, rot=(-38, 0, 0), at=[(-0.2, -13.6, 35.6), (2.8, -13.6, 35.6)]))
   | add(box(0.14, 0.14, 2.4, rot=(0, 36, 0), at=[(-15.0, 5.4, 24.4), (-15.0, 8.4, 24.4)])))
 
-# ---- the loft, on its deck at the top of the trunk (sets/loft.forma's numbers, z + 43)
+# ---- the loft, on its deck at the top of the trunk (sets/loft.sculta's numbers, z + 43)
 Z = 43.0
 W = 5.0; D = 6.0; HW = 2.6; RISE = 1.25
 KX = 0.03; KY = -0.015
@@ -102,7 +102,7 @@ loft_rafters = crook(beam(slope_l(box(SL, 0.07, 0.12, at=[(0, -3.15, 0), (0, -2.
 loft_roof = crook(plank(slope_l(box(SL, 0.2, 0.035, at=[(0, -3.21 + 0.212 * j, 0.08) for j in range(7)]))
   | add(slope_l(box(SL * 0.62, 0.2, 0.035, at=(-SL * 0.19, -3.21 + 0.212 * 7, 0.08)))) | add(slope_l(box(SL * 0.36, 0.2, 0.035, at=(-SL * 0.32, -3.21 + 0.212 * 8, 0.08))))
   | add(slope_l(box(SL, 0.2, 0.035, at=[(0, 3.21 - 0.212 * j, 0.08) for j in range(4)]))) | add(slope_l(box(SL * 0.5, 0.2, 0.035, at=(-SL * 0.25, 3.21 - 0.212 * 4, 0.08)))))) | move(0, 0, Z)
-# The lantern's bracket, over the window outside: the lantern (props/lantern.forma, brought by
+# The lantern's bracket, over the window outside: the lantern (props/lantern.sculta, brought by
 # dome.py) hangs from its hook, 2.555 m over the floor, out at y = -3.6.
 loft_bracket = iron(box(0.12, 0.025, 0.38, at=(0.075, -3.085, 2.5 + Z))
   | add(tube(bezier([(0.07, -3.1, 2.42 + Z), (0.05, -3.3, 2.43 + Z), (0.02, -3.52, 2.52 + Z), (0.0, -3.6, 2.575 + Z)], segs=14), r=0.016, segs=8))

@@ -1,7 +1,7 @@
 # The vault: a concrete and steel bunker under the dome's valley, where the cryo-pods stand.
 # Lengths are metres; x is to our right, y away from us, z up. The floor is z = 0 and its middle
-# is the origin. The blast door (props/door.forma) is set into the far wall by sets/vault.py, and
-# the pods (props/cryopod.forma) are stood on the floor by it too: neither is in this file.
+# is the origin. The blast door (props/door.sculta) is set into the far wall by sets/vault.py, and
+# the pods (props/cryopod.sculta) are stood on the floor by it too: neither is in this file.
 # The pods stand in two columns, at x = -PX and x = PX, with an aisle between them that runs from
 # Pao's pod, at its head by the near wall, to the ramp up to the door.
 HX = 8.0; HY = 6.0; HZ = 4.5        # half as wide, half as deep, and how high the room is

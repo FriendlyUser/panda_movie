@@ -2,7 +2,7 @@
 
     panda     Panda's model as a mesh
     acting    its moves, and the meshes they make
-    sets      runs Forma on the .forma scripts that describe the sets
+    sets      runs Sculta on the .sculta scripts that describe the sets
     stage     Blender, set for a shot
     shoot     renders a shot, a frame at a time
     sound     a small synthesiser for the score and the effects

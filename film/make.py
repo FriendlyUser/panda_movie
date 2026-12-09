@@ -8,7 +8,7 @@
     steps
       list      the cut: every shot, its length, and when it starts
       check     everything that can be wrong before a frame is rendered
-      sets      the film's sets and props, made by Forma, and a picture of each
+      sets      the film's sets and props, made by Sculta, and a picture of each
       tour      a set alone, from each view its module names: tour vault      (draft)
       stills    the moments each shot names, and all of them on one sheet     (draft)
       frames    chosen frames of one shot, by number: frames helmet 92 100   (draft)
@@ -29,7 +29,7 @@
       --keep          do not throw away frames of a shot that has changed since
 
 What is made goes to film/.build/<film>/ (hidden: see kit/sets.py). Blender is used as a Python module (pip install
-bpy), Forma as a program (see kit/sets.py), and ffmpeg joins the film.
+bpy), Sculta as a program (see kit/sets.py), and ffmpeg joins the film.
 """
 import sys
 import time
@@ -101,7 +101,7 @@ def main():
     elif step == "check":
         return 0 if check.all_of(film) else 1
     elif step == "sets":
-        for script in sorted(list((film.folder / "sets").glob("*.forma")) + list((film.folder / "props").glob("*.forma"))):
+        for script in sorted(list((film.folder / "sets").glob("*.sculta")) + list((film.folder / "props").glob("*.sculta"))):
             print("  %s -> %s, %s" % (script.name, sets.made(script).name, sets.look(script, film.build / "sets" / (script.stem + ".png"))))
     elif step == "sheet":
         for path in shoot.sheet(film, shots, how["look"] or "rough"):

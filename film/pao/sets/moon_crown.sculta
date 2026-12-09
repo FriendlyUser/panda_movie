@@ -1,9 +1,9 @@
 # The top of Sanctuary Dome-04, outside: what stands on the steel crown round Airlock 00. The
-# crown itself and the dome are sets/shell.forma, and the hatch props/hatch.forma: moon.py
+# crown itself and the dome are sets/shell.sculta, and the hatch props/hatch.sculta: moon.py
 # brings those. Lengths are metres, z is up, and the middle of the moon set is the top of the
 # dome: the crown's steel is at about z = 0, and falls away from the hatch to its edge.
 R = 48            # the dome's radius (world.DOME)
-CAP = 48.12       # the crown's outer face, from the dome's middle (shell.forma: cz(r, 0.12))
+CAP = 48.12       # the crown's outer face, from the dome's middle (shell.sculta: cz(r, 0.12))
 RR = 6.15         # the railing round the crown's edge, just inside the heavy ring there
 WAY = 85          # the way down: the gate in the railing, in degrees round from +x (5 degrees right of +y)
 GATE = 9          # half the gate's width, in degrees

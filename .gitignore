@@ -2,3 +2,5 @@
 /film/.build/
 __pycache__/
 *.pyc
+.venv/
+/sample.mp4

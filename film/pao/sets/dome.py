@@ -6,13 +6,13 @@ valley floor there. The vault's door is 40 m towards -y, in a wall at the valley
 faces the tree.
 
     dome_terrain.py     the valley floor: its height anywhere, its mesh, where stones and stalks stand
-    dome_valley.forma   the door's wing walls, the vault's mouth, the stones' shapes
-    dome_grove.forma    the dead bamboo's shapes, and the hero stalk
-    dome_tree.forma     the great tree
-    dome_ramp.forma     the spiral ramp round its trunk, and the platform at the fork
-    dome_cabins.forma   the cabins, the loft's outside, the stairs, the rope bridges' parts
-    shell.forma         the dome's ribs and glass (shared with the loft and the Moon)
-    props/door.forma    the vault's blast door; props/lantern.forma, the loft's lantern
+    dome_valley.sculta   the door's wing walls, the vault's mouth, the stones' shapes
+    dome_grove.sculta    the dead bamboo's shapes, and the hero stalk
+    dome_tree.sculta     the great tree
+    dome_ramp.sculta     the spiral ramp round its trunk, and the platform at the fork
+    dome_cabins.sculta   the cabins, the loft's outside, the stairs, the rope bridges' parts
+    shell.sculta         the dome's ribs and glass (shared with the loft and the Moon)
+    props/door.sculta    the vault's blast door; props/lantern.sculta, the loft's lantern
 
 Light: a late, low sun from the left of the door (the film's sun, sky.py), raking through the
 ribs; the Earth's soft blue light from low in the sky ahead (the Earth itself is hidden until a
@@ -40,19 +40,19 @@ OPEN = 150.0                      # how far the blast door swings, wide open, in
 # in their shadow.
 SUN = sky.way(-105.0, 15.0)
 # The lantern: world.LANTERN is the middle of its glass, which hangs at the end of its chain from
-# the hook of the loft's bracket (dome_cabins.forma, as sets/loft.forma), 2.555 m over the loft's
-# floor. In props/lantern.forma the hook is at (0.9, 0, 3.0), the lantern's ring 0.675 m below it,
+# the hook of the loft's bracket (dome_cabins.sculta, as sets/loft.sculta), 2.555 m over the loft's
+# floor. In props/lantern.sculta the hook is at (0.9, 0, 3.0), the lantern's ring 0.675 m below it,
 # the middle of its glass 0.38 m below that and its flame 0.39 m. The file is turned so that it
 # hangs out from the loft's front wall towards -y; its own bracket is not used.
 HOOK = (world.LANTERN[0], world.LANTERN[1], world.LANTERN[2] + 0.38 + 0.675)
 RING = (world.LANTERN[0], world.LANTERN[1], world.LANTERN[2] + 0.38)
 FLAME = (world.LANTERN[0], world.LANTERN[1], RING[2] - 0.39)
 
-# The spiral ramp: THE SAME NUMBERS AS dome_ramp.forma (and its radius law as dome_tree.forma's).
+# The spiral ramp: THE SAME NUMBERS AS dome_ramp.sculta (and its radius law as dome_tree.sculta's).
 # Its middle line climbs from Z0 to Z1 in TURNS turns, anticlockwise seen from above, from the
 # azimuth TH0, W wide, its inner edge 1.38 times the trunk's radius and 0.2 m more out from the
 # trunk's own (leaning) middle.
-TRUNK = 42.0                      # dome_tree.forma's H
+TRUNK = 42.0                      # dome_tree.sculta's H
 Z0, Z1, TURNS, TH0, W = 0.55, 24.3, 2.5, -120.0, 2.0
 PLANK = 0.44                      # the planks are laid this far apart along the ramp's middle
 LAMP = 20.0                       # the lantern's light, in watts, as it burns
@@ -61,7 +61,7 @@ HALO = 0.011                      # how big its glow in the air is: its radius, 
 HALO_GLOWS = 2.0                  # and how bright the middle of that glow is
 
 # The dome's colours, as on a screen: cold and dead, so that the lantern's gold is the only warm
-# thing in it. Each material Forma made is painted again with these in build() (a material and
+# thing in it. Each material Sculta made is painted again with these in build() (a material and
 # the second colour its patches are mottled with), and the floor's colours are in dome_terrain.
 SUN_HUE = "#d2d6de"               # the low sun, through the glass: a cold grey white (bluer, and the ash reads as ice)
 SUN_STRENGTH = 3.6
@@ -86,7 +86,7 @@ PALETTE = {
 
 
 def helix(u, d=W / 2, dz=0.0):
-    """A place on the ramp's helix (as dome_ramp.forma's hp): u from 0 to 1 up it, d metres out
+    """A place on the ramp's helix (as dome_ramp.sculta's hp): u from 0 to 1 up it, d metres out
     from its inner edge, dz above the middles of its planks. Works on arrays of u."""
     u = np.asarray(u, float)
     z = Z0 + (Z1 - Z0) * u
@@ -120,9 +120,9 @@ def ramp(s):
 
 # The rope bridges: each from the middle of its near end (a) to the middle of its far end (b), at
 # its planks' tops, sagging `sag` in the middle, its foot ropes `wide` apart. The hero bridge
-# goes from the fork platform (at the azimuth 100, where dome_ramp.forma leaves a gap in the rail)
+# goes from the fork platform (at the azimuth 100, where dome_ramp.sculta leaves a gap in the rail)
 # west to the porch of cabin B; the long bridge from the landing on limb B's bough up across the
-# front of the tree to the porch of cabin C (KEEP THEIR ENDS WHERE dome_cabins.forma PUTS THE
+# front of the tree to the porch of cabin C (KEEP THEIR ENDS WHERE dome_cabins.sculta PUTS THE
 # PORCHES AND THE LANDING). Planks are missing where `gone` says (parts of the walk across, from
 # and to), and one hangs down by its end from the left foot rope at each place `hanging` says.
 BRIDGES = {
@@ -187,7 +187,7 @@ def _tube(points, r, sides=6):
 
 
 def _material(thing, start):
-    """The material of a thing that Forma made, by the start of its name (Blender adds .001 to
+    """The material of a thing that Sculta made, by the start of its name (Blender adds .001 to
     a name that is already taken)."""
     for slot in thing.material_slots:
         if slot.material and slot.material.name.startswith(start):
@@ -196,7 +196,7 @@ def _material(thing, start):
 
 
 def _repaint(stage, material, hue, patches=None, **mottled):
-    """Paints a material Forma made with a colour of PALETTE: its own colour `hue`, and, if
+    """Paints a material Sculta made with a colour of PALETTE: its own colour `hue`, and, if
     `patches` is given, mottled with that second colour as stage.mottle does (with `mottled`'s
     scale, stretch and the rest)."""
     from kit.stage import colour
@@ -374,7 +374,7 @@ def _halo(stage):
 
 
 def _soften(things, sharp=55.0):
-    """Makes round things look round. A .glb from Forma has its corners split at every edge
+    """Makes round things look round. A .glb from Sculta has its corners split at every edge
     sharper than 35 degrees, so a stalk of eight sides arrives as an eight-sided post, flat on
     each side: this joins the corners again and shades the surface smooth across every edge
     but those sharper than `sharp` degrees (the splinters of a break, a cut end)."""
@@ -399,7 +399,7 @@ def _lay(stage, protos, places, sizes, turns, kinds, name):
     planks. The shapes themselves are hidden. Gives the copies."""
     out = []
     for proto in protos:
-        proto.rotation_mode = "XYZ"                               # Forma's things come turned by quaternions, which place() does not set
+        proto.rotation_mode = "XYZ"                               # Sculta's things come turned by quaternions, which place() does not set
     for n, (at, size, turn, kind) in enumerate(zip(places, sizes, turns, kinds)):
         out.append(stage.copy(protos[int(kind)], at=tuple(float(v) for v in at), turn=tuple(float(v) for v in turn), size=size, name="%s_%d" % (name, n)))
     for proto in protos:
@@ -435,7 +435,7 @@ def _planks():
 
 def _bridges(stage, parts):
     """The rope bridges: their ropes drawn from BRIDGES' numbers, their planks, posts and hangers
-    laid along them (shapes from dome_cabins.forma, then hidden). Gives what was made."""
+    laid along them (shapes from dome_cabins.sculta, then hidden). Gives what was made."""
     from mathutils import Euler, Vector
     rope = stage.paint("bridge_rope", PALETTE["bridge_rope"], rough=1.0)
     plank, post, hanger = parts["bridge_plank"], parts["bridge_post"], parts["bridge_hanger"]
@@ -486,15 +486,15 @@ def _bridges(stage, parts):
 
 
 def build(stage):
-    shell = stage.bring(sets.made("pao/sets/shell.forma"))
-    door_ = stage.bring(sets.made("pao/props/door.forma"), name="vault_door", at=(0.0, world.DOOR[1], 0.0), turn=180)
-    valley = stage.bring(sets.made("pao/sets/dome_valley.forma"))
-    grove = stage.bring(sets.made("pao/sets/dome_grove.forma"))
-    tree = stage.bring(sets.made("pao/sets/dome_tree.forma"))
-    spiral = stage.bring(sets.made("pao/sets/dome_ramp.forma"))
-    cabins = stage.bring(sets.made("pao/sets/dome_cabins.forma"))
-    hung = stage.bring(sets.made("pao/props/lantern.forma"), name="loft_lantern", turn=-90, at=(RING[0], RING[1] + 0.9, RING[2] - 2.325))
-    stage.hide(hung["lantern_bracket"])                       # the loft's own bracket holds it (dome_cabins.forma)
+    shell = stage.bring(sets.made("pao/sets/shell.sculta"))
+    door_ = stage.bring(sets.made("pao/props/door.sculta"), name="vault_door", at=(0.0, world.DOOR[1], 0.0), turn=180)
+    valley = stage.bring(sets.made("pao/sets/dome_valley.sculta"))
+    grove = stage.bring(sets.made("pao/sets/dome_grove.sculta"))
+    tree = stage.bring(sets.made("pao/sets/dome_tree.sculta"))
+    spiral = stage.bring(sets.made("pao/sets/dome_ramp.sculta"))
+    cabins = stage.bring(sets.made("pao/sets/dome_cabins.sculta"))
+    hung = stage.bring(sets.made("pao/props/lantern.sculta"), name="loft_lantern", turn=-90, at=(RING[0], RING[1] + 0.9, RING[2] - 2.325))
+    stage.hide(hung["lantern_bracket"])                       # the loft's own bracket holds it (dome_cabins.sculta)
     _soften([grove[name] for name in ("grove_tall", "grove_mid", "grove_thin", "grove_stump", "grove_top", "hero_stalk")])
     corners, triangles, colours = terrain.mesh()
     floor = stage.shape("dome_floor", corners, triangles, colours=colours, material=_silt(stage))

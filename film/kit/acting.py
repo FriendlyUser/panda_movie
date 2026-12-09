@@ -226,7 +226,7 @@ def bake(poses, folder, cell=panda.CELL, workers=None, springs=True, only=None, 
         mf.shapes()                                          # made here once, not again by each of the workers
         workers = workers or max(1, (os.cpu_count() or 2))
         if workers > 1 and len(todo) > 1:
-            with multiprocessing.get_context("fork").Pool(workers) as pool:
+            with multiprocessing.get_context("fork" if os.name == "posix" else "spawn").Pool(workers) as pool:
                 for i, _ in enumerate(pool.imap_unordered(_bake_one, todo, chunksize=1)):
                     if say and (i + 1) % 24 == 0:
                         say("  %d of %d" % (i + 1, len(todo)))

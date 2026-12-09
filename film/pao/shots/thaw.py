@@ -62,7 +62,7 @@ CAMERA = dict(at=(1.38, -5.85, 1.17), look=(0.27, -3.05, 0.9), lens=35, focus=(A
 RIMS = (((-0.55, -1.75, 2.7), 900.0, 24.0), ((-1.25, -2.35, 2.25), 900.0, 20.0))
 RIM_AT = (ACROSS, -3.33, 1.32)              # where they are aimed: his head, sat up
 
-# The doorway in the far wall (vault.forma): how wide and how high, and the face of the door's
+# The doorway in the far wall (vault.sculta): how wide and how high, and the face of the door's
 # frame, where the door shuts against it.
 DOORWAY = (3.0, 3.2)
 SHUTS = 7.0
@@ -74,7 +74,7 @@ SEAM_GLOW = 1.6
 # lamp there is amber, and is out: nothing warm yet). Watts.
 FAR_WALL = 60.0
 # The hazard stripes round the doorway, painted on the steel frame on the room's side of the wall
-# (vault.forma's vault_portal: 0.35 wide round the opening, 0.18 out from the wall): how wide the
+# (vault.sculta's vault_portal: 0.35 wide round the opening, 0.18 out from the wall): how wide the
 # band is, and each stripe; old paint, dulled.
 BAND, STRIPE, PORTAL = 0.35, 0.12, 0.18
 

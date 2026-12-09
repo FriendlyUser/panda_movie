@@ -1,18 +1,17 @@
-"""Sets and props: Forma makes them.
+"""Sets and props: Sculta makes them.
 
-A set is written as a .forma script: boxes, cylinders, lathed and lofted shapes, cut and
-joined, with a material for each part. Forma (https://github.com/wrong-nebula/forma) turns
+A set is written as a .sculta script: boxes, cylinders, lathed and lofted shapes, cut and
+joined, with a material for each part. Sculta (https://www.npmjs.com/package/sculta-3d) turns
 the script into a .glb file, which the stage brings into Blender.
 
-    made("pao/sets/cryo.forma")      the .glb, made now if the script has changed
-    look("pao/sets/cryo.forma")      a picture of it by Forma itself, without Blender
+    made("pao/sets/cryo.sculta")      the .glb, made now if the script has changed
+    look("pao/sets/cryo.sculta")      a picture of it by Sculta itself, without Blender
 
-Forma is found as `forma` on the PATH, or where FORMA says:
+Sculta is found as `sculta` on the PATH, or where SCULTA says:
 
-    cargo install --git https://github.com/wrong-nebula/forma        # or build it, and
-    export FORMA=/path/to/forma/target/release/forma
+    npm install -g sculta-3d@0.4.6        # or build it, and set SCULTA to its program
 
-The language is described by Forma itself: `forma spec`, and `forma spec --topic scene`.
+The language is described by Sculta itself: `sculta spec`, and `sculta spec --topic scene`.
 What film/README.md says about writing a set for this kit is shorter.
 """
 import hashlib
@@ -30,24 +29,23 @@ BUILD = FILM / ".build"
 
 
 class Wrong(Exception):
-    """Forma would not make a set: its own words say why."""
+    """Sculta would not make a set: its own words say why."""
 
 
-def forma():
-    """Where Forma is."""
-    named = os.environ.get("FORMA")
+def sculta():
+    """Where Sculta is."""
+    named = os.environ.get("SCULTA")
     places = [named] if named else []
-    places += [shutil.which("forma"), Path.home() / ".cargo" / "bin" / "forma",
-               FILM.parents[1] / "wrong-nebula" / "forma" / "target" / "release" / "forma"]
+    places += [shutil.which("sculta")]
     for place in places:
         if place and Path(place).is_file():
             return str(place)
-    raise Wrong("Forma was not found. Install it (cargo install --git https://github.com/wrong-nebula/forma) "
-                "or set FORMA to the path of its program.")
+    raise Wrong("Sculta was not found. Install it (npm install -g sculta-3d) "
+                "or set SCULTA to the path of its program.")
 
 
 def _version():
-    return subprocess.run([forma(), "--version"], capture_output=True, text=True).stdout.strip()
+    return subprocess.run([sculta(), "--version"], capture_output=True, text=True).stdout.strip()
 
 
 def _name(script, extra=""):
@@ -57,15 +55,15 @@ def _name(script, extra=""):
 
 
 def _run(args, script):
-    done = subprocess.run([forma()] + args + [str(script)], capture_output=True, text=True, cwd=str(Path(script).parent))
+    done = subprocess.run([sculta()] + args + [str(script)], capture_output=True, text=True, cwd=str(Path(script).parent))
     if done.returncode:
-        raise Wrong("%s: Forma said (%d):\n%s" % (script, done.returncode, (done.stdout + done.stderr).strip()))
+        raise Wrong("%s: Sculta said (%d):\n%s" % (script, done.returncode, (done.stdout + done.stderr).strip()))
     return done.stdout
 
 
 def made(script, strict=False):
-    """The .glb file of a .forma script: every named part of it, as one scene. It is kept
-    in .build/sets and made again only when the script changes. With `strict`, Forma refuses
+    """The .glb file of a .sculta script: every named part of it, as one scene. It is kept
+    in .build/sets and made again only when the script changes. With `strict`, Sculta refuses
     a part that is not a closed solid; a film's set need not be one, so it is off."""
     script = Path(script)
     if not script.is_absolute():
@@ -80,7 +78,7 @@ def made(script, strict=False):
 
 
 def look(script, out=None, view="quad", size=768):
-    """A picture of a set by Forma's own quick renderer: enough to see its shapes and how
+    """A picture of a set by Sculta's own quick renderer: enough to see its shapes and how
     they sit together. `view` is quad (four views at once), front, back, right, left, top
     or iso."""
     script = Path(script)
@@ -93,7 +91,7 @@ def look(script, out=None, view="quad", size=768):
 
 
 def main():
-    """python3 -m kit.sets pao/sets/cryo.forma   (from the film folder) makes one set, and a picture of it."""
+    """python3 -m kit.sets pao/sets/cryo.sculta   (from the film folder) makes one set, and a picture of it."""
     for script in sys.argv[1:]:
         print(made(script))
         print(look(script))

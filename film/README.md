@@ -1,7 +1,7 @@
 # The film kit
 
 Panda can act. This folder turns the same model the app draws its buddy from into films: sets
-are modelled with [Forma](https://github.com/wrong-nebula/forma), lit and rendered with
+are modelled with [Sculta](https://www.npmjs.com/package/sculta-3d), lit and rendered with
 [Blender](https://www.blender.org), and joined, with sound made by code, into a file YouTube
 takes as it is.
 
@@ -21,26 +21,24 @@ Godot never sees this folder (`.gdignore`), and nothing in the app depends on it
 | What | For | How |
 |---|---|---|
 | Python 3.13, with Blender as a Python module (bpy 5.3.0), numpy, scipy, scikit-image and Pillow | all of it | `pip install -r film/requirements.txt`, in a virtual environment of its own. It pins the versions PAO was made with |
-| Forma 0.4.5, at commit `089f2df` | sets and props | built from [its source](https://github.com/wrong-nebula/forma) with Rust 1.82 or later, as below |
+| Sculta 0.4.6 (`npm install -g sculta-3d@0.4.6`) | sets and props | as below |
 | ffmpeg 6 or later | joining the film | your system's package |
 | the Inter typeface: InterDisplay-ExtraLight.otf and Inter-Light.otf | PAO's titles | your system's package (`fonts-inter` on Ubuntu) |
 
-Forma, built beside the repository's folder, where the kit looks for it:
+Sculta, installed with npm, where the kit looks for it on the PATH:
 
-    git clone https://github.com/wrong-nebula/forma ../wrong-nebula/forma
-    git -C ../wrong-nebula/forma checkout 089f2dfd8d71e30730d143599926aa9b2fb90e79
-    cargo build --release --locked -p forma-cli --manifest-path ../wrong-nebula/forma/Cargo.toml
+    npm install -g sculta-3d@0.4.6
 
-Or set `FORMA` to wherever it is. Run `make.py` with the Python that has `bpy`. Nothing needs a
+Or set `SCULTA` to wherever it is. Run `make.py` with the Python that has `bpy`. Nothing needs a
 graphics card: Cycles renders on the processor. Blender still needs a Vulkan or EGL driver to
 start, which a server may not have (on Ubuntu, `mesa-vulkan-drivers` gives one). The checks
-(`test_kit.py`) run without Blender and Forma, and skip what needs them.
+(`test_kit.py`) run without Blender and Sculta, and skip what needs them.
 
 ## Making a film
 
     python3 film/make.py hello list      # the cut: every shot, its length, when it starts
     python3 film/make.py hello check     # what can be wrong before a frame is rendered
-    python3 film/make.py hello sets      # the sets and props, and Forma's own picture of each
+    python3 film/make.py hello sets      # the sets and props, and Sculta's own picture of each
     python3 film/make.py hello tour room # a set alone, from each view it names
     python3 film/make.py hello stills    # the moments each shot names, on one sheet
     python3 film/make.py hello frames wave 12 40   # chosen frames of one shot, by number
@@ -68,8 +66,8 @@ A film is a folder next to the kit, and a Python package:
       film.py             its title, its shots in order, its titles, fades, grain
       shots/<name>.py     one shot each
       sets/<name>.py      a set: what is brought to the stage, and its light
-      sets/<name>.forma   what Forma makes the set from
-      props/<name>.forma  what is held, worn or carried
+      sets/<name>.sculta   what Sculta makes the set from
+      props/<name>.sculta  what is held, worn or carried
       moves.py            acting that the shots share
       score.py            the sound
 
@@ -151,13 +149,13 @@ Things worth knowing:
 
 ### A set
 
-A set is one or more Forma scripts and a Python module that brings them to the stage:
+A set is one or more Sculta scripts and a Python module that brings them to the stage:
 
-    """The room: what Forma made of room.forma, and its light."""
+    """The room: what Sculta made of room.sculta, and its light."""
     from kit import sets
 
     def build(stage):
-        room = stage.bring(sets.made("hello/sets/room.forma"))
+        room = stage.bring(sets.made("hello/sets/room.sculta"))
         stage.lamp(at=(-1.5, 1.2, 1.6), strength=180, colour="#ffb45e")
         stage.sky("#04050a")
         stage.air("#1a2440", start=4.0, depth=14.0)
@@ -172,7 +170,7 @@ arguments alone, so that any frame can be rendered by itself.
 
 `kit/stage.py` is the whole of Blender that a film needs, with a docstring on each part:
 
-    bring, place, copy, hide, thing            what Forma made
+    bring, place, copy, hide, thing            what Sculta made
     shape, motes, picture, words, shaft        meshes from numbers, dust, pictures, words, beams
     paint, glow, glows, glass, mottle, dress   materials
     sun, lamp, spot, panel, lit, sky           light
@@ -182,11 +180,11 @@ arguments alone, so that any frame can be rendered by itself.
 Lengths are metres, angles degrees, colours as on a screen (`"#ffcc66"`), x to our right,
 y away from us, z up.
 
-### Forma, in short
+### Sculta, in short
 
-`forma spec` prints the language. What matters most when writing a set:
+`sculta spec` prints the language. What matters most when writing a set:
 
-- Z is up and lengths are metres, as on the stage. What Forma calls front is -y.
+- Z is up and lengths are metres, as on the stage. What Sculta calls front is -y.
 - Trigonometry is in radians; `rot()` and every angle given by name are in degrees.
 - `rot` and `scale` turn about the middle of the world, not of the part. A part that will
   move (a door, a lid) is modelled about its hinge and placed with one `inst()`: only then
@@ -203,7 +201,7 @@ y away from us, z up.
 - Materials of the same name from two files are not joined. Give each file its own names.
 - `text3d` has capitals, digits, space and `- . _ :` only.
 
-The film's own sets (`pao/sets/*.forma`, `pao/props/*.forma`) are worked examples of a
+The film's own sets (`pao/sets/*.sculta`, `pao/props/*.sculta`) are worked examples of a
 dome, a tree, a spiral ramp, a cabin, a rope bridge, bamboo, terrain, a cryo-pod, a blast
 door, an iris hatch, a helmet, an escape pod, a lantern and a seed capsule.
 
@@ -242,7 +240,7 @@ its effects and its sound all depend on.
 `python3 film/make.py <film> check` looks at a film before any frame is rendered: the cut
 adds up, every camera is a camera, Panda never jumps further than he can in one frame, no
 arm is bent past what the model can draw, he is in the picture in every shot he acts in,
-every Forma script builds, the titles fit, the sound is as long as the film and is not
+every Sculta script builds, the titles fit, the sound is as long as the film and is not
 silence.
 
 `python3 film/test_kit.py` checks the kit itself.
@@ -254,7 +252,7 @@ On four processor cores, without a graphics card:
 | Step | Time |
 |---|---|
 | Panda's mesh for one pose | about 1 s (kept, and shared between frames that look the same) |
-| A set from Forma | under 2 s |
+| A set from Sculta | under 2 s |
 | A rough frame (640 x 360, 6 samples) | 1 to 3 s |
 | A draft frame (960 x 540, 10 samples) | 2 to 8 s |
 

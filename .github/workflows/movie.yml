@@ -102,9 +102,9 @@ jobs:
           print("stamp=" + shot.stamp(repr(sorted(sized(film, look, shot).items()))))     # as kit/shoot.py's shoot() stamps it
           print("frames=" + os.path.relpath(folder_of(film, shot, look)))
           PY
-          # The stamp does not cover the versions of Blender and the rest, or of Forma: frames
+          # The stamp does not cover the versions of Blender and the rest, or of Sculta: frames
           # made with others are not taken from the cache.
-          echo "tools=$( { cat film/requirements.txt; echo "$FORMA_COMMIT"; } | sha1sum | cut -c1-8)" >> "$GITHUB_OUTPUT"
+          echo "tools=$( { cat film/requirements.txt; echo "$SCULTA_VERSION"; } | sha1sum | cut -c1-8)" >> "$GITHUB_OUTPUT"
 
       - name: Frames rendered before, from the cache
         uses: actions/cache/restore@v6

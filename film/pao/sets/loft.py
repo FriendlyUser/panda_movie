@@ -2,17 +2,17 @@
 last keepers lived. Pao climbs up to it, finds their drawings and the seed, and the dome fails
 round him.
 
-A crooked plank cabin, 5 x 6 m inside and 2.6 m to its eaves (loft.forma): its floor is z = 0
+A crooked plank cabin, 5 x 6 m inside and 2.6 m to its eaves (loft.sculta): its floor is z = 0
 (z = 43 in the dome set), its middle is the origin, and its door and round window are on the -y
-side, the camera's. The lantern hangs outside the window (props/lantern.forma), and it is the
+side, the camera's. The lantern hangs outside the window (props/lantern.sculta), and it is the
 room's light. Half the roof is gone and the back corner on +x has broken away: over them are the
-crown, its ribs and the top ring of the dome's glass (sets/shell.forma, brought 43 m down), and
+crown, its ribs and the top ring of the dome's glass (sets/shell.sculta, brought 43 m down), and
 in that ring, across from the broken corner, the pane that fails (world.CRACK). Six drawings are
 pinned along the +x wall at Pao's height, and before them, on a low table of its own, stands the
 seed in its capsule: Pao behind it (PLACES["capsule"]) has the failing pane behind him, seen over
 his shoulder through the broken corner (VIEWS["hug"]). The lantern's gold falls on that table
 from above, so that his face over the seed is the room's bright place. Broad steps climb the -x
-wall to a deck 2.4 m up, right under Airlock 00 (props/hatch.forma, mounted under the crown and
+wall to a deck 2.4 m up, right under Airlock 00 (props/hatch.sculta, mounted under the crown and
 seen from below); on the deck stands the emergency locker, with the helmet and its pack in it,
 and a seventh drawing, the keepers' plan (a panda in a helmet), pinned on its steel (PLACES["note"]).
 
@@ -43,7 +43,7 @@ from kit import fx, sets
 
 from .. import moves, pictures, props, sky, world
 
-# The cabin's measurements, as in loft.forma.
+# The cabin's measurements, as in loft.sculta.
 W, D, HW = 5.0, 6.0, 2.6                    # the room inside: how wide (x), how deep (y), and how high its walls are
 KX = 0.03                                   # how far its walls lean towards +x for each metre up
 DZ = 2.4                                    # the deck's floor
@@ -56,9 +56,9 @@ KEY, KEY_LOOK = (1.45, 0.72, 2.25), (1.8, 1.45, 0.75)     # and its gold as it f
 DOOR = (1.2, -3.02, 0.0)                    # the middle of the doorway, on the floor
 LOCKER = (0.6, 1.36)                        # the middle of the locker's floor, on the deck
 SHELF = DZ + 0.62                           # the top of the locker's shelf: the helmet sits on it, the pack under it
-STAND = (1.55, 1.2, 0.45)                   # the top of the capsule's little table (TX, TY, TH in loft.forma)
+STAND = (1.55, 1.2, 0.45)                   # the top of the capsule's little table (TX, TY, TH in loft.sculta)
 PANE = (7.62, 7.62, 3.63)                   # the middle of the pane that fails (world.CRACK), as the shell is brought here
-BEACONS = ((1.175, 2.035), (-2.035, 1.175), (-1.175, -2.035), (2.035, -1.175))   # the alarm beacons round the hatch, as in loft.forma
+BEACONS = ((1.175, 2.035), (-2.035, 1.175), (-1.175, -2.035), (2.035, -1.175))   # the alarm beacons round the hatch, as in loft.sculta
 BLUE_AIR = "#46679e"                        # the dome's air, lit by the Earth: it glows through every gap
 RED_AIR = "#3a1220"                         # and lit by the alarm, darker: the red is in the room, and the dark round it makes it burn
 FILL_AT, FILL_LOOK = (0.0, 0.0, 4.05), (0.0, 0.0, 0.0)      # the dome's light from above, through the roof: from where, and where to
@@ -140,7 +140,7 @@ def _air(stage, hue=None, thick=None):
 
 
 def _ring(name):
-    """Which ring of the dome a part of shell.forma is in (rib<ring>_<k>, glass_up<ring>_<k>,
+    """Which ring of the dome a part of shell.sculta is in (rib<ring>_<k>, glass_up<ring>_<k>,
     glass_dn<ring>_<k>), or None if it is not a rib or a pane."""
     parts = name.split(".")[0].split("_")
     if parts[0].startswith("rib") and parts[0][3:].isdigit():
@@ -152,7 +152,7 @@ def _ring(name):
 
 def _open_crown(cap, hole=1.3):
     """Takes out the faces that close the hole at the top of the dome's crown cap, where
-    Airlock 00 opens to the sky: shell.forma means a hole there, but its revolve comes with the
+    Airlock 00 opens to the sky: shell.sculta means a hole there, but its revolve comes with the
     hole capped over."""
     import bmesh
     bm = bmesh.new()
@@ -200,12 +200,12 @@ def build(stage):
     import bpy
     from mathutils import Matrix, Vector
 
-    loft = stage.bring(sets.made("pao/sets/loft.forma"), name="loft_set")
-    shell = stage.bring(sets.made("pao/sets/shell.forma"), name="loft_shell", at=(0.0, 0.0, -world.LOFT_FLOOR))
+    loft = stage.bring(sets.made("pao/sets/loft.sculta"), name="loft_set")
+    shell = stage.bring(sets.made("pao/sets/shell.sculta"), name="loft_shell", at=(0.0, 0.0, -world.LOFT_FLOOR))
     # The hatch is turned over about x, its face down: so its lettering reads, seen from below,
     # by a camera on our side (-y) looking up at it, as most do.
-    hatch = stage.bring(sets.made("pao/props/hatch.forma"), name="loft_hatch", at=(0.0, 0.0, HZ), turn=(180.0, 0.0, 0.0))
-    rig = stage.bring(sets.made("pao/props/lantern.forma"), name="loft_lantern", at=(HOOK[0] - 0.9, HOOK[1], HOOK[2] - 3.0))
+    hatch = stage.bring(sets.made("pao/props/hatch.sculta"), name="loft_hatch", at=(0.0, 0.0, HZ), turn=(180.0, 0.0, 0.0))
+    rig = stage.bring(sets.made("pao/props/lantern.sculta"), name="loft_lantern", at=(HOOK[0] - 0.9, HOOK[1], HOOK[2] - 3.0))
     helm = props.helmet(stage)
     seed = props.capsule(stage)
     stage.scene.cycles.transparent_max_bounces = 24          # the streaming mist is many veils deep
@@ -267,7 +267,7 @@ def build(stage):
     for blade in blades:
         blade.rotation_mode = "QUATERNION"
 
-    # ---- the lantern: its own bracket is left out (loft.forma has one on the wall); its flame and
+    # ---- the lantern: its own bracket is left out (loft.sculta has one on the wall); its flame and
     # its glass show lit, as the dome set shows them, and a lamp at the flame gives the light
     stage.hide(rig["lantern_bracket"])
     flame = stage.glow("lantern_flame", world.GOLD, FLAME_GLOWS, lights=False)

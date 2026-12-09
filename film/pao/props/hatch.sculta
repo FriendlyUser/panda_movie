@@ -37,5 +37,5 @@ hatch_plate_text = paint(text3d("AIRLOCK 00", height=0.16, depth=0.012) | move(0
 # status lamps and the drive housing
 hatch_lamps = sphere(0.05, segs=12, at=[(-1.42, 0, 0.29), (1.42, 0, 0.29)]) | mat("hatch_lamp_red", color=(0.3, 0.02, 0.02), emissive=(1.0, 0.1, 0.05), emissive_strength=10) | group("iris_hatch")
 hatch_drive = dark(box(0.55, 0.36, 0.22, at=(0, 0, 0.11)) | bevel(vertical, 0.05, segs=3) | add(cyl(0.1, 0.3, segs=20, at=(0.12, 0, 0.2))) | rot(0, 0, -40) | move(1.92 * cos(rad(-40)), 1.92 * sin(rad(-40)), 0)) | group("iris_hatch")
-# To mount it in a vertical wall facing -Y (verified in recipe_j_iris_hatch_wall.forma): parts get "| rot(90, 0, 0)";
+# To mount it in a vertical wall facing -Y (verified in recipe_j_iris_hatch_wall.sculta): parts get "| rot(90, 0, 0)";
 # instance positions become (x, -z, y) and instance rot=(0, 0, a) becomes rot=(90, -a, 0).

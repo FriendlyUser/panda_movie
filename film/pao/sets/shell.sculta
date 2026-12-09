@@ -1,5 +1,5 @@
 # Sanctuary Dome-04: the shell. Steel ribs, a glass pane in every triangle between them, and a
-# steel crown at the top with a hole in it for Airlock 00 (props/hatch.forma covers the hole).
+# steel crown at the top with a hole in it for Airlock 00 (props/hatch.sculta covers the hole).
 # The valley, the loft and the Moon outside all bring this same file, so they show one dome.
 # Lengths are metres, z is up. The middle of the dome's floor is the origin.
 # The numbers are the ones in pao/world.py: keep them the same.

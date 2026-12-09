@@ -68,7 +68,7 @@ def camera(t):
 # ---------------------------------------------------------------- Pao
 
 STEP = acting.STEP * moves.METRE           # one step of his waddle, in metres
-RAMP_TOP = world.DOOR[1] + 1.4             # the door's landing ends here, and its ramp starts down (props/door.forma)
+RAMP_TOP = world.DOOR[1] + 1.4             # the door's landing ends here, and its ramp starts down (props/door.sculta)
 RAMP_FOOT = RAMP_TOP + 5.5                 # and is down on the forecourt's floor here
 
 

@@ -1,7 +1,7 @@
 """What Pao wears and holds: the helmet and its oxygen pack, the seed in its glass capsule, and
 a stalk of dead bamboo that crumbles when he bites it.
 
-Each is made by Forma (props/*.forma) and brought to the stage by a function here, which gives
+Each is made by Sculta (props/*.sculta) and brought to the stage by a function here, which gives
 a handle: a dictionary of what is needed to move it. Then, every frame, after Pao is on the
 stage, a shot's tick puts it where it goes:
 
@@ -302,9 +302,9 @@ def _rime(m, k):
 # ---------------------------------------------------------------- the helmet
 
 SEAT = (0.0, -0.03, 0.065)          # the middle of the bubble from the middle of his head, in his head's own terms: his face is then in the visor
-PACK = (0.0, 0.40, -0.42)           # the middle of the pack in helmet.forma, from the middle of the bubble
+PACK = (0.0, 0.40, -0.42)           # the middle of the pack in helmet.sculta, from the middle of the bubble
 ON_BACK = (0.0, 0.335, 0.14)        # and where it goes on him: from the middle of his belly ("body"), in his body's own terms
-OUTLET = (0.0, 0.38, -0.165)        # where the hose leaves the pack, in helmet.forma
+OUTLET = (0.0, 0.38, -0.165)        # where the hose leaves the pack, in helmet.sculta
 PORT = (0.0, 0.455, -0.265)         # and where it goes into the collar
 READOUT = dict(radius=0.405, z=-0.19, width=44.0, gap=12.0, n=7)   # the readout inside the visor's lower rim: how far out, how high, and its arc of segments either side of the words
 MIRROR = 0.2                        # how much the visor mirrors, straight on (more at a slant)
@@ -317,7 +317,7 @@ def helmet(stage):
     handle: the dictionary of their objects by name, and "helmet", "pack": the two empties
     that move them. `wear` puts it on Pao; a shot that wants it somewhere else (in a locker,
     in his paws) may place helmet["helmet"] itself."""
-    things = _named(stage.bring(sets.made("pao/props/helmet.forma")))
+    things = _named(stage.bring(sets.made("pao/props/helmet.sculta")))
     out = dict(things)
     out["helmet"], out["pack"] = things["helmet"], things["o2_pack"]
     # The two empties hang from the file's own; each is moved by itself.
@@ -541,7 +541,7 @@ def capsule(stage):
     gives a handle: its objects by name, and "capsule", the empty that moves it (a shot that
     wants it on a shelf places that itself). Its glass starts clear (`frost` frosts it), and its
     strip and readout lit (`readout`)."""
-    things = _named(stage.bring(sets.made("pao/props/capsule.forma")))
+    things = _named(stage.bring(sets.made("pao/props/capsule.sculta")))
     out = dict(things)
     out["capsule"] = things["seed_capsule"]
     out["capsule"].parent = None
@@ -753,7 +753,7 @@ YEARS_SCREEN = (0.084, 0.052)       # how wide and how tall its screen is
 YEARS_CASE = (0.006, 0.014, 0.012)  # its case round the screen: the rim at the top and sides, the chin under it, and how deep
 YEARS_TEXT = ((0.0143, 0.0064), (-0.0051, 0.033))   # each line, label then count: how far up from the screen's middle, and how tall (the pod's, for its size)
 YEARS_GLOWS = (5.0, 0.15, 8.0)      # how brightly its letters, its screen and its lights glow at years(k=1), as the pod's do while it is alight
-YEARS_LIGHTS = ((-0.26, -0.21, -0.16), 0.011, 0.33)   # the pod's three lights (cryopod.forma): how far across from its readout's middle, how big, and half its readout's width; these are as the pod's, for their size
+YEARS_LIGHTS = ((-0.26, -0.21, -0.16), 0.011, 0.33)   # the pod's three lights (cryopod.sculta): how far across from its readout's middle, how big, and half its readout's width; these are as the pod's, for their size
 
 
 def _box(low, high):
@@ -821,7 +821,7 @@ def years(stage, capsule, k=1.0, count="5,000", label="YEARS ASLEEP"):
 # ---------------------------------------------------------------- the stalk of dead bamboo
 
 STALK = 1.6                         # how long it is, from its foot to its broken top
-PIECE = 0.14                        # how long a piece is in stalk.forma, before each is stretched to its own length
+PIECE = 0.14                        # how long a piece is in stalk.sculta, before each is stretched to its own length
 OVER = 0.25                         # how far its top reaches past his upper paw, or past his mouth
 BITE = (0.03, 0.075)                # where the middle of the stalk is as he bites it: so far in front of his lips, and so far under them, so that his open mouth is on top of it
 DOWN = 0.075                        # how high a fallen piece's middle is when it first touches the ground
@@ -834,7 +834,7 @@ def stalk(stage):
     """Brings the stalk to the stage and gives a handle: its objects by name, "stalk" (the
     empty that moves it whole: a shot that wants it lying somewhere places that itself), and
     "pieces", its twelve pieces from the foot to the broken top."""
-    things = _named(stage.bring(sets.made("pao/props/stalk.forma")))
+    things = _named(stage.bring(sets.made("pao/props/stalk.sculta")))
     out = dict(things)
     root = out["stalk"] = things["stalk"]
     root.parent = None

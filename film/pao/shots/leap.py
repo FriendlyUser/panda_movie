@@ -425,7 +425,7 @@ def _lamp_at():
     return _seen(POD_LAMP[0], POD_LAMP[1], POD_FAR)
 
 
-POD_LAMP_ON = (0.22, 0.0, 4.26)              # where the lamp is on the pod (escape_pod.forma: pod_beacon_lamp)
+POD_LAMP_ON = (0.22, 0.0, 4.26)              # where the lamp is on the pod (escape_pod.sculta: pod_beacon_lamp)
 BEACON = ("pod_beacon_mast", "pod_beacon_lamp", "pod_beacon_cage")
 BEACON_DOWN = 0.85                           # the lamp on its mast lowered this far (the pod's own metres), to sit just over its top, as the drawing in S08 has it: so far off, the thin mast is not seen, and the lamp would float over the pod
 POD_SIZE = 2.3                               # how much bigger the pod is made: at POD_FAR, with its lamp at POD_LAMP, its feet are then on the ring's edge
