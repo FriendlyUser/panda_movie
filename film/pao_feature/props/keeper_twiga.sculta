@@ -1,0 +1,20 @@
+# Twiga the Keeper: a 3.2 m giraffe, golden-ochre and spotted, her neck folding into a
+# question mark. A rigid Sculta rig (props/keeper rigs are driven by keepers.py, never the
+# Panda rig): legs, torso, spots, three neck segments, head, ossicones, ears, arms.
+# Faces -y, feet at z=0. Proportions from film/pao/pictures.py's Twiga.
+def gold(m) = m | mat("twiga_gold", color=(0.85, 0.62, 0.30), roughness=0.85)
+def goldl(m) = m | mat("twiga_head", color=(0.88, 0.68, 0.38), roughness=0.85)
+def spotm(m) = m | mat("twiga_spot", color=(0.45, 0.30, 0.16), roughness=0.9)
+def darkm(m) = m | mat("twiga_dark", color=(0.38, 0.27, 0.16), roughness=0.9)
+
+legs = gold(cyl(0.09, 1.5, segs=10, at=(-0.28, 0, 0.75)) | add(cyl(0.09, 1.5, segs=10, at=(0.28, 0, 0.75))))
+torso = gold(sphere(0.55, segs=14) | scale(1.02, 0.88, 1.38) | move(0, 0, 1.98) | add(sphere(0.42, segs=12, at=(0, -0.18, 1.62))))
+_spot = spotm(sphere(0.10, segs=8))
+inst(_spot, at=[(0.30, -0.35, 2.20), (-0.35, -0.30, 1.85), (0.15, -0.48, 1.70), (-0.20, -0.45, 2.35), (0.42, -0.15, 1.65), (-0.45, -0.10, 2.10)], group="twiga/spots", name="spot")
+neck1 = gold(cyl(0.155, 0.8, segs=12, rot=(30, 0, 0), at=(0, -0.22, 2.72)))
+neck2 = gold(cyl(0.145, 0.8, segs=12, rot=(34, 0, 0), at=(0, -0.50, 3.05)))
+neck3 = gold(cyl(0.135, 0.7, segs=12, rot=(38, 0, 0), at=(0, -0.78, 3.32)))
+head = goldl(sphere(0.21, segs=12) | scale(0.92, 1.30, 0.95) | move(0, -1.02, 3.42) | add(sphere(0.13, segs=10, at=(0, -1.26, 3.36))) | add(cone(0.09, 0.02, 0.22, segs=8, rot=(0, 60, 0), at=(0.26, -0.98, 3.44))) | add(cone(0.09, 0.02, 0.22, segs=8, rot=(0, -60, 0), at=(-0.26, -0.98, 3.44))))
+ossicones = darkm(cyl(0.035, 0.24, segs=8, rot=(18, 0, -10), at=(0.09, -0.98, 3.62)) | add(cyl(0.035, 0.24, segs=8, rot=(18, 0, 10), at=(-0.09, -0.98, 3.62))) | add(sphere(0.055, segs=8, at=(0.11, -1.02, 3.74))) | add(sphere(0.055, segs=8, at=(-0.11, -1.02, 3.74))))
+arm_l = gold(cyl(0.07, 0.9, segs=10, rot=(10, 0, -8), at=(-0.44, -0.12, 2.0)) | add(sphere(0.095, segs=10, at=(-0.50, -0.22, 1.56))))
+arm_r = gold(cyl(0.07, 0.9, segs=10, rot=(10, 0, 8), at=(0.44, -0.12, 2.0)) | add(sphere(0.095, segs=10, at=(0.50, -0.22, 1.56))))

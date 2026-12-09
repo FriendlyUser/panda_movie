@@ -1,0 +1,44 @@
+# The Ark yard (Act I, Sequence 1.2): the Project Sanctuary launch complex. Concrete pad,
+# the Ark rocket on it (one reusable hull for S009-S024), the gantry tower and arm, the
+# capsule rack, propellant tanks and crates. Lengths are metres, z up, pad centred origin.
+def conc(m) = m | mat("yard_concrete", color=(0.46, 0.46, 0.43), roughness=0.95)
+def dirt(m) = m | mat("yard_dirt", color=(0.50, 0.42, 0.30), roughness=1.0)
+def white(m) = m | mat("rocket_white", color=(0.82, 0.83, 0.85), metallic=0.35, roughness=0.4)
+def steelm(m) = m | mat("gantry_steel", color=(0.40, 0.45, 0.50), metallic=0.8, roughness=0.5)
+def darkm(m) = m | mat("yard_dark", color=(0.16, 0.17, 0.19), metallic=0.4, roughness=0.6)
+def capm(m) = m | mat("rack_capsule", color=(0.30, 0.80, 0.42), roughness=0.4)
+def woodm(m) = m | mat("yard_crate", color=(0.48, 0.36, 0.24), roughness=0.9)
+
+ground = dirt(cyl(34, 0.3, segs=36, at=(0, 0, -0.15)))
+pad = conc(cyl(15, 0.5, segs=32, at=(0, 0, 0.25)))
+
+rocket = white(cyl(1.7, 12, segs=20, at=(7, 3, 7.0))
+  | add(cone(1.7, 0.25, 3.6, segs=20, at=(7, 3, 14.8)))
+  | add(cyl(0.55, 1.0, segs=14, at=(7, 3, 0.9)))
+  | add(box(0.16, 1.7, 2.8, at=(8.85, 3, 1.9)))
+  | add(box(0.16, 1.7, 2.8, rot=(0, 0, 120), at=(6.1, 4.56, 1.9)))
+  | add(box(0.16, 1.7, 2.8, rot=(0, 0, 240), at=(6.1, 1.44, 1.9)))
+  | add(cyl(0.30, 0.12, segs=14, rot=(90, 0, 0), at=(6.6, 1.42, 10.6)))
+  | add(cyl(0.30, 0.12, segs=14, rot=(90, 0, 0), at=(7.5, 1.38, 10.6))))
+porthole = darkm(cyl(0.30, 0.14, segs=14, rot=(90, 0, 0), at=(6.6, 1.40, 10.6)) | add(cyl(0.30, 0.14, segs=14, rot=(90, 0, 0), at=(7.5, 1.36, 10.6))))
+
+def beam(z) = box(3.2, 0.28, 0.28, at=(2, 6.6, z)) | add(box(3.2, 0.28, 0.28, at=(2, 9.4, z))) | add(box(0.28, 3.2, 0.28, at=(0.6, 8, z))) | add(box(0.28, 3.2, 0.28, at=(3.4, 8, z)))
+gantry = steelm(box(0.35, 0.35, 17, at=(0.6, 6.6, 8.5)) | add(box(0.35, 0.35, 17, at=(3.4, 6.6, 8.5))) | add(box(0.35, 0.35, 17, at=(0.6, 9.4, 8.5))) | add(box(0.35, 0.35, 17, at=(3.4, 9.4, 8.5)))
+  | add(beam(3)) | add(beam(7)) | add(beam(11)) | add(beam(15))
+  | add(box(4.8, 0.5, 0.5, at=(4.8, 5.4, 12.5))) | add(box(0.6, 0.9, 1.6, at=(7.0, 4.6, 12.3))))
+
+rack = steelm(box(4.6, 0.8, 3.4, at=(-7, 6, 1.7)))
+_cap = capm(cyl(0.16, 0.72, segs=10))
+inst(_cap,
+     at=[(-8.9 + 0.55 * c, 5.55, 0.75) for c in range(8)],
+     group="yard/rack", name="capsule0")
+inst(_cap, at=[(-8.9 + 0.55 * c, 5.55, 1.6) for c in range(8)], group="yard/rack", name="capsule1")
+inst(_cap, at=[(-8.9 + 0.55 * c, 5.55, 2.45) for c in range(8)], group="yard/rack", name="capsule2")
+inst(_cap, at=[(-8.9 + 0.55 * c, 5.55, 3.3) for c in range(8)], group="yard/rack", name="capsule3")
+
+tanks = white(cyl(1.1, 4.2, segs=16, rot=(0, 90, 0), at=(-9, -2, 1.5)) | add(cyl(1.1, 4.2, segs=16, rot=(0, 90, 0), at=(-9, -5.2, 1.5))))
+_crate = woodm(box(0.95, 0.95, 0.95))
+inst(_crate,
+     at=[(-4.5, -8, 0.48), (-3.4, -8.2, 0.48), (-4.0, -8.1, 1.43), (-6.5, -7.6, 0.48), (10.5, -4, 0.48)],
+     rot=[(0, 0, 12), (0, 0, -7), (0, 0, 24), (0, 0, 40), (0, 0, -18)],
+     group="yard/crates", name="crate")

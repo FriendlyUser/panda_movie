@@ -1,0 +1,24 @@
+"""The Ark cabin (Act I, Sequence 1.3): harness seats in a row, the porthole with Earth
+shrinking beyond it, the floating leaf is per-shot dressing.
+
+    ark_cabin.sculta   the cabin shell, the five seats, porthole ring and glass, harness rail, console
+
+Interior light: one warm working lamp overhead, a cool kiss of Earthlight through the porthole.
+"""
+from kit import sets
+
+from .. import world
+
+
+def build(stage):
+    cabin = stage.bring(sets.made("pao_feature/sets/ark_cabin.sculta"), name="ark_cabin")
+    stage.paint("cabin_wall", "#8f8672", rough=0.9)
+    stage.mottle("cabin_wall", "#776f5c", scale=2.0, detail=5, bump=0.1, sharp=0.4)
+    stage.paint("cabin_seat", "#566774", rough=0.8)
+    stage.paint("cabin_steel", "#6d737c", rough=0.45, metal=0.8)
+    stage.glass("cabin_glass", "#cfe6ff", kind="thin")
+    stage.sky("#05070c", 0.3)
+    stage.lamp(at=(0, -1.0, 3.1), strength=45, colour="#ffd9a8")
+    stage.lamp(at=(0, 1.6, 2.1), strength=14, colour="#bcd2ff")
+    stage.bloom(0.25)
+    return cabin

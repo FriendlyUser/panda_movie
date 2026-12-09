@@ -1,0 +1,23 @@
+# Ember the Keeper: a round 1.15 m terracotta form with a living head-flame and a lantern
+# on her hook. Rigid Sculta rig driven by keepers.py; the flame parts are scaled in tick
+# for the flicker. Faces -y, feet at z=0.
+def terra(m) = m | mat("ember_terra", color=(0.80, 0.42, 0.20), roughness=0.9)
+def terrad(m) = m | mat("ember_dark", color=(0.50, 0.26, 0.15), roughness=0.95)
+def flamem(m) = m | mat("ember_flame", color=(1.0, 0.52, 0.14), roughness=0.4)
+def flamey(m) = m | mat("ember_flame_tip", color=(1.0, 0.80, 0.30), roughness=0.4)
+def darkm(m) = m | mat("ember_eye", color=(0.08, 0.07, 0.07), roughness=0.5)
+def ironm(m) = m | mat("ember_iron", color=(0.22, 0.21, 0.20), metallic=0.6, roughness=0.6)
+def glowm(m) = m | mat("ember_lantern", color=(1.0, 0.75, 0.35), roughness=0.4)
+
+base = terrad(cyl(0.30, 0.16, segs=14, at=(0, 0, 0.08)))
+body = terra(sphere(0.42, segs=16) | scale(1.0, 0.92, 1.06) | move(0, 0, 0.64))
+head = terra(sphere(0.30, segs=14, at=(0, 0, 1.05)))
+eye_l = darkm(sphere(0.045, segs=8, at=(-0.11, -0.26, 1.08)))
+eye_r = darkm(sphere(0.045, segs=8, at=(0.11, -0.26, 1.08)))
+flame_core = flamem(cone(0.17, 0.02, 0.44, segs=12, at=(0, 0, 1.52)))
+flame_tip = flamey(cone(0.09, 0.01, 0.32, segs=10, rot=(0, 0, -8), at=(0.04, 0, 1.82)))
+arm_l = terra(cyl(0.07, 0.50, segs=10, rot=(6, 0, -20), at=(-0.44, -0.04, 0.72)) | add(sphere(0.08, segs=8, at=(-0.56, -0.10, 0.50))))
+arm_r = terra(cyl(0.07, 0.50, segs=10, rot=(6, 0, 20), at=(0.44, -0.04, 0.72)) | add(sphere(0.08, segs=8, at=(0.56, -0.10, 0.50))))
+hook = ironm(torus(0.09, 0.025, segs=10, rot=(0, 90, 0), at=(0.52, 0, 1.00)))
+lantern_glass = glowm(box(0.15, 0.15, 0.20, at=(0.52, 0, 0.78)))
+lantern_frame = ironm(box(0.19, 0.19, 0.05, at=(0.52, 0, 0.90)) | add(box(0.19, 0.19, 0.05, at=(0.52, 0, 0.66))))

@@ -1,0 +1,17 @@
+# Frankie the Keeper: a broad 2.1 m fixer in a sage coat, square flat-top head, neck bolts,
+# wrench in his right hand, brush in his left. Rigid Sculta rig driven by keepers.py.
+# Faces -y, feet at z=0. Proportions from film/pao/pictures.py's Frankie.
+def sagem(m) = m | mat("frankie_sage", color=(0.48, 0.56, 0.42), roughness=0.9)
+def sagel(m) = m | mat("frankie_head", color=(0.55, 0.62, 0.48), roughness=0.85)
+def steelm(m) = m | mat("frankie_steel", color=(0.55, 0.57, 0.60), metallic=0.85, roughness=0.35)
+def darkm(m) = m | mat("frankie_dark", color=(0.25, 0.24, 0.20), roughness=0.8)
+def woodm(m) = m | mat("frankie_wood", color=(0.55, 0.40, 0.25), roughness=0.9)
+
+legs = sagem(cyl(0.15, 0.72, segs=12, at=(-0.30, 0, 0.36)) | add(cyl(0.15, 0.72, segs=12, at=(0.30, 0, 0.36))) | add(box(0.24, 0.34, 0.10, at=(-0.30, -0.06, 0.05))) | add(box(0.24, 0.34, 0.10, at=(0.30, -0.06, 0.05))))
+torso = sagem(box(1.02, 0.62, 1.12, at=(0, 0, 1.28)) | add(sphere(0.34, segs=12, at=(0, -0.22, 1.10))))
+head = sagel(box(0.64, 0.52, 0.56, at=(0, 0, 2.08)) | add(box(0.50, 0.10, 0.14, at=(0, -0.30, 2.22))) | add(box(0.20, 0.08, 0.18, at=(0, -0.30, 2.00))))
+bolts = steelm(cyl(0.05, 0.16, segs=8, rot=(0, 90, 0), at=(-0.40, 0, 2.02)) | add(cyl(0.05, 0.16, segs=8, rot=(0, 90, 0), at=(0.40, 0, 2.02))))
+arm_l = sagem(cyl(0.115, 0.95, segs=12, rot=(6, 0, -12), at=(-0.64, -0.05, 1.32)) | add(box(0.20, 0.18, 0.22, at=(-0.74, -0.12, 0.88))))
+arm_r = sagem(cyl(0.115, 0.95, segs=12, rot=(6, 0, 12), at=(0.64, -0.05, 1.32)) | add(box(0.20, 0.18, 0.22, at=(0.74, -0.12, 0.88))))
+wrench = steelm(box(0.07, 0.06, 0.52, rot=(20, 0, -15), at=(0.82, -0.30, 0.72)) | add(torus(0.09, 0.032, segs=10, at=(0.88, -0.38, 0.95))))
+brush = woodm(cyl(0.035, 0.30, segs=8, rot=(70, 0, 0), at=(-0.80, -0.25, 0.75)) | add(box(0.20, 0.09, 0.26, at=(-0.80, -0.42, 0.68))))
