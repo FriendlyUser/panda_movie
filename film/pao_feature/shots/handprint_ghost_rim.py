@@ -18,8 +18,7 @@ CUES = {"dust_motes": 0.500, "paw_press": 6.250, "head_tilt": 11.000}
 STILLS = (0.50, 6.25, 11.00,)
 
 PRINTS_AT = np.array([0.35, -3.96, 0.685])  # actual black rim top z=0.68 (cryopod.sculta), SE arc
-_TMPL53 = dict(mf.sitting(), at=(-0.1, -3.05, 0.42), heading=-15.0, yaw=-15.0)
-GRIP53 = mf.arm(-36, 50, 0, 12)  # sweep-best: mf.Model palm_r 0.038m from PRINTS_AT at f150 (diag_palm)
+GRIP53_L = mf.arm(-34, 50, 30, 12)  # sweep-best vs acting.placed palm_l: 0.030m from PRINTS_AT at f150 (diag2/sweep3)
 
 
 def _ball(stage, name, centre, radii, material):
@@ -68,13 +67,13 @@ def act(t):
     """Leaning in the pod to the rim: paw hovers, presses inside Frankie's print, lifts, tilts, eyes flick mark to mark."""
     f = t * 24.0
     lean = fx.smooth(f, 91, 25) * (1.0 - fx.smooth(f, 185, 45))  # leans east only for the press, then settles back west
-    at = np.array([-0.25, -3.0, 0.42]) * (1.0 - lean) + np.array([0.18, -3.43, 0.44]) * lean  # press at (0.18,-3.65) after the south shift: palm lands on prints
-    pose = dict(mf.sitting(), at=tuple(at), heading=-35.0, yaw=-35.0)  # sat, turned toward the SE rim prints
+    at = np.array([-0.25, -3.0, 0.42]) * (1.0 - lean) + np.array([0.21, -3.46, 0.44]) * lean  # press at (0.21,-3.68) after south shift: palm_l 0.030m from prints
+    pose = dict(mf.sitting(), at=tuple(at), heading=30.0, yaw=0.0)  # sat facing SE prints/camera: yaw=0 (heading alone turns via acting.placed; both set double-turns)
     pose["eyes"] = moves.alive(t, seed=53)["eyes"]
     hover = fx.smooth(f, 91, 20) * (1.0 - fx.smooth(f, 128, 10))
     press = mf.bump(f, 138, 24)
     pressk = fx.smooth(f, 120, 25) * (1.0 - fx.smooth(f, 175, 25))
-    pose["arm_r"] = mf.mix(pose["arm_r"], GRIP53, max(0.75 * hover, pressk))  # paw presses into Frankie's print
+    pose["arm_l"] = mf.mix(pose["arm_l"], GRIP53_L, max(0.75 * hover, pressk))  # LEFT paw presses into Frankie's print (verified via acting.placed)
     pose["bow"] = pose.get("bow", 0.0) + 20.0 * pressk  # leans south over the rim so the paw lands on the print
     if pressk > 0.01:
         pose["at"] = tuple(np.array(at) + np.array([0.0, -0.22, 0.0]) * pressk)
