@@ -34,8 +34,8 @@ T1 = np.array([-0.7071, 0.7071, 0.0])
 T2 = np.cross(OUTV, T1)
 T2 = T2 / np.linalg.norm(T2)
 IMPACT = SOCKET + (np.array(LOCAL[0]) + np.array(LOCAL[1]) + np.array(LOCAL[2])) / 3.0
-POD_AT = np.array([0.0, -3.0, 0.32])
-SCREEN_AT = np.array([1.19, -2.75, 1.36])
+POD_AT = np.array([0.0, -3.0, -14.68])  # mini-vault sunk 15 m below the valley floor
+SCREEN_AT = np.array([1.19, -2.75, -13.64])
 
 
 def _g(x, y):
@@ -67,11 +67,11 @@ def camera(t):
     f = t * 24.0
     k = fx.smooth(f, 0, 330)
     at = np.array([-2.0, -22.0, 3.5]) * (1.0 - k) + np.array([6.0, -8.0, 22.0]) * k  # east drift, clear of grove/ramp/trunk
-    lk = fx.smooth(f, 240, 110)
+    lk = fx.smooth(f, 240, 36)  # aimed at the pane by f276 (resin_flakes cue)
     look = np.array([0.0, 0.0, 14.0]) * (1.0 - lk) + (SOCKET + np.array([0.0, 0.0, -1.0])) * lk
     vb = fx.smooth(f, 348, 45)  # soft cut to the vault
-    at = at * (1.0 - vb) + np.array([-0.4, -5.6, 1.35]) * vb
-    look = look * (1.0 - vb) + np.array([0.6, -2.8, 1.2]) * vb  # holds Pao (left) + readout (right) in the 50mm end frame
+    at = at * (1.0 - vb) + np.array([-0.4, -5.6, -13.65]) * vb  # clean soft cut down to the sunk vault
+    look = look * (1.0 - vb) + np.array([0.6, -2.8, -13.8]) * vb  # holds Pao (left) + readout (right) in the 50mm end frame
     lens = 20.0 * (1.0 - vb) + 50.0 * vb
     return dict(at=tuple(at), look=tuple(look), lens=lens, blur=0.4)
 
@@ -87,8 +87,8 @@ def _set_base(mat, rgb):
 
 def dress(stage):
     kept = stage.kept
-    stage.sky("#6a7688", 0.85)
-    stage.sun(at=(0.35, -0.25, 0.85), strength=1.6, colour="#d8cbb2", soft=1.8, name="s048_sun")
+    stage.sky("#5a6575", 0.85)
+    stage.sun(at=(0.35, -0.25, 0.85), strength=1.1, colour="#d8cbb2", soft=1.8, name="s048_sun")
     kept["bark_mat"] = stage.paint("s048_bark", "#6a5138", rough=0.95)
     kept["silt_mat"] = stage.paint("s048_silt", "#8a7a5c", rough=1.0)
     kept["bone_mat"] = stage.paint("s048_bone", "#a89a7c", rough=0.9)
@@ -105,9 +105,9 @@ def dress(stage):
                 elif m is not None and "grove_bone" in m.name:
                     o.data.materials[si] = kept["bone_mat"]
     # The river strip, dulling to grey silt.
-    xs = np.linspace(-12.0, 10.0, 19)
+    xs = np.linspace(6.0, 16.0, 19)  # east reach near RIVER_BENDS (stride 19 matches tris below)
     verts = []
-    for yy in (-6.4, -4.6):
+    for yy in (-9.9, -8.1):
         for xx in xs:
             verts.append((float(xx), yy, _g(float(xx), yy) + 0.07))
     tris = []
@@ -168,25 +168,33 @@ def dress(stage):
     kept["dust_mat"] = props._chalky(stage.paint("s048_dustm", "#cbbfa8", rough=1.0), "#cbbfa8", see=0.5, soft=True)
     # The dark vault corner below: floor/walls/ceiling + Pod 02 with Pao asleep + climbing readout.
     conc = stage.paint("s048_vaultm", "#3a3e44", rough=0.95)
-    _box(stage, "s048_vfloor", np.array([0.0, -3.0, 0.22]), (6.0, 5.5, 0.2), conc)
-    _box(stage, "s048_vwallN", np.array([0.0, 0.4, 1.6]), (6.0, 0.3, 2.8), conc)
-    _box(stage, "s048_vwallW", np.array([-2.6, -2.2, 1.6]), (0.3, 5.0, 2.8), conc)
-    _box(stage, "s048_vwallE", np.array([2.6, -2.2, 1.6]), (0.3, 5.0, 2.8), conc)
-    _box(stage, "s048_vceil", np.array([0.0, -2.2, 2.75]), (6.0, 5.5, 0.2), conc)
+    _box(stage, "s048_vfloor", np.array([0.0, -3.0, -14.78]), (6.0, 5.5, 0.2), conc)
+    _box(stage, "s048_vwallN", np.array([0.0, 0.4, -13.4]), (6.0, 0.3, 2.8), conc)
+    _box(stage, "s048_vwallW", np.array([-2.6, -2.2, -13.4]), (0.3, 5.0, 2.8), conc)
+    _box(stage, "s048_vwallE", np.array([2.6, -2.2, -13.4]), (0.3, 5.0, 2.8), conc)
+    _box(stage, "s048_vceil", np.array([0.0, -2.2, -12.25]), (6.0, 5.5, 0.2), conc)
     pod = stage.bring(sets.made("pao_feature/props/cryopod.sculta"), name="s048_pod", at=tuple(POD_AT), turn=0.0)
     kept["pod"] = pod
+    for _k, _o in pod.items():  # crust/rime off: Pao reads through the lid's own glass
+        if "crust" in _k.lower() or "rime" in _k.lower():
+            _o.hide_render = _o.hide_viewport = True
     kept["years_mat"] = stage.glow("s048_yearsm", world.CYAN, 1.8, lights=False)
     try:
         kept["years"] = stage.words("s048_years", "4,993", at=tuple(SCREEN_AT), size=0.13, material=kept["years_mat"], turn=(90.0, 0.0, 0.0), font="mono")
     except Exception:
         kept["years"] = None
+    try:
+        stage.words("s048_yearssmall", "YEARS ASLEEP", at=(SCREEN_AT[0], SCREEN_AT[1], SCREEN_AT[2] - 0.22), size=0.045, material=kept["years_mat"], turn=(90.0, 0.0, 0.0), font="mono")
+    except Exception:
+        pass
     kept["frosts"] = []
     frost_mat = props._chalky(stage.paint("s048_frostm", "#eef6ff", rough=1.0), "#eef6ff", see=0.45, soft=True)
-    for i, (px, py, pz) in enumerate(((0.75, -2.85, 1.05), (1.65, -2.85, 1.50), (0.85, -2.4, 1.55), (1.55, -2.45, 1.02))):
+    for i, (px, py, pz) in enumerate(((0.75, -2.85, -13.95), (1.65, -2.85, -13.50), (0.85, -2.4, -13.45), (1.55, -2.45, -13.98))):
         fb = _ball(stage, "s048_vfrost%d" % i, (px, py, pz), (0.20, 0.14, 0.10), frost_mat)
         fb.scale = (0.001, 0.001, 0.001)
         kept["frosts"].append(fb)
-    stage.lamp(at=(0.7, -5.0, 1.6), strength=6, colour=world.CYAN, size=0.5, name="s048_podlamp")
+    stage.lamp(at=(0.7, -5.0, -13.4), strength=6, colour=world.CYAN, size=0.5, name="s048_podlamp")
+    stage.lamp(at=(0.0, -3.2, -13.15), strength=9, colour="#cfe8ff", size=0.4, name="s048_paolamp")  # soft light inside the pod: Pao reads through the lid glass
 
 
 def act(t):
@@ -195,7 +203,7 @@ def act(t):
     if f < 348:
         return None  # sealed below the valley floor during the dome drift; only the vault span sees him
     breath = 0.015 * math.sin(2 * math.pi * t / 3.4)
-    pose = dict(at=(0.0, -3.07, 0.72), heading=0.0, tip=-90.0, pivot=120.0, eyes=mf.lids(1.0, 0.02))
+    pose = dict(at=(0.0, -3.07, -14.28), heading=0.0, tip=-90.0, pivot=120.0, eyes=mf.lids(1.0, 0.02))
     pose["plump"] = 0.08 + breath
     pose["arm_r"] = mf.arm(24.0, 44.0, 28.0, 16.0)
     pose["arm_l"] = mf.arm(8.0, 14.0, 12.0, 12.0)
@@ -207,7 +215,7 @@ def tick(stage, t):
     f = t * 24.0
     # Terraces fade to grey; the river dulls to silt.
     gk = fx.smooth(f, 0, 167)
-    _set_base(kept["silt_mat"], tuple((0.54, 0.48, 0.36)[i] * (1 - gk) + (0.55, 0.56, 0.58)[i] * gk for i in range(3)))
+    _set_base(kept["silt_mat"], tuple((0.40, 0.35, 0.25)[i] * (1 - gk) + (0.55, 0.56, 0.58)[i] * gk for i in range(3)))
     rk = fx.smooth(f, 84, 180)
     _set_base(kept["river_mat"], tuple((0.49, 0.61, 0.77)[i] * (1 - rk) + (0.55, 0.56, 0.58)[i] * rk for i in range(3)))
     # Green leaves fall and vanish before they touch the ground (first centuries).
@@ -262,7 +270,7 @@ def tick(stage, t):
         stage.shape("s048_mist", cs, ts, material=kept["mist_mat"])
     # Vault span: frost thickens on the readout as the digits climb 4,993...4,996.
     if f >= 348:
-        n = 4993 + int(3 * fx.smooth(f, 348, 71))
+        n = 4993 + round(3 * fx.smooth(f, 348, 71))  # 4,996 by f408
         if kept.get("years") is not None:
             try:
                 kept["years"].data.body = f"{n:,}"

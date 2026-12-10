@@ -23,7 +23,7 @@ STILLS = (1.00, 5.00, 9.00, 12.00)
 
 PAPER_C = np.array([0.8, 0.35, 1.075])
 CAM_A = np.array([0.75, -0.55, 2.35])
-LOOK_A = np.array([0.8, 0.30, 1.05])  # includes the locker handle at the frame's bottom edge
+LOOK_A = np.array([0.8, 0.30, 1.05])
 
 
 def _ball(stage, name, centre, radii, material):
@@ -65,12 +65,12 @@ def camera(t):
 
 def dress(stage):
     kept = stage.kept
-    stage.lamp(at=(0.2, -0.8, 2.2), strength=16, colour="#ffd9a8", size=0.7, name="s044_key")
+    stage.lamp(at=(0.2, -0.8, 2.2), strength=24, colour="#ffd9a8", size=0.7, name="s044_key")
     steel = stage.paint("s044_steel", "#6a7076", rough=0.5, metal=0.7)
     # Locker with the brown sheet on top + handle at the frame edge.
     _box(stage, "s044_locker", np.array([0.8, 0.35, 0.52]), (1.5, 1.1, 1.04), stage.paint("s044_lockerm", "#5d646c", rough=0.55, metal=0.7))
-    _box(stage, "s044_paper", PAPER_C - np.array([0.0, 0.0, 0.006]), (0.92, 0.66, 0.012), stage.paint("s044_paperm", "#a87e52", rough=0.95))
-    handle_pts = [(0.14 * math.cos(a), -0.28, 0.78 + 0.10 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 13)]
+    _box(stage, "s044_paper", PAPER_C - np.array([0.0, 0.0, 0.006]), (0.92, 0.66, 0.012), stage.paint("s044_paperm", "#c8a476", rough=0.95))  # brighter paper
+    handle_pts = [(0.8 + 0.14 * math.cos(a), -0.28, 0.78 + 0.10 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 13)]  # centred on the locker (x=0.8)
     cs, ts = props._tube(handle_pts, 0.02, around=6)
     stage.shape("s044_handle", cs, ts, material=steel)
     ink = stage.paint("s044_inkm", "#2c3e6e", rough=0.8)
@@ -87,7 +87,7 @@ def dress(stage):
     ob.rotation_euler = (0.0, 0.0, -0.35)
     head = [(0.085 * math.cos(a), 0.085 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 15)]
     oh = _stroke(stage, "s044_head", head, (-0.33, 0.03), ink)
-    ears = [_ball(stage, "s044_ear%d" % i, tuple(PAPER_C + np.array([ex, ey, 0.012])), (0.032, 0.032, 0.014), ink) for i, (ex, ey) in enumerate(((-0.40, 0.10), (-0.27, 0.11)))]
+    ears = [_ball(stage, "s044_ear%d" % i, tuple(PAPER_C + np.array([ex, ey, 0.012])), (0.032, 0.032, 0.014), ink) for i, (ex, ey) in enumerate(((-0.31, 0.20), (-0.17, 0.20)))]  # at the head's top corners, inside the helmet
     for e in ears:
         e.scale = (0.001, 0.001, 1.0)
     kept["ears"] = ears
@@ -125,7 +125,7 @@ def dress(stage):
     kept["stages"].append(([oe], 180, 30))
     kept["fills"] = []
     for i, fv in enumerate((-0.10, -0.03, 0.04, 0.11)):
-        half = 0.19 * math.sqrt(max(0.05, 1.0 - (fv / 0.19) ** 2)) * 0.82
+        half = 0.19 * math.sqrt(max(0.05, 1.0 - (fv / 0.19) ** 2)) * 0.72  # fills stay inside the Earth circle
         fo = _stroke(stage, "s044_fill%d" % i, [(0.18 - half, 0.16 + fv), (0.18 + half, 0.16 + fv + 0.02)], (0.18, 0.16 + fv), blue, r=0.020)
         kept["fills"].append((fo, 186 + 13 * i))
     # Drawing pin at the paper's NW corner (pressed home f240-299).
@@ -170,17 +170,18 @@ def tick(stage, t):
     kept["pin"].location = tuple(PAPER_C + np.array([-0.38, 0.24, 0.030 - 0.014 * fx.smooth(f, 280, 16)]))
     # Crayon tip follows the drawing's current hotspot (with a scribble wobble); the mitten hand trails it.
     hs = kept["hotspots"]
-    bounds = [(0, 72, 0), (72, 120, 1), (120, 180, 3), (180, 204, 4), (204, 240, 5), (240, 300, 5)]
+    _keys = [(0, hs[0]), (72, hs[1]), (120, hs[2]), (180, hs[3]), (204, hs[4]), (240, hs[5]), (285, hs[5]), (300, np.array([-0.38, 0.24]))]
     tip = hs[0].copy()
-    for a, b, idx in bounds:
-        if f >= a:
-            tip = hs[idx].copy()
-    if f > 110 and f < 150:
-        tip = hs[2].copy()
+    for i in range(len(_keys) - 1):
+        a, pa = _keys[i]
+        b, pb = _keys[i + 1]
+        if a <= f <= b:
+            tip = pa * (1.0 - (f - a) / max(1.0, b - a)) + pb * ((f - a) / max(1.0, b - a))
+            break
     wob = 0.015 * math.sin(f * 0.9)
     tip_world = PAPER_C + np.array([tip[0] + wob, tip[1] + 0.01 * math.cos(f * 0.7), 0.045])
     crayon = kept["crayon"]
     crayon.location = tuple(tip_world)
     crayon.rotation_euler = (0.85, 0.0, 0.45 + 0.08 * math.sin(f * 0.6))
     kept["hand"].location = tuple(tip_world + np.array([0.17, -0.06, 0.045]))
-    kept["hand"].rotation_euler = (0.0, 0.0, 0.5 * math.sin(f * 0.4))
+    kept["hand"].rotation_euler = (2.6, 0.0, 0.5 * math.sin(f * 0.4))  # pole pinch turned down/back, always

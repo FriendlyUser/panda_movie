@@ -32,10 +32,10 @@ HOLE = np.array([8.5, -1.5])  # soil east of the root flare, clear of ramp and r
 EMBER_AT = (7.3, -2.8, _g(7.3, -2.8) - 0.25)  # west of the hole: sensor visible in the gap between her and Pao
 TWIGA_AT = (9.2, -0.6, _g(9.2, -0.6))
 PAO_AT = (8.1, -3.2, _g(8.1, -3.2))
-CAM_A = np.array([5.5, -7.0, 2.2])  # SE of the hole: 3/4 view of the digging hands past Ember's shoulder
+CAM_A = np.array([7.0, -8.5, 2.2])  # east/SE clear of ramp+roots: trio + hole framed, trunk behind
 LOOK_A = np.array([8.5, -1.5, 0.4])
-WIRE_PTS = [(8.5, -1.5, 0.35), (7.2, -1.8, 3.0), (6.0, -2.0, 7.0), (5.0, -2.2, 12.0), (4.2, -2.6, 18.0),
-            (3.4, -3.0, 25.0), (2.4, -3.4, 32.0), (1.4, -3.6, 38.0), (0.7, -3.6, 42.5), (0.0, -3.6, 44.3)]
+WIRE_PTS = [(8.5, -1.5, 0.35), (5.5, -3.2, 3.0), (3.2, -3.4, 8.0), (2.2, -3.6, 14.0), (1.7, -3.7, 20.0),
+            (1.3, -3.8, 26.0), (0.9, -3.9, 32.0), (0.5, -3.9, 37.0), (0.2, -3.7, 42.0), (0.0, -3.6, 44.3)]  # up the south face to the bracket
 
 
 def _wire_pt(u):
@@ -68,10 +68,10 @@ def _ball(stage, name, centre, radii, material):
 def camera(t):
     """Low on the hands, then craning up along the wire in one long climb."""
     f = t * 24.0
-    u = fx.smooth(f, 168, 100)
+    u = fx.smooth(f, 168, 145)  # slower climb: mid-trunk wire + tacks at f240
     low_at = CAM_A + np.array([0.5 * fx.smooth(f, 0, 168), 0.8 * fx.smooth(f, 0, 168), 0.1 * fx.smooth(f, 0, 168)])
     cp = _wire_pt(u)
-    climb_at = cp + np.array([-2.6, -3.6, 0.4])
+    climb_at = cp + np.array([0.0, -12.0, 1.5])  # due south stand-off: south face wire toward camera, limbs at frame edges, trunk in frame
     climb_look = _wire_pt(min(1.0, u + 0.16)) + np.array([0.0, 0.0, 0.4])
     blend = fx.smooth(f, 168, 30)  # one continuous move: settle onto the wire path, no jump
     at = low_at * (1.0 - blend) + climb_at * blend
@@ -82,8 +82,8 @@ def camera(t):
 def dress(stage):
     kept = stage.kept
     stage.sky("#5a6d94", 0.85)
-    stage.sun(at=(0.35, -0.25, 0.85), strength=1.8, colour="#c8d4e8", soft=1.6, name="s041_sun")
-    _bark = stage.paint("s041_bark", "#6a5f52", rough=0.95)
+    stage.sun(at=(0.35, -0.25, 0.85), strength=2.2, colour="#c8d4e8", soft=1.6, name="s041_sun")
+    _bark = stage.paint("s041_bark", "#4f463c", rough=0.95)  # darker bark: pale wire reads against it
     for o in list(stage.scene.objects):
         n = o.name.lower()
         if any(s in n for s in ("bridge", "tree_vines", "hero_stalk")):
@@ -124,12 +124,12 @@ def dress(stage):
     spool.rotation_euler = (0.0, math.radians(90.0), 0.0)
     spool.visible_shadow = False
     kept["spool"] = spool
-    kept["wire_mat"] = stage.paint("s041_wirem", "#3c4046", rough=0.4, metal=0.8)
+    kept["wire_mat"] = stage.glow("s041_wirem", "#9fd8e8", 0.8, lights=False)  # signal glow so the cable reads against bark
     wire = stage.shape("s041_wire", np.array([[0, 0, 0], [0.05, 0, 0], [0, 0.05, 0]], float),
                        np.array([[0, 1, 2]]), material=kept["wire_mat"])
     wire.visible_shadow = False
     kept["wire"] = wire
-    kept["lead"] = _ball(stage, "s041_lead", (HOLE[0], HOLE[1], gz + 0.15), (0.05, 0.05, 0.05), stage.glow("s041_leadm", world.CYAN, 1.8, lights=False))
+    kept["lead"] = _ball(stage, "s041_lead", (HOLE[0], HOLE[1], gz + 0.15), (0.09, 0.09, 0.09), stage.glow("s041_leadm", world.CYAN, 2.2, lights=False))
     kept["tacks"] = []
     for i, u in enumerate((0.18, 0.38, 0.58, 0.78, 0.95)):
         tk = _ball(stage, "s041_tack%d" % i, tuple(_wire_pt(u)), (0.05, 0.05, 0.03), stage.paint("s041_tackm", "#b08d3e", rough=0.4, metal=0.8))
@@ -177,10 +177,8 @@ def tick(stage, t):
                bob=0.008 * dig * cyc, arm_r_swing=34.0 * dig * cyc + 30.0 * pack * math.sin(f * 0.7) + 6.0 * linger,
                arm_l_swing=-30.0 * dig * cyc + 24.0 * pack * math.sin(f * 0.7 + 1.0))
     flick = 1.0 + 0.15 * math.sin(2 * math.pi * 3.0 * t)
-    for _fn in ("flame_core", "flame_tip"):
-        th = ember.things.get(_fn)
-        if th is not None:
-            th.scale = (flick, flick, flick)
+    stage.glows("ember_flame", 3.0 * flick)  # glow modulation, not mesh scaling (cone stays attached)
+    stage.glows("ember_flame_tip", 3.5 * flick)
     # Twiga folds her long neck low beside Ember, then taps the stump and follows the wire up.
     kept["twiga"].tick(t, head_yaw=-6.0, lean=10.0, bob=0.005 * math.sin(2 * math.pi * t / 4.0),
                        neck_fold=58.0 * (1.0 - fx.smooth(f, 264, 40)), arm_r_swing=16.0 * fx.smooth(f, 264, 30) * (1.0 - fx.smooth(f, 330, 24)),
@@ -198,10 +196,10 @@ def tick(stage, t):
     mound.scale = (ms, ms, 0.8 + 0.5 * fx.smooth(f, 120, 47))
     mound.location = (HOLE[0] + 0.55 - 0.45 * fx.smooth(f, 120, 47), HOLE[1] + 0.3 - 0.25 * fx.smooth(f, 120, 47), gz + 0.10)
     # Wire unspools up the trunk f168-263; leading bead glows; tacks pin it in turn.
-    u = fx.smooth(f, 168, 95)
+    u = fx.smooth(f, 168, 145)
     if u > 0.005:
-        pts = [tuple(_wire_pt(u * j)) for j in np.linspace(0.0, u, 16)]
-        cs, ts = props._tube(pts, 0.022, around=6)
+        pts = [tuple(_wire_pt(x)) for x in np.linspace(0.0, u, 16)]  # absolute wire fraction (was u*j = u^2)
+        cs, ts = props._tube(pts, 0.035, around=6)
         stage.shape("s041_wire", cs, ts, material=kept["wire_mat"])
         kept["lead"].location = tuple(_wire_pt(u))
         kept["lead"].scale = (1.0, 1.0, 1.0)

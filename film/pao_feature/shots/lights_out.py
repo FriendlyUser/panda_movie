@@ -31,7 +31,7 @@ CREW0 = (
     ("pebble", (-6.2, -8.6, 0.0), 255.0),
 )
 LAMP_XS = (-6.0, -2.0, 2.0, 6.0, 10.0)
-LAMP_OFF = (216.0, 252.0, 288.0, 318.0, 348.0)
+LAMP_OFF = (216.0, 246.0, 276.0, 304.0, 330.0)  # all five out by f330: spark alone at f348
 
 
 def _ball(stage, name, centre, radii, material):
@@ -122,7 +122,7 @@ def dress(stage):
         em = stage.glow("s047_lampm%d" % i, "#ffd9a8", 2.0, lights=False)
         bulb = _ball(stage, "s047_lampbulb%d" % i, (lx, -9.5, 2.80), (0.16, 0.13, 0.07), em)
         bulb.visible_shadow = False
-        lamp = stage.lamp(at=(lx, -9.5, 2.65), strength=15, colour="#ffd9a8", size=0.5, name="s047_lamp%d" % i)
+        lamp = stage.lamp(at=(lx, -9.5, 2.65), strength=35, colour="#ffd9a8", size=0.5, name="s047_lamp%d" % i)
         cs, ts = props._tube([(lx + 0.32, -9.3, 3.2), (lx + 0.32, -9.3, 2.45)], 0.012, around=6)
         stage.shape("s047_chain%d" % i, cs, ts, material=rodm)
         _ball(stage, "s047_chainbead%d" % i, (lx + 0.32, -9.3, 2.42), (0.035, 0.035, 0.05), rodm)
@@ -166,7 +166,7 @@ def tick(stage, t):
         haul = (1.0 - fx.smooth(f, 64, 14)) * fx.smooth(f, 0, 12)
         pos = np.array(at0) * (1.0 - walk) + np.array([at0[0] + 17.0, at0[1] + 0.3, 0.0]) * walk
         pos = pos + np.array([0.0, 0.0, 0.03 * abs(math.sin(f * 0.6 + idx)) * walk])
-        rig.place(at=tuple(pos), heading=hd + (90.0 if nm != "frankie" else 0.0) * walk)
+        rig.place(at=tuple(pos), heading=hd * (1.0 - walk) + 90.0 * walk)  # all five turn east to walk (none backwards)
         wheelwork = fx.smooth(f, 72, 20) * (1.0 - fx.smooth(f, 140, 20)) if nm == "frankie" else 0.0
         rig.tick(t, head_yaw=0.0, lean=20.0 * haul + 10.0 * wheelwork - 14.0 * haul,
                  bob=0.03 * walk * abs(math.sin(f * 0.6 + idx)),
@@ -182,4 +182,4 @@ def tick(stage, t):
     for i, (em, lamp) in enumerate(kept["lamps"]):
         on = 1.0 - fx.smooth(f, LAMP_OFF[i] - 4, 8)
         stage.glows(em, 2.0 * on + 0.04)
-        lamp.data.energy = 15.0 * on
+        lamp.data.energy = 35.0 * on

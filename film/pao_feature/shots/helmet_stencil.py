@@ -26,7 +26,7 @@ CAM_A = np.array([-2.1, -2.8, 2.3])  # pulled back SW: Frankie + helmet + bracke
 LOOK_A = np.array([0.6, 0.8, 1.35])
 STAND_TOP = np.array([0.6, 0.8, 1.25])
 BRACKET = np.array([1.9, 1.0, 1.55])
-FRANKIE_AT = (1.35, 0.75, 0.0)
+FRANKIE_AT = (1.15, 1.55, 0.0)  # far/north side of the helmet: never between camera and bracket
 
 LETTERS = {
     "P": [((-0.45, -1.0), (-0.45, 1.0)), ((-0.45, 1.0), (0.30, 1.0)), ((0.30, 1.0), (0.30, 0.15)), ((0.30, 0.15), (-0.45, 0.15))],
@@ -67,8 +67,8 @@ def camera(t):
 def _letter(stage, name, segs, centre, material, parent):
     objs = []
     for j, (a, b) in enumerate(segs):
-        pa = (a[0] * 0.09, -0.34, a[1] * 0.13)
-        pb = (b[0] * 0.09, -0.34, b[1] * 0.13)
+        pa = (a[0] * 0.045, -0.44, a[1] * 0.055)
+        pb = (b[0] * 0.045, -0.44, b[1] * 0.055)
         cs, ts = props._tube([pa, pb], 0.016, around=6)
         o = stage.shape("%s_s%d" % (name, j), cs, ts, material=material)
         o.parent = parent
@@ -108,10 +108,15 @@ def dress(stage):
     collar = stage.shape("s043_collar", cs, ts, material=white)
     collar.parent = bubble
     collar.visible_shadow = False
+    band_pts = [(0.345 * math.cos(a), 0.345 * math.sin(a), -0.28) for a in np.linspace(0, 2 * math.pi, 25)]
+    cs, ts = props._tube(band_pts, 0.055, around=8)
+    band = stage.shape("s043_darkband", cs, ts, material=stage.paint("s043_bandm", "#22304f", rough=0.7))  # dark band: white letters read on it
+    band.parent = bubble
+    band.visible_shadow = False
     kept["letters"] = {}
     for li, (ch, cx) in enumerate((("P", -0.19), ("A", 0.0), ("O", 0.19))):
         if ch == "O":
-            pts = [(0.055 * math.cos(a), -0.34, 0.085 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 13)]
+            pts = [(0.045 * math.cos(a), -0.44, 0.055 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 13)]
             cs, ts = props._tube(pts, 0.016, around=6)
             o = stage.shape("s043_letterO", cs, ts, material=white)
             o.parent = bubble
@@ -123,14 +128,14 @@ def dress(stage):
     # Easy-pull rim tab + two tiny screws on the collar's east side.
     tab = _box(stage, "s043_rimtab", np.array([0.40, 0.0, -0.28]), (0.16, 0.06, 0.10), stage.paint("s043_tabm", "#c23a28", rough=0.8))
     tab.parent = bubble
-    tab.location = (0.40, 0.0, -0.28)
+    tab.location = (-0.37, -0.24, -0.28)  # front-west, visible to camera
     tab.visible_shadow = False
     tab.scale = (0.001, 0.001, 0.001)
     kept["tab"] = tab
     # Cyan light strip that runs round the collar at the clamp.
     kept["collarlight_mat"] = stage.glow("s043_collightm", world.CYAN, 0.0, lights=False)
-    cl_pts = [(0.375 * math.cos(a), 0.375 * math.sin(a), -0.28) for a in np.linspace(0, 2 * math.pi, 25)]
-    cs, ts = props._tube(cl_pts, 0.02, around=6)
+    cl_pts = [(0.436 * math.cos(a), 0.436 * math.sin(a), -0.28) for a in np.linspace(0, 2 * math.pi, 25)]
+    cs, ts = props._tube(cl_pts, 0.018, around=6)
     cl = stage.shape("s043_collight", cs, ts, material=kept["collarlight_mat"])
     cl.parent = bubble
     cl.visible_shadow = False
@@ -151,7 +156,7 @@ def dress(stage):
     for nm, col in (("frankie_sage", "#7a8c6a"), ("frankie_head", "#8c9a7a"), ("frankie_steel", "#8c8f94"), ("frankie_dark", "#403e38"), ("frankie_wood", "#8c6842")):
         stage.paint(nm, col, rough=0.85)
     frankie = keepers.bring(stage, "frankie")
-    frankie.place(at=FRANKIE_AT, heading=272.0)
+    frankie.place(at=FRANKIE_AT, heading=324.0)
     kept["frankie"] = frankie
 
 
@@ -167,7 +172,7 @@ def tick(stage, t):
     # Frankie dabs through the stencil f0-143, then lifts and carries the helmet f144-227.
     carry = fx.smooth(f, 144, 60)
     fpos = np.array(FRANKIE_AT) * (1.0 - carry) + np.array([1.45, 1.0, 0.0]) * carry
-    kept["frankie"].place(at=tuple(fpos), heading=272.0 - 55.0 * carry)
+    kept["frankie"].place(at=tuple(fpos), heading=324.0 - 55.0 * carry)
     dab = math.sin(f * 0.8) * (1.0 - carry)
     kept["frankie"].tick(t, head_yaw=10.0 * math.sin(f * 0.25), lean=16.0 * (1.0 - carry) + 6.0 * carry,
                          bob=0.006 * math.sin(f * 0.4) + 0.01 * carry * abs(math.sin(t * 2.2)),
