@@ -30,7 +30,7 @@ STILLS = (0.25, 1.5, 3.5, 4.0, 5.5, 6.8, 7.6, 8.0, 9.5, 11.0, 12.0, 13.5, 14.8)
 
 G = terrain.ground
 STAND = np.array([-3.4, -0.6, G(-3.4, -0.6)])
-HERO = (STAND[0] + 3.4, STAND[1] + 1.6)
+HERO = (STAND[0] + 1.05, STAND[1] + 0.35)
 FACES = 20.0
 
 TAKE, REL1, CATCH1, REL2, CATCH2, THROW, CATCH3, BITE = 12, 72, 96, 108, 132, 156, 167, 192
@@ -41,14 +41,15 @@ HOLD_B = dict(arm_l=HOLD_A["arm_r"], arm_r=HOLD_A["arm_l"])
 REACH = dict(arm_l=mf.arm(10.0, 40.0, 15.0, 10.0), arm_r=mf.arm(35.0, 75.0, 25.0, 8.0))
 FLING = dict(arm_l=mf.arm(62.0, 70.0, 30.0, 4.0), arm_r=mf.arm(62.0, 70.0, 30.0, 4.0))
 BITING = props.ARMS["stalk_bite"]
-PAT = dict(arm_l=HOLD_A["arm_l"], arm_r=mf.arm(20.0, 55.0, 30.0, 15.0))
+PAT = dict(arm_l=HOLD_A["arm_l"], arm_r=mf.on_belly(1, 1.0))
 TOSS, HIGH = 0.22, 0.95
 UNDER = (0.17, props.BITE[1])
 CHOMP = (BITE - 3.0, 3.0)
 
-CAM_B = np.array([-0.9, -6.4, G(-0.9, -6.4) + 1.0])
-LOOK = STAND + np.array([0.0, 0.0, 0.8])
-_DIR = LOOK[:2] - CAM_B[:2]
+CAM_B = np.array([-1.5, -5.3, G(-1.5, -5.3) + 1.0])
+LOOK_WIDE = STAND + np.array([0.0, 0.0, 1.1])
+LOOK_CLOSE = STAND + np.array([0.0, 0.0, 0.72])
+_DIR = LOOK_WIDE[:2] - CAM_B[:2]
 _DIR = _DIR / np.linalg.norm(_DIR)
 
 
@@ -57,7 +58,9 @@ def camera(t):
     metres for the bite, the sigh and the belly pats (medium close by the end)."""
     k = fx.smooth(t, 6.25, 8.75)
     at = CAM_B + np.array([_DIR[0] * 2.0 * k, _DIR[1] * 2.0 * k, -0.25 * k])
-    return dict(at=tuple(at), look=tuple(LOOK), lens=35.0, focus=6.2, blur=0.5)
+    look = LOOK_WIDE * (1.0 - k) + LOOK_CLOSE * k
+    return dict(at=tuple(at), look=tuple(look), lens=35.0,
+                focus=float(np.linalg.norm(STAND + np.array([0.0, 0.0, 0.75]) - at)), blur=1.7)
 
 
 def _arms(t):
@@ -75,11 +78,11 @@ def _arms(t):
         arm = list(out[key])
         arm[0] += 7.0 * (mf.bump(f, REL1 - 3, 5) + mf.bump(f, REL2 - 3, 5)) - 6.0 * sum(mf.bump(f, c, 5) for c in (CATCH1, CATCH2, CATCH3))
         out[key] = tuple(arm)
-    # The two belly pats, f264 and f288: right paw to his belly and back.
+    # The two belly pats, f264 and f288: right paw lifts off the belly and lands on it.
     pat = mf.bump(f, 264, 14) + mf.bump(f, 288, 14)
     if pat > 0.01:
         arm = list(out["arm_r"])
-        want = mf.arm(20.0, 55.0, 30.0, 15.0)
+        want = mf.on_belly(1, 1.0)
         out["arm_r"] = tuple(arm[i] + (want[i] - arm[i]) * min(1.0, pat) for i in range(5))
     return out
 
@@ -265,8 +268,8 @@ def _put(stage, at, hold=None, t=0.0):
         if key in s:
             stage.hide(s[key], True)
     if hold is not None:
-        props._sift(stage, hold, t)
-    stage.hide(s["stalk_sift"], hold is None)
+        pass  # fresh stalk: no dead chalk sift (NEON ruling)
+    stage.hide(s["stalk_sift"], True)
 
 
 def _ground_place():
@@ -344,13 +347,23 @@ def dress(stage):
     for _k in ("stalk_dust", "stalk_haze", "stalk_chips", "stalk_sift"):
         if _k in _s:
             stage.hide(_s[_k], True)
-    stage.paint("stalk_bone", "#57a84b", rough=0.7)
+    _bone = kept["stalk"]["bone"]
+    _tree = _bone.node_tree
+    _bsdf_old = _tree.nodes.get("Principled BSDF")
+    if _bsdf_old is not None:
+        _tree.nodes.remove(_bsdf_old)
+    _bsdf = _tree.nodes.new("ShaderNodeBsdfPrincipled")
+    _out = _tree.nodes.get("Material Output")
+    _tree.links.new(_bsdf.outputs["BSDF"], _out.inputs["Surface"])
+    stage.paint(_bone.name, "#488c40", rough=0.52)
+    stage.mottle(_bone, "#6da84c", scale=6.0, detail=5.0, stretch=(1.0, 1.0, 7.0), sharp=0.35, rough=0.68)
+    props._each_its_own(_bone)
     # Leaning on the hero clump within his reach, top towards him: where it is before the snap.
-    at = np.array([HERO[0] - 2.8, HERO[1] + 0.1, G(HERO[0] - 2.8, HERO[1] + 0.1) + 0.35])
+    at = np.array([HERO[0] - 0.45, HERO[1] + 0.1, G(HERO[0], HERO[1]) + 0.35])
     kept["on_hero"] = np.array(Matrix.Translation(at) @ Matrix.Rotation(math.radians(28.0), 4, "Y")
                                @ Matrix.Rotation(math.radians(-115.0), 4, "Z"))
     kept["then"] = _then(stage)
-    kept["broke"] = dict(at=np.eye(4), floor=float(STAND[2]), paws=(0.5, 1.1), mouth=1.2)  # BISECT A
+    kept["broke"] = _hold(_Then(*kept["then"][BITE]), _under(BITE))
     kept["ground_place"] = _ground_place()
     # Green crumbs from the bite, and the dust puff as he flops down.
     hold = kept["broke"]
@@ -394,13 +407,20 @@ def tick(stage, t):
     kept = stage.kept
     _stalk(stage, t)
     f = t * 24.0
-    # Bite crumbs: thrown at BITE, falling with the day's gravity.
-    malt = t - BITE / 24.0
-    places, sizes = fx.fly(kept["crumbs"], max(0.0, malt), pull=fx.EARTH, floor=STAND[2] + 0.02)
-    stage.motes("s003_crumbs", places, sizes, material=kept["crumb_mat"])
-    # The flop's dust puff.
-    places, sizes = fx.fly(kept["puffs"], max(0.0, t - SAT / 24.0), pull=fx.EARTH, floor=STAND[2])
-    stage.motes("s003_puff", places, sizes, material=kept["puff_mat"])
+    # Bite crumbs and the flop puff: signed dt (negative = not born yet), sizes from
+    # fx.fade, hidden when nothing is there (fx.fly returns a visibility mask).
+    for key, burst, born_f, mat, floor in (
+            ("s003_crumbs", kept["crumbs"], BITE, kept["crumb_mat"], STAND[2] + 0.02),
+            ("s003_puff", kept["puffs"], SAT, kept["puff_mat"], STAND[2])):
+        dt = t - born_f / 24.0
+        places, there = fx.fly(burst, dt, pull=fx.EARTH, floor=floor)
+        if np.any(there):
+            thing = props._motes(stage, key, places[there], fx.fade(burst, dt)[there], material=mat, round_=True)
+            stage.hide(thing, False)
+        else:
+            thing = stage.shape(key, np.zeros((3, 3)) + np.array([0.0, 0.0, -60.0]),
+                                np.array([[0, 1, 2]]), material=mat)
+            stage.hide(thing, True)
     # The leaf drifts past his nose and settles on the ground.
     u = max(0.0, min(1.0, (t - 13.25) / 1.6))
     leaf = kept["leaf"]

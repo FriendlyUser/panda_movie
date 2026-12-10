@@ -25,8 +25,8 @@ SET = "earth_valley"
 CUES = {"wind_gust": 3.75, "valley_mist": 6.25, "dry_leaf_skitter": 11.0, "green_glimmer": 13.75}
 STILLS = (0.0, 3.75, 6.25, 11.0, 13.75, 16.0)
 
-CAM_A = np.array([12.6, -20.5, terrain.ground(12.6, -20.5) + 2.2])
-LOOK = np.array([0.0, 10.0, 0.4])
+CAM_A = np.array([9.5, -21.0, terrain.ground(9.5, -21.0) + 2.3])
+LOOK = np.array([1.5, 10.0, 0.5])
 _DRIFT = LOOK[:2] - CAM_A[:2]
 _DRIFT = _DRIFT / np.linalg.norm(_DRIFT)
 
@@ -67,6 +67,32 @@ def _quad(stage, name, corners, material):
     return obj
 
 
+def _glimmer_material(stage):
+    """A soft radial glow: emission feathered by facing (faint heart, soft edge),
+    camera-only, so no hard orb and no green flood on the grass."""
+    import bpy
+    m = bpy.data.materials.new("s001_glimmer_soft")
+    tree = m.node_tree
+    tree.nodes.clear()
+    out = tree.nodes.new("ShaderNodeOutputMaterial")
+    transp = tree.nodes.new("ShaderNodeBsdfTransparent")
+    emit = tree.nodes.new("ShaderNodeEmission")
+    emit.inputs["Color"].default_value = (0.24, 1.0, 0.48, 1.0)
+    lw = tree.nodes.new("ShaderNodeLayerWeight")
+    lw.inputs["Blend"].default_value = 0.35
+    pw = tree.nodes.new("ShaderNodeMath")
+    pw.operation = "POWER"
+    pw.inputs[1].default_value = 3.0
+    tree.links.new(lw.outputs["Facing"], pw.inputs[0])
+    mix = tree.nodes.new("ShaderNodeMixShader")
+    tree.links.new(pw.outputs["Value"], mix.inputs["Fac"])
+    tree.links.new(transp.outputs["BSDF"], mix.inputs[1])
+    tree.links.new(emit.outputs["Emission"], mix.inputs[2])
+    tree.links.new(mix.outputs["Shader"], out.inputs["Surface"])
+    strength = emit.inputs["Strength"]
+    return m, strength
+
+
 def _dust_material(stage, name, hue):
     """A dust sheet material: ochre streaks (noise stretched along x) feathered to
     nothing at every edge (Generated 0-to-1 ramps), so no card border ever shows.
@@ -85,8 +111,8 @@ def _dust_material(stage, name, hue):
         lo.inputs["To Min"].default_value, lo.inputs["To Max"].default_value = 0.0, 1.0
         link(src, lo.inputs["Value"])
         hi = tree.nodes.new("ShaderNodeMapRange")
-        hi.inputs["From Min"].default_value, hi.inputs["From Max"].default_value = 1.0, 0.78
-        hi.inputs["To Min"].default_value, hi.inputs["To Max"].default_value = 0.0, 1.0
+        hi.inputs["From Min"].default_value, hi.inputs["From Max"].default_value = 0.78, 1.0
+        hi.inputs["To Min"].default_value, hi.inputs["To Max"].default_value = 1.0, 0.0
         link(src, hi.inputs["Value"])
         both = tree.nodes.new("ShaderNodeMath")
         both.operation = "MULTIPLY"
@@ -120,27 +146,29 @@ def _dust_material(stage, name, hue):
 def dress(stage):
     kept = stage.kept
     # Two layered dust sheets crawling across the plain (parallax in tick).
-    dust1 = _dust_material(stage, "s001_dust1", "#a87c50")
-    dust2 = _dust_material(stage, "s001_dust2", "#caa26e")
-    kept["dust1"] = _quad(stage, "s001_dust1", [(-35, 20, 1.0), (25, 20, 1.0), (25, 20, 8.0), (-35, 20, 8.0)], dust1)
-    kept["dust2"] = _quad(stage, "s001_dust2", [(-40, 30, 1.0), (30, 30, 1.0), (30, 30, 11.0), (-40, 30, 11.0)], dust2)
+    dust1 = _dust_material(stage, "s001_dust1", "#dfb780")
+    dust2 = _dust_material(stage, "s001_dust2", "#8f643a")
+    kept["dust1"] = _quad(stage, "s001_dust1", [(-35, 8.0, 0.5), (25, 8.0, 0.5), (25, 8.0, 6.5), (-35, 8.0, 6.5)], dust1)
+    kept["dust2"] = _quad(stage, "s001_dust2", [(-40, 16.0, 1.0), (30, 16.0, 1.0), (30, 16.0, 9.0), (-40, 16.0, 9.0)], dust2)
     # Low mist over the bowl: three flattened soft puffs, parted by the gust in tick.
     # (Cards read as glass, motes as paper triangles at this distance: puffs veil edges.)
     kept["mists"] = []
     for i, (cx, cy, sx) in enumerate(((-6.0, 2.0, 5.0), (-2.0, 6.0, 4.0), (1.5, 9.0, 3.2))):
-        mat = props._chalky(stage.paint("s001_mist%d" % i, "#c4dec0", rough=1.0), "#c4dec0", see=0.20 + 0.05 * i, soft=True)
-        kept["mists"].append(_puff(stage, "s001_mist%d" % i, (cx, cy, terrain.ground(cx, cy) + 2.2 + 0.6 * i), (sx, sx * 0.55, 0.55), mat))
+        mat = props._chalky(stage.paint("s001_mist%d" % i, "#c4dec0", rough=1.0), "#c4dec0", see=0.38 + 0.04 * i, soft=True)
+        kept["mists"].append(_puff(stage, "s001_mist%d" % i, (cx, cy, terrain.ground(cx, cy) + 2.4 + 0.5 * i), (sx, sx * 0.55, 1.1), mat))
     kept["mist_homes"] = [tuple(p.location) for p in kept["mists"]]
     # The green glimmer deep in the bowl (local quad, scaled in tick about its own centre).
-    glimmer_mat = stage.glow("s001_glimmer", world.GREEN, 9.0, lights=False)
-    _gp = CAM_A + 0.78 * (np.array([-3.0, 3.0, terrain.ground(-3.0, 3.0) + 1.5]) - CAM_A)
-    kept["glimmer"] = _puff(stage, "s001_glimmer", tuple(_gp), (0.6, 0.6, 0.6), glimmer_mat)
+    glimmer_mat, glimmer_strength = _glimmer_material(stage)
+    kept["glimmer_strength"] = glimmer_strength
+    _gp = (-3.0, 3.5, terrain.ground(-3.0, 3.5) + 1.4)
+    kept["glimmer"] = _puff(stage, "s001_glimmer", _gp, (0.35, 0.35, 0.35), glimmer_mat)
+    kept["glimmer"].visible_diffuse = kept["glimmer"].visible_glossy = False
     kept["glimmer"].scale = (0.001, 0.001, 0.001)
     # One dry leaf on the foreground lip rock (local quad, skittered in tick).
-    leaf_mat = stage.paint("s001_leaf", "#9a7a45", rough=1.0)
+    leaf_mat = stage.paint("s001_leaf", "#b88842", rough=1.0)
     kept["leaf"] = _quad(stage, "s001_leaf",
                          [(-0.11, 0, 0.0), (0.11, 0, 0.0), (0.05, 0.16, 0.03), (-0.05, 0.16, 0.03)], leaf_mat)
-    kept["leaf_home"] = (6.8, -14.8, terrain.ground(6.8, -14.8) + 0.62)
+    kept["leaf_home"] = (7.6, -14.2, terrain.ground(7.6, -14.2) + 0.85)
     # The last stalk swaying among the dead trunks: the laid culm nearest (1, 19).
     culms = stage.kept["set"]["culms"]
     near = min(culms, key=lambda o: (o.location.x - 1.0) ** 2 + (o.location.y - 19.0) ** 2)
@@ -157,27 +185,28 @@ def tick(stage, t):
     gust = mf.ramp(t, CUES["wind_gust"], 3.65) - 0.45 * mf.ramp(t, 10.5, 4.0)
     for i, puff in enumerate(kept["mists"]):
         home = kept["mist_homes"][i]
-        puff.location = (home[0] + (2.2 - 0.5 * i) * gust, home[1], home[2] + (0.55 - 0.1 * i) * gust + 0.05 * i * mf.ramp(t, 12.0, 5.0))
+        puff.location = (home[0] + (3.4 - 0.6 * i) * gust, home[1], home[2] + (0.8 - 0.12 * i) * gust + 0.05 * i * mf.ramp(t, 12.0, 5.0))
     # The last stalk sways, f180-f299, then stills.
     env = fx.smooth(t, 7.5, 1.2) * (1.0 - fx.smooth(t, 11.2, 1.25))
     sway = kept["sway"]
-    sway.rotation_euler.x = kept["sway_rest"][0] + math.radians(2.5) * env * math.sin(2 * math.pi * (t - 7.5) / 1.8)
+    sway.rotation_euler.x = kept["sway_rest"][0] + math.radians(9.0) * env * math.sin(2 * math.pi * (t - 7.5) / 1.8)
     # The dry leaf skitters over the foreground rock from its cue, and is gone.
     leaf = kept["leaf"]
     home = kept["leaf_home"]
     u = t - CUES["dry_leaf_skitter"]
     if u < 0.0:
         leaf.location = home
-        leaf.scale = (0.5, 0.5, 0.5)
+        leaf.scale = (0.9, 0.9, 0.9)
         leaf.rotation_euler = (0.0, 0.0, 0.4)
     elif u < 2.75:
-        hop = abs(math.sin(u * 9.0)) * 0.22 * (1.0 - u / 3.0)
+        hop = abs(math.sin(u * 9.0)) * 0.30 * (1.0 - u / 3.0)
         leaf.location = (home[0] + 1.8 * u, home[1] + 0.5 * u, home[2] + hop)
         leaf.rotation_euler = (u * 3.0, 0.0, 0.4 + u * 5.0)
-        leaf.scale = (0.5, 0.5, 0.5)
+        leaf.scale = (0.9, 0.9, 0.9)
     else:
         leaf.scale = (0.001, 0.001, 0.001)
     # The green glimmer pulses in from its cue to the last frame.
     k = mf.ramp(t, 13.5, 1.45)
-    s = max(0.001, k * (0.85 + 0.3 * math.sin(2 * math.pi * (t - CUES["green_glimmer"]) / 2.2)))
-    kept["glimmer"].scale = (s, s, s)
+    pulse = 0.9 + 0.25 * math.sin(2 * math.pi * (t - CUES["green_glimmer"]) / 2.2)
+    kept["glimmer"].scale = (max(0.001, k),) * 3
+    kept["glimmer_strength"].default_value = 3.2 * k * pulse
