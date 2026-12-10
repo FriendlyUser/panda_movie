@@ -128,7 +128,8 @@ def dress(stage):
         _ball(stage, "s047_chainbead%d" % i, (lx + 0.32, -9.3, 2.42), (0.035, 0.035, 0.05), rodm)
         kept["lamps"].append((em, lamp))
     # The lantern's standby spark, far above the east end.
-    _ball(stage, "s047_spark", (13.2, -8.8, 3.15), (0.09, 0.09, 0.09), stage.glow("s047_sparkm", "#ffc259", 3.2, lights=False))  # raised over keeper heads on the end ray  # clear of lamp 5's rod sightline
+    _ball(stage, "s047_spark", (13.2, -8.8, 3.15), (0.09, 0.09, 0.09), stage.glow("s047_sparkm", "#ffc259", 4.0, lights=False))
+    stage.lamp(at=(13.2, -8.8, 2.9), strength=30, colour="#ffc259", size=0.4, name="s047_sparklamp")  # rim pool so silhouettes read against the spark  # raised over keeper heads on the end ray  # clear of lamp 5's rod sightline
     # The five keepers at the door.
     for nm, col in (("twiga_gold", "#d9a84d"), ("twiga_head", "#e0b363"), ("twiga_spot", "#734d29"), ("twiga_dark", "#61442a"),
                     ("frankie_sage", "#7a8c6a"), ("frankie_head", "#8c9a7a"), ("frankie_steel", "#8c8f94"), ("frankie_dark", "#403e38"), ("frankie_wood", "#8c6842"),

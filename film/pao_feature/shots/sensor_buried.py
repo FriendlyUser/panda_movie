@@ -71,7 +71,7 @@ def camera(t):
     u = fx.smooth(f, 168, 145)  # slower climb: mid-trunk wire + tacks at f240
     low_at = CAM_A + np.array([0.5 * fx.smooth(f, 0, 168), 0.8 * fx.smooth(f, 0, 168), 0.1 * fx.smooth(f, 0, 168)])
     cp = _wire_pt(u)
-    climb_at = cp + np.array([4.0, -6.0, 0.8]) * (1.0 - 0.35 * u)  # SE stand-off shrinking at the top: end cam stays inside the shell, limbs at frame edges, trunk in frame
+    climb_at = cp + np.array([14.0, -18.0, 3.0]) * (1.0 - 0.55 * u)  # wide SE stand-off shrinking to the lantern: trunk+wire+sky layered, limbs at edges
     climb_look = _wire_pt(min(1.0, u + 0.16)) + np.array([0.0, 0.0, 0.4])
     blend = fx.smooth(f, 168, 30)  # one continuous move: settle onto the wire path, no jump
     at = low_at * (1.0 - blend) + climb_at * blend
@@ -124,12 +124,12 @@ def dress(stage):
     spool.rotation_euler = (0.0, math.radians(90.0), 0.0)
     spool.visible_shadow = False
     kept["spool"] = spool
-    kept["wire_mat"] = stage.glow("s041_wirem", "#9fd8e8", 0.8, lights=False)  # signal glow so the cable reads against bark
+    kept["wire_mat"] = stage.glow("s041_wirem", "#bfeaff", 5.0, lights=False)  # strong signal glow: segments glint through limb gaps mid-climb
     wire = stage.shape("s041_wire", np.array([[0, 0, 0], [0.05, 0, 0], [0, 0.05, 0]], float),
                        np.array([[0, 1, 2]]), material=kept["wire_mat"])
     wire.visible_shadow = False
     kept["wire"] = wire
-    kept["lead"] = _ball(stage, "s041_lead", (HOLE[0], HOLE[1], gz + 0.15), (0.09, 0.09, 0.09), stage.glow("s041_leadm", world.CYAN, 2.2, lights=False))
+    kept["lead"] = _ball(stage, "s041_lead", (HOLE[0], HOLE[1], gz + 0.15), (0.17, 0.17, 0.17), stage.glow("s041_leadm", world.CYAN, 5.0, lights=False))
     kept["tacks"] = []
     for i, u in enumerate((0.18, 0.38, 0.58, 0.78, 0.95)):
         tk = _ball(stage, "s041_tack%d" % i, tuple(_wire_pt(u)), (0.05, 0.05, 0.03), stage.paint("s041_tackm", "#b08d3e", rough=0.4, metal=0.8))
