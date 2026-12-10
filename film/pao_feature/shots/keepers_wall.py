@@ -167,7 +167,7 @@ def tick(stage, t):
                 arm_r_swing=42.0 * work + 52.0 * climb, arm_l_swing=18.0 * work + 30.0 * climb)
     # Paper: held low right, lifted to the light, pressed to the wall slot, pinned.
     paper = kept["paper"]
-    hold = np.array([1.70, 1.30, 1.15])
+    hold = np.array([2.05, 1.58, 1.25])  # clear in front of Pebble's beak/crayon (stool height regression fix)
     lift = np.array([1.95, 1.55, 1.50])
     wall = np.array([WALL_X - 0.06, 1.86, 1.13])  # the keepers slot (loft.DRAWINGS: y=1.86, z=1.13)
     k1 = fx.smooth(f, 72, 30)
