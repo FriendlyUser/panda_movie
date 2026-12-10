@@ -24,3 +24,9 @@ def build(stage):
     stage.lamp(at=(0, 1.2, 1.8), strength=9, colour=world.CYAN)
     stage.bloom(0.35)
     return pod
+
+
+VIEWS = {
+    "cabin": dict(at=(0, -4.2, 1.7), look=(0, 1.2, 1.3), lens=32, pao=dict(at=(0.4, -0.5, 0.0), heading=180.0)),
+    "cradle": dict(at=(1.6, -1.8, 1.6), look=(0.0, 0.9, 0.9), lens=45),
+}

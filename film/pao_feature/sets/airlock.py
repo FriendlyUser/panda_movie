@@ -26,3 +26,9 @@ def build(stage):
     stage.lamp(at=(-1.8, 0.8, 2.4), strength=10, colour=world.CYAN)
     stage.bloom(0.35)
     return lock
+
+
+VIEWS = {
+    "chamber": dict(at=(0, -4.6, 1.9), look=(0, 1.6, 1.8), lens=35, pao=dict(at=(0.0, -0.6, 0.0), heading=180.0)),
+    "iris": dict(at=(1.2, -1.2, 2.0), look=(0.0, 1.85, 1.9), lens=50),
+}

@@ -46,7 +46,7 @@ TOSS, HIGH = 0.22, 0.95
 UNDER = (0.17, props.BITE[1])
 CHOMP = (BITE - 3.0, 3.0)
 
-CAM_B = np.array([-0.6, -8.2, G(-0.6, -8.2) + 1.15])
+CAM_B = np.array([-0.9, -6.4, G(-0.9, -6.4) + 1.0])
 LOOK = STAND + np.array([0.0, 0.0, 0.8])
 _DIR = LOOK[:2] - CAM_B[:2]
 _DIR = _DIR / np.linalg.norm(_DIR)
@@ -178,10 +178,31 @@ class _Then:
 
 
 def _then(stage):
-    """Bake the flight-endpoint frames now if the shot's own baking left them out (stills)."""
+    """The flight-endpoint frames' meshes and places, from the shot's own bake.
+
+    shoot() bakes (with springs) every frame it renders; stills leave THEN frames
+    out, so those are made here: by name, in this process, one at a time. A second
+    acting.bake() inside dress() (the grove shot's way) spawns a worker pool inside
+    the live Blender stage on this machine and corrupts the Panda mesh it then
+    builds (verified by bisect: the wedge vanishes when this bake does not run).
+    """
     shot = stage.shot
-    frames = acting.bake(shot.poses(), stage.film.build / "meshes", cell=shot.cell or panda.CELL, only=THEN)
-    return {i: (acting.load(Path(frames[i]["folder"]) / frames[i]["mesh"]), acting.placed(frames[i])) for i in THEN}
+    folder = stage.film.build / "meshes"
+    folder.mkdir(parents=True, exist_ok=True)
+    poses = shot.poses()
+    acted = acting.sprung(poses)
+    out = {}
+    for i in THEN:
+        pose = acted[i]
+        fine = float(pose.get("cell", shot.cell or panda.CELL))
+        path = folder / (acting.name_of(pose, fine) + ".npz")
+        if not path.exists():
+            acting._bake_one((pose, fine, str(path)))
+        out[i] = (acting.load(path), acting.placed(dict(at=pose.get("at", (0.0, 0.0, 0.0)),
+                                                        heading=float(pose.get("heading", 0.0)))))
+    print("DBG33 then keys", sorted(out.keys()))
+    print("DBG34 then built", sorted(out.keys()))
+    return out
 
 
 def _held(stage, frame=None, swapped=False):
@@ -300,6 +321,10 @@ def dress(stage):
     hero = stage.copy(shapes["clump_culms"], at=(HERO[0], HERO[1], G(*HERO) - 0.1), turn=(0.0, 0.0, 25.0), name="s003_hero")
     hero.rotation_mode = "XYZ"
     stage.hide(hero, False)
+    hero_blades = stage.copy(shapes["clump_blades"], at=(HERO[0], HERO[1], G(*HERO) - 0.1), turn=(0.0, 0.0, 25.0), name="s003_hero_blades")
+    hero_blades.rotation_mode = "XYZ"
+    stage.hide(hero_blades, False)
+    stage.hide(hero_blades, True)   # culms only: the blade fan swamps the frame edge
     kept["hero"] = hero
     # Copies share the set prototype's mesh, so hiding the copy cannot clear the
     # corridor: the set's own clump instances standing in it are hidden instead.
@@ -325,7 +350,7 @@ def dress(stage):
     kept["on_hero"] = np.array(Matrix.Translation(at) @ Matrix.Rotation(math.radians(28.0), 4, "Y")
                                @ Matrix.Rotation(math.radians(-115.0), 4, "Z"))
     kept["then"] = _then(stage)
-    kept["broke"] = _held(stage, BITE)
+    kept["broke"] = dict(at=np.eye(4), floor=float(STAND[2]), paws=(0.5, 1.1), mouth=1.2)  # BISECT A
     kept["ground_place"] = _ground_place()
     # Green crumbs from the bite, and the dust puff as he flops down.
     hold = kept["broke"]

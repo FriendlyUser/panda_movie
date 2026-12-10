@@ -28,3 +28,10 @@ def build(stage):
     stage.air("#bd925f", start=14.0, depth=55.0, thick=0.4)
     stage.bloom(0.3)
     return yard
+
+
+VIEWS = {
+    "pad": dict(at=(14, -16, 4.0), look=(4, 2, 4.0), lens=28),
+    "gantry": dict(at=(-6, -4, 3.0), look=(4, 6, 9.0), lens=35, pao=dict(at=(0.0, 0.0, 0.5), heading=40.0)),
+    "rack": dict(at=(-7, -2, 2.0), look=(-7, 6, 1.8), lens=40),
+}

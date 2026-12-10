@@ -24,3 +24,9 @@ def build(stage):
     stage.air("#3e3c4c", start=8.0, depth=100.0, thick=0.5)
     stage.bloom(0.25)
     return bridge
+
+
+VIEWS = {
+    "bridge": dict(at=(0, -10, 4.5), look=(0, 0.5, 3.0), lens=32),
+    "high": dict(at=(7, -6, 14.0), look=(0, 3.5, 8.0), lens=35),
+}

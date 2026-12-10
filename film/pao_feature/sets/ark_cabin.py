@@ -22,3 +22,9 @@ def build(stage):
     stage.lamp(at=(0, 1.6, 2.1), strength=14, colour="#bcd2ff")
     stage.bloom(0.25)
     return cabin
+
+
+VIEWS = {
+    "seats": dict(at=(0, -3.4, 1.7), look=(0, 1.6, 1.3), lens=32, pao=dict(at=(0.0, 0.6, 0.0), heading=180.0)),
+    "porthole": dict(at=(1.8, -1.5, 2.0), look=(0.0, 2.1, 2.05), lens=45),
+}
