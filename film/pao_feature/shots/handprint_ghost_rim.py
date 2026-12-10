@@ -1,17 +1,99 @@
-"""S053 handprint_ghost_rim - stub generated from the act file; real performance to be authored in its sequence pass.
+"""Ghosts on the rim: Frankie's wide palm, Pebble's small print inside it, Pao's paw between them.
 
-Act file: act3_awakening_and_ruin.md. Set tag vault (set module vault), palette ash, slate, bone, black. Transition: ['dissolve', 0.5, 'S054'].
-"""
+S053. Extreme close-up 50mm on the curved pod rim, shallow focus, slow rack to
+his face at the end; dust motes in raking light."""
+import math
+
+import numpy as np
+
+from kit import fx
+from kit.panda import mf
+
+from .. import moves, props
+from ..sets import vault as vaultset
 
 FRAMES = 360
 SET = "vault"
 CUES = {"dust_motes": 0.500, "paw_press": 6.250, "head_tilt": 11.000}
 STILLS = (0.50, 6.25, 11.00,)
 
+PRINTS_AT = np.array([0.52, -3.5, 0.905])  # flush on the rim top east edge of Pao's pod
+
+
+def _ball(stage, name, centre, radii, material):
+    rings, segs = 8, 16
+    verts = []
+    for j in range(rings + 1):
+        phi = math.pi * j / rings
+        for i in range(segs):
+            th = 2 * math.pi * i / segs
+            verts.append((radii[0] * math.sin(phi) * math.cos(th), radii[1] * math.sin(phi) * math.sin(th), radii[2] * math.cos(phi)))
+    tris = []
+    for j in range(rings):
+        for i in range(segs):
+            a = j * segs + i
+            b = j * segs + (i + 1) % segs
+            tris.append([a, b, b + segs]); tris.append([a, b + segs, a + segs])
+    obj = stage.shape(name, np.array(verts, float), np.array(tris), material=material)
+    obj.location = centre
+    obj.visible_shadow = False
+    return obj
+
 
 def camera(t):
-    """Placeholder camera (stub pass): a plain wide view of the set middle. The act
-    file's Framing/Camera prose replaces this in the sequence pass.
-    """
-    return dict(at=(0.0, -8.0, 2.0), look=(0.0, 0.0, 1.0), lens=35.0)
+    """Lock-off ECU on the rim prints; slow rack to his face at the end."""
+    f = t * 24.0
+    k = fx.smooth(f, 240, 70)  # rack begins before the f264 tilt still: his head enters frame top
+    look = PRINTS_AT * (1.0 - k) + np.array([0.0, -3.05, 1.15]) * k
+    return dict(at=(1.3, -4.6, 1.55), look=tuple(look), lens=50.0, blur=0.65 - 0.3 * k)  # SE above: prints on east rim, mattress gap, Pao west behind
 
+
+def dress(stage):
+    kept = stage.kept
+    print_mat = props._chalky(stage.paint("s053_printm", "#e8e2d4", rough=1.0), "#e8e2d4", see=0.55, soft=True)
+    kept["frankie_print"] = _ball(stage, "s053_frankieprint", tuple(PRINTS_AT), (0.05, 0.13, 0.008), print_mat)  # narrow radial, elongated along rim: conforms to rim top
+    kept["pebble_print"] = _ball(stage, "s053_pebbleprint", tuple(PRINTS_AT + np.array([-0.01, 0.14, 0.003])), (0.03, 0.075, 0.008), print_mat)  # small print tucked inside Frankie's along the rim
+    kept["motes"] = fx.burst(22, 53, (0.5, -3.5, 1.1), speed=0.05, up=-0.02, spread=(0.4, 0.35, 0.25), life=(3.0, 6.0))
+    kept["motes_mat"] = props._chalky(stage.paint("s053_motem", "#e6dfd0", rough=1.0), "#e6dfd0", see=0.5, soft=True)
+    _rake = stage.lamp(at=(2.5, -4.5, 1.2), strength=10, colour="#d8cbb2", size=0.35, name="s053_rake")
+    try:
+        _rake.visible_camera = False
+    except Exception:
+        pass
+
+
+def act(t):
+    """Leaning in the pod to the rim: paw hovers, presses inside Frankie's print, lifts, tilts, eyes flick mark to mark."""
+    f = t * 24.0
+    lean = fx.smooth(f, 91, 25) * (1.0 - fx.smooth(f, 185, 45))  # leans east only for the press, then settles back west
+    at = np.array([-0.25, -3.0, 0.42]) * (1.0 - lean) + np.array([0.08, -3.18, 0.44]) * lean
+    pose = dict(moves.alive(t, seed=53), at=tuple(at), heading=-25.0)
+    hover = fx.smooth(f, 91, 20) * (1.0 - fx.smooth(f, 128, 10))
+    press = mf.bump(f, 138, 24)
+    pose["arm_r"] = mf.arm(52.0 * hover + 58.0 * press, 20.0 * hover + 28.0 * press, 12.0, 14.0)
+    pose["head_nod"] = 14.0 * press + 8.0 * hover
+    pose["head_tilt"] = 2.0 + 16.0 * mf.bump(f, 256, 16)  # puzzled tilt at the f264 cue
+    pose["head_yaw"] = 14.0 * math.sin((f - 291) * 0.35) * fx.smooth(f, 291, 10) * (1.0 - fx.smooth(f, 332, 12))
+    pose["crouch"] = 6.0 * press
+    return pose
+
+
+def tick(stage, t):
+    kept = stage.kept
+    f = t * 24.0
+    vaultset.lid(stage, 1.0)
+    vaultset.frost(stage, 0.08)
+    vaultset.power(stage, 0.035)
+    vaultset.door(stage, 0.01)
+    vaultset.lamp(stage, 0.2)
+    vaultset.dust(stage, t)
+    sf = max(0.001, fx.smooth(f, 0, 50))  # Frankie's ghost emerges in the raking light
+    kept["frankie_print"].scale = (sf, sf, sf)
+    sp = max(0.001, fx.smooth(f, 51, 39))  # Pebble's small print tucked inside it
+    kept["pebble_print"].scale = (sp, sp, sp)
+    dt = t % 6.0
+    places, there = fx.fly(kept["motes"], dt, pull=0.01, floor=0.95)
+    if np.any(there):
+        thing = props._motes(stage, "s053_motes", places[there], fx.fade(kept["motes"], dt)[there],
+                             material=kept["motes_mat"], round_=True)
+        stage.hide(thing, False)
