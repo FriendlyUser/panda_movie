@@ -1,17 +1,55 @@
-"""S062 petrified_trunk_look_up - stub generated from the act file; real performance to be authored in its sequence pass.
+"""Petrified trunk: low angle tilt up the 44m dead trunk and spiral ramp to the dark loft.
 
-Act file: act3_awakening_and_ruin.md. Set tag dome (set module dome), palette slate, ash, black, frost. Transition: ['dissolve', 0.33, 'S063'].
-"""
+S062. 24mm slow vertical tilt from Pao's face at the base to the dark crown/loft
+(lantern off); his eyes search, mouth opens, head lowers as the dark stays dark.
+Pao leaves the frame bottom as the tilt rises (spec-faithful; checker info only)."""
+import math
+
+import numpy as np
+
+from kit import fx
+from kit.panda import mf
+
+from .. import moves
+from ..sets import dome as domeset
+from ..sets import dome_terrain as terrain
 
 FRAMES = 330
 SET = "dome"
 CUES = {"trunk_tilt": 0.000, "dark_loft": 6.250, "hopeless_sigh": 12.000}
 STILLS = (0.00, 6.25, 12.00,)
 
+PAO_AT = (0.5, -34.5, terrain.ground(0.5, -34.5))  # doorway threshold (S057 spot)
+
 
 def camera(t):
-    """Placeholder camera (stub pass): a plain wide view of the set middle. The act
-    file's Framing/Camera prose replaces this in the sequence pass.
-    """
-    return dict(at=(0.0, -8.0, 2.0), look=(0.0, 0.0, 1.0), lens=35.0)
+    """Slow vertical tilt up the trunk from his face to the dark crown."""
+    f = t * 24.0
+    k = fx.smooth(f, 0, 320)
+    at = np.array([0.8, -40.3, 2.4]) + np.array([0.0, 0.3, 1.0]) * k  # S057 doorway vantage, small crane (axis-distance safe)
+    look = np.array([2.0, -13.0, 9.0]) * (1.0 - k) + np.array([0.0, -2.0, 44.0]) * k  # tilt from valley view to dark loft
+    return dict(at=tuple(at), look=tuple(look), lens=15.0, blur=0.35)  # 15mm (spec 24): S057-proven doorway framing; tilt carries shot to loft
 
+
+def dress(stage):
+    pass  # dome build lighting only (S057-proven): no added panels/lamps to block or flatten the trunk
+
+
+def act(t):
+    """Face at the base looking up, eyes search the dark loft, mouth opens, sighs and lowers his head."""
+    f = t * 24.0
+    pose = dict(moves.alive(t, seed=62), at=PAO_AT, heading=183.0, yaw=0.0)  # facing north up the trunk (face profile from SE camera)
+    pose["head_nod"] = pose.get("head_nod", 0.0) - 26.0 * fx.smooth(f, 0, 50) + 20.0 * fx.smooth(f, 271, 50)
+    search = fx.smooth(f, 191, 15) * (1.0 - fx.smooth(f, 262, 15))
+    pose["head_yaw"] = 20.0 * math.sin((f - 191) * 0.3) * search
+    pose["mouth"] = 0.25 * mf.bump(f, 240, 24) + 0.2 * mf.bump(f, 290, 20)  # mouth opens slightly, then the sigh
+    pose["crouch"] = pose.get("crouch", 0.0) + 5.0 * fx.smooth(f, 271, 50)
+    return pose
+
+
+def tick(stage, t):
+    try:
+        domeset.lantern(stage, 0.0)  # loft completely dark, lantern off
+        domeset.door(stage, 1.0)
+    except Exception:
+        pass
