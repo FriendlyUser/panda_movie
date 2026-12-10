@@ -21,7 +21,7 @@ def build(stage):
     stage.paint("cabin_pad", "#706a5c", rough=0.95)
     stage.glow("cabin_screen", "#33ccff", 1.2, lights=False)  # countdown screen; shots pulse it
     stage.sky("#05070c", 0.3)
-    stage.lamp(at=(0.8, -1.2, 3.1), strength=95, colour="#ffd9a8")  # off-axis: no specular orb in the porthole
+    stage.lamp(at=(1.2, -1.2, 3.1), strength=95, colour="#ffd9a8")  # off-axis: no specular orb in the porthole
     stage.lamp(at=(1.4, 1.2, 2.4), strength=32, colour="#bcd2ff")
     stage.bloom(0.25)
     return cabin
