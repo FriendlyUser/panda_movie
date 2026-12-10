@@ -40,8 +40,8 @@ def dress(stage):
 def act(t):
     """Face at the base looking up, eyes search the dark loft, mouth opens, sighs and lowers his head."""
     f = t * 24.0
-    pose = dict(moves.alive(t, seed=62), at=PAO_AT, heading=160.0, yaw=0.0)  # facing NE up trunk: 3/4 upturned face from SE camera (NEON)
-    pose["head_nod"] = pose.get("head_nod", 0.0) - 14.0 - 12.0 * fx.smooth(f, 0, 50) + 20.0 * fx.smooth(f, 271, 50)  # already tilted up at f0 (NEON)
+    pose = dict(moves.alive(t, seed=62), at=PAO_AT, heading=105.0, yaw=0.0)  # 66.8deg off camera: clean 3/4 front-right profile looking up toward trunk (NEON)
+    pose["head_nod"] = pose.get("head_nod", 0.0) - 20.0 - 8.0 * fx.smooth(f, 0, 50) + 20.0 * fx.smooth(f, 271, 50)  # chin already upturned at f0  # already tilted up at f0 (NEON)
     search = fx.smooth(f, 191, 15) * (1.0 - fx.smooth(f, 262, 15))
     pose["head_yaw"] = 20.0 * math.sin((f - 191) * 0.3) * search
     pose["mouth"] = 0.25 * mf.bump(f, 240, 24) + 0.2 * mf.bump(f, 290, 20)  # mouth opens slightly, then the sigh
