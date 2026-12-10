@@ -87,11 +87,11 @@ def dress(stage):
     # Warning beacon: a rotating spotlight cone at the crown, sweeping once.
     stage.lamp(at=(10.5, -3.5, 3.4), strength=0, colour="#ffd9a0", size=0.4, name="s009_beacon")
     kept["beacon_lamp"] = stage.thing("s009_beacon")
-    _bmat = stage.glow("s009_beam", "#ffd9a0", 1.1, lights=False)
-    # True searchlight wedge: apex at the crown, widening base ring up-east (pivots in tick).
+    _bmat = props._chalky(stage.paint("s009_beam", "#ffe3b0", rough=1.0), "#ffe3b0", see=0.22, soft=True)
+    # Open searchlight cone: apex at the crown, 26 m reach up into the haze, no endcap (pivots in tick).
     _na = 12
-    _cv = [(0.0, 0.0, 0.0)] + [(14.0, 2.0 * math.cos(a), 7.0 + 2.0 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, _na, endpoint=False)] + [(14.0, 0.0, 7.0)]
-    _ct = [[0, 1 + i, 1 + (i + 1) % _na] for i in range(_na)] + [[1 + _na, 1 + (i + 1) % _na, 1 + i] for i in range(_na)]
+    _cv = [(0.0, 0.0, 0.0)] + [(26.0, 3.0 * math.cos(a), 20.0 + 3.0 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, _na, endpoint=False)]
+    _ct = [[0, 1 + i, 1 + (i + 1) % _na] for i in range(_na)]
     _cone = stage.shape("s009_beaconcone", np.array(_cv, float), np.array(_ct), material=_bmat)
     _cone.location = (10.5, -3.5, 3.4)
     _cone.visible_shadow = False
@@ -204,4 +204,4 @@ def tick(stage, t):
     if _cone is not None:
         _phase = fx.smooth(f, 360, 90)
         _cone.scale = (max(0.001, sweep),) * 3
-        _cone.rotation_euler = (0.0, 0.0, math.radians(52.0 - 34.0 * _phase))  # angled up, sweeping the haze
+        _cone.rotation_euler = (0.0, 0.0, math.radians(150.0 - 50.0 * _phase))  # sweeps across the rocket haze

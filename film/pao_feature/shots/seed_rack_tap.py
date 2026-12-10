@@ -140,8 +140,9 @@ def act(t):
         pose["at"] = tuple(np.array(PAO_AT) + np.array([0.65, 0.25, 0.0]) * nose)  # pads in, nose to the centre glass
     hold = fx.smooth(f, 308, 16)
     if hold > 0.01:
-        pose["arm_r"] = mf.arm(52.0 * hold + 8.0, 34.0 * hold + 10.0, 14.0, 12.0)
-        pose["arm_l"] = mf.arm(10.0, 12.0, 6.0, 10.0)
+        pose["arm_l"] = mf.arm(48.0 * hold + 8.0, 42.0 * hold + 10.0, 14.0, 14.0)  # camera-facing paw raises the vial
+        pose["arm_r"] = mf.arm(10.0, 12.0, 6.0, 10.0)
+        pose["at"] = tuple(np.array(PAO_AT) + np.array([0.45, 0.15, 0.0]) * hold)  # steps in close to the centre jar
         pose["head_nod"] = pose.get("head_nod", 0.0) - 6.0 * hold
     pose = moves.face(pose, "wonder", 0.45 * fx.smooth(f, 252, 20))
     pose["eyes"] = mf.lids(max(0.3 * nose, moves.blinks(t)), 0.05)
@@ -178,9 +179,7 @@ def tick(stage, t):
     hold = fx.smooth(f, 308, 16)
     pocket, pseed, pcap = kept["pocket"], kept["pocket_seed"], kept["pocket_leaf"]
     if hold > 0.01 and stage.pao is not None:
-        palm = props._np(stage.socket("palm_r"))[:3, 3]
-        beside = CENTRE + np.array([-0.55, -0.55, 0.05])
-        target = palm * (1.0 - hold) + beside * hold
+        target = props._np(stage.socket("palm_l"))[:3, 3]  # anchored in the raised paw, never floating
         for o in (pocket, pseed):
             o.location = tuple(target)
             o.scale = (0.8, 0.8, 0.8)

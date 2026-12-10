@@ -132,8 +132,9 @@ def act(t):
     grip = fx.smooth(f, 144, 14) * (1.0 - fx.smooth(f, 216, 14))
     tap = mf.bump(f, 192, 12)
     if grip > 0.01:
-        pose["arm_l"] = mf.arm(22.0 * grip + 8.0, 56.0 * grip + 8.0, 12.0, 18.0)
-        pose["arm_r"] = mf.arm(22.0 * grip + 8.0, 56.0 * grip + 8.0, 12.0, 18.0)
+        pose["arm_l"] = mf.arm(18.0 * grip + 6.0, 56.0 * grip + 8.0, 24.0, 18.0)
+        pose["arm_r"] = mf.arm(18.0 * grip + 6.0, 56.0 * grip + 8.0, 24.0, 18.0)
+        pose["heading"] = 32.0 + 43.0 * grip  # turns toward the rim to grip and tap
         pose["head_nod"] = pose.get("head_nod", 0.0) + 9.0 * tap
         pose["crouch"] = pose.get("crouch", 0.0) + 6.0 * tap
     # Tiptoe peek inside (f216-f287): rise and peer in.
@@ -182,11 +183,15 @@ def tick(stage, t):
         wrench.scale = (0.001, 0.001, 0.001)  # rig wrench reads in Frankie's paw until the offer
     elif f < 220:
         if stage.pao is not None:
-            _palm = props._np(stage.socket("palm_l"))[:3, 3]
-            _rim = POD + np.array([-0.2, -0.79, 0.74])  # above the cyan rim glow so the tap reads
+            _pl = props._np(stage.socket("palm_l"))[:3, 3]
+            _pr = props._np(stage.socket("palm_r"))[:3, 3]
+            _mid = (_pl + _pr) / 2.0
+            _rim = POD + np.array([-0.2, -0.79, 0.74])
+            _dir = _rim - _mid
+            _dir = _dir / max(1e-6, float(np.linalg.norm(_dir)))
             _tap = mf.bump(f, 192, 12)
-            wrench.location = tuple(_rim + np.array([-0.15, -0.10, 0.22]))
-            wrench.rotation_euler = (math.radians(15.0 - 18.0 * _tap), 0.0, math.radians(-55.0))
+            wrench.location = tuple(_mid + _dir * 0.16 + np.array([0.0, 0.0, 0.03]))  # anchored in both palms
+            wrench.rotation_euler = (math.radians(35.0 - 25.0 * _tap), 0.0, math.radians(-15.0))
     else:
         wrench.scale = (0.001, 0.001, 0.001)
         return

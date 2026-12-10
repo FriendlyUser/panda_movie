@@ -31,8 +31,8 @@ _pad = padm(bevel(box(1.35, 0.14, 0.85, at=(0, 0, 0)), top_rim, 0.05, segs=2))
 inst(_pad, at=[(-3.1, 2.06, 1.15), (-1.5, 2.06, 1.15), (1.7, 2.06, 1.15), (3.3, 2.06, 1.15)], group="cabin/pads", name="pad")
 inst(_pad, at=[(-3.1, 2.06, 2.80), (-1.5, 2.06, 2.80), (1.7, 2.06, 2.80), (3.3, 2.06, 2.80)], group="cabin/pads", name="pad")
 # Countdown panel high on the back wall, cyan screen (shots blink cabin_screen).
-count_panel = steelm(box(2.3, 0.10, 0.72, at=(0, 2.08, 3.02)))
-count_screen = screenm(box(2.05, 0.05, 0.50, at=(0, 2.02, 3.02)))
+count_panel = steelm(box(1.35, 0.10, 0.60, at=(-1.55, 2.08, 2.85)))
+count_screen = screenm(box(1.15, 0.05, 0.42, at=(-1.55, 2.02, 2.85)))
 # Tray tables in front of each seat + floor tread strips.
 _tray = steelm(box(0.82, 0.42, 0.06, at=(0, 0, 0)) | add(box(0.08, 0.08, 0.95, at=(0, 0.12, -0.48))))
 inst(_tray, at=[(-2.5, 0.32, 0.98), (-0.9, 0.32, 0.98), (0.9, 0.32, 0.98), (2.5, 0.32, 0.98)], group="cabin/trays", name="tray")
