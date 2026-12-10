@@ -54,7 +54,7 @@ def camera(t):
     push = fx.smooth(f, 180, 240)
     tilt = fx.smooth(f, 420, 119)
     at = CAM_A + np.array([2.2 * push, 3.2 * push, 0.5 * push])
-    look_base = LOOK_A * (1.0 - push) + np.array([-4.5, 4.2, -45.0]) * push  # push lands near Pao; Earth stays upper-right
+    look_base = LOOK_A * (1.0 - push) + np.array([-6.2, 4.2, -44.2]) * push  # push lands near Pao; full Earth disc clears the edges
     look = look_base + np.array([0.0, 0.0, 2.0 * tilt])  # then tilts up to frame + Earth, Pao low in frame
     return dict(at=tuple(at), look=tuple(look), lens=28.0, blur=0.45)
 
@@ -119,7 +119,7 @@ def dress(stage):
         _cs, _ts = props._tube([(cx + r * math.cos(a), 8.0, r * math.sin(a) - 48.2) for a in np.linspace(0.0, math.pi, 25)], 0.16, around=8)  # feet buried at the plain
         stage.shape("s024_arc%d" % i, _cs, _ts, material=steel)
     for i, x in enumerate((7.0, 12.0, 18.0, 23.0)):
-        _box(stage, "s024_girder%d" % i, np.array([float(x), 8.0, -39.5]), (0.4, 0.4, 15.0), steel)
+        _box(stage, "s024_girder%d" % i, np.array([float(x), 8.0, -40.2]), (0.4, 0.4, 16.4), steel)  # bottom buried at -48.4
     _box(stage, "s024_beam", np.array([15.0, 8.0, -33.5]), (20.0, 0.4, 0.4), steel)
     for _pi, _rz in enumerate((-38.0, -41.5)):  # horizontal ring purlins tying the arcs
         _cs, _ts = props._tube([(15.0 + 10.5 * math.cos(a), 8.0 + 10.5 * math.sin(a), _rz) for a in np.linspace(0, 2 * math.pi, 25)], 0.12, around=8)
@@ -200,9 +200,11 @@ def tick(stage, t):
     # Ramp lowers f90-179 (pivot at the sill, rotating down); gold wedge widens with it.
     low = fx.smooth(f, 90, 89)
     ramp = kept["ramp"]
-    # Centre slides down-slope as it lowers (pure tick): east end lands on the regolith.
-    ramp.location = tuple(ARK_AT + np.array([1.6 + 1.2 * low, -0.9, 2.45 - 1.72 * low]))  # toe lands on the plain
-    ramp.rotation_euler = (0.0, math.radians(45.0) * low, 0.0)
+    # Folded vertical against the hull until f90, then lowers sill-to-plain (pure tick).
+    _closed = ARK_AT + np.array([1.95, -0.9, 4.15])
+    _open = ARK_AT + np.array([2.8, -0.9, 0.73])
+    ramp.location = tuple(_closed * (1.0 - low) + _open * low)
+    ramp.rotation_euler = (0.0, math.radians(90.0 - 45.0 * low), 0.0)
     wedge = kept["wedge"]
     wedge.scale = (0.4 + 0.6 * low, 0.4 + 0.6 * low, 0.4 + 0.6 * low)
     # Welding sparks flash soundlessly on the frame (hashy pure function).

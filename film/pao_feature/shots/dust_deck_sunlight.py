@@ -47,10 +47,10 @@ def camera(t):
     """Tracks up 3 m with the rocket f0-89; holds through the peel; reframes down a
     touch f210+ as the sky thins."""
     f = t * 24.0
-    up = 3.0 * fx.smooth(f, 0, 89)
+    up = 7.5 * fx.smooth(f, 0, 180)  # tracks most of the climb: nose stays framed to f269
     drift = fx.smooth(f, 210, 59)
     at = CAM_A + np.array([0.0, 0.0, up])
-    look = LOOK_A + np.array([0.0, 0.0, up - 2.5 * drift])
+    look = LOOK_A + np.array([0.0, 0.0, up - 0.8 * drift])
     return dict(at=tuple(at), look=tuple(look), lens=24.0, blur=0.5)
 
 
@@ -93,7 +93,7 @@ def dress(stage):
     for i, p in enumerate(((2.0, 6.0, 0.5), (9.0, -2.0, 1.5), (13.0, 7.0, 2.0))):  # boiling puffs on top of the slab
         kept["deck"].append((_ball(stage, "s020_deck%d" % i, p, (6.0, 4.0, 1.3), dmat), p))
     # First star, upper sky (scales in at f90 and stays).
-    star = _ball(stage, "s020_star", (22.0, 34.0, 36.0), (0.35, 0.35, 0.35),
+    star = _ball(stage, "s020_star", (22.0, 34.0, 25.0), (0.35, 0.35, 0.35),
                  stage.glow("s020_starm", "#dfeaff", 3.0, lights=False))
     star.scale = (0.001, 0.001, 0.001)
     kept["star"] = star
@@ -128,7 +128,7 @@ def tick(stage, t):
         c = _lerp3(_lerp3(amber, rose, k1), indigo, k2)
         bg.inputs[0].default_value = (c[0], c[1], c[2], 1.0)
     # First star fades in at f90 and stays.
-    sk = max(0.001, fx.smooth(f, 90, 20))
+    sk = max(0.001, fx.smooth(f, 76, 20))  # already reading at the f90 first_star cue
     kept["star"].scale = (sk, sk, sk)
     # Booster: rides until f114, locks spark, peels and tumbles back to the deck.
     booster = kept["booster"]

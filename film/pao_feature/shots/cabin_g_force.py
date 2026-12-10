@@ -21,7 +21,7 @@ CUES = {"g_force_push": 0.000, "box_slides": 2.000, "kibo_catch": 4.000, "crayon
 STILLS = (0.00, 2.00, 4.00, 6.00, 8.50)
 
 PAO_AT = (0.0, 1.05, 0.55)
-KIBO_AT = (0.85, 0.45, 0.30)
+KIBO_AT = (1.10, 0.58, 0.30)
 BOX_HOME = np.array([0.58, 0.38, 1.02])
 CAM_A = np.array([0.75, -1.7, 1.55])
 LOOK_A = np.array([0.05, 0.9, 1.25])
@@ -133,8 +133,8 @@ def tick(stage, t):
     # Stray cyan crayon: spins off the edge f83-126, caught and tucked back f126-154.
     stray = kept["stray"]
     edge = np.array([bx + 0.42, 0.12, bz + 0.28])  # spins off the RIGHT edge toward Kibo, camera-side
-    paw = np.array([0.62, 0.42, 1.36])  # Kibo's catching paw point
-    home_in = np.array([bx + 0.10, BOX_HOME[1], bz + 0.05])
+    paw = np.array([0.78, 0.50, 1.36])  # Kibo's catching paw point
+    home_in = np.array([bx - 0.06, BOX_HOME[1], bz + 0.05])  # left-of-centre slot, camera-lit at 8.50 s
     if f < 83:
         stray.location = tuple(home_in + np.array([0.02 * math.sin(f * 2.0), 0.0, 0.0]))
         stray.rotation_euler = (0.0, 0.0, 0.3)
@@ -144,7 +144,7 @@ def tick(stage, t):
         stray.location = tuple(pos)
         stray.rotation_euler = (f * 0.35, 0.0, f * 0.22)
     else:
-        k = fx.smooth(f, 126, 24)
+        k = fx.smooth(f, 144, 20)  # held at the paw through the f144 cue, then tucked back
         pos = paw * (1.0 - k) + home_in * k
         stray.location = tuple(pos)
         stray.rotation_euler = (0.0, 0.0, 0.3 * (1.0 - k))

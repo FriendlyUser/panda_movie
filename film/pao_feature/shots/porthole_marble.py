@@ -102,7 +102,7 @@ def dress(stage):
     _ring = [(0.22 * math.cos(a), 0.0, 0.22 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 25)]
     _cs, _ts = props._tube(_ring, 0.018, around=6)
     circle = stage.shape("s022_circle", _cs, _ts, material=stage.glow("s022_circlem", "#5aa0ff", 1.6, lights=False))
-    circle.location = (0.15, 1.15, 1.55)  # lifted off his sightline: full ring reads above his head
+    circle.location = (0.15, 0.95, 1.52)  # forward of Kibo, on Pao's sightline: ring unbroken
     circle.rotation_euler = (0.2, 0.0, 0.0)
     circle.visible_shadow = False
     circle.scale = (0.001, 0.001, 0.001)
@@ -125,7 +125,7 @@ def act(t):
     pose["head_nod"] = pose.get("head_nod", 0.0) - 22.0  # tilted up at the marble the whole shot
     reach = fx.smooth(f, 320, 24) * (1.0 - fx.smooth(f, 400, 30))
     if reach > 0.01:
-        pose["arm_r"] = mf.arm(105.0 * reach + 6.0, 44.0 * reach + 8.0, 12.0, 14.0)  # paw raised beside his head, visibly through the ring
+        pose["arm_l"] = mf.arm(105.0 * reach + 6.0, 44.0 * reach + 8.0, 12.0, 14.0)  # arm_l is screen-right after the +180 flip, beside his head
         pose["head_nod"] = pose.get("head_nod", 0.0) - 8.0 * reach
     pose["eyes"] = mf.lids(0.12, 0.05)
     pose = moves.face(pose, "wonder", 0.45)
