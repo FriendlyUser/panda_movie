@@ -17,6 +17,9 @@ def build(stage):
     stage.paint("cabin_seat", "#566774", rough=0.8)
     stage.paint("cabin_steel", "#6d737c", rough=0.45, metal=0.8)
     stage.glass("cabin_glass", "#cfe6ff", kind="thin")
+    stage.paint("cabin_strap", "#b86b2e", rough=0.8)
+    stage.paint("cabin_pad", "#706a5c", rough=0.95)
+    stage.glow("cabin_screen", "#33ccff", 1.2, lights=False)  # countdown screen; shots pulse it
     stage.sky("#05070c", 0.3)
     stage.lamp(at=(0, -1.0, 3.1), strength=45, colour="#ffd9a8")
     stage.lamp(at=(0, 1.6, 2.1), strength=14, colour="#bcd2ff")

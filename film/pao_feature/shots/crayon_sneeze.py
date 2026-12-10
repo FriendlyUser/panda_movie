@@ -28,7 +28,7 @@ STILLS = (0.5, 1.25, 3.0, 4.5, 7.0, 8.5, 9.5, 11.0, 12.4)
 
 CRATE_TOP = np.array([-4.0, -1.0, 0.95])
 PEBBLE_AT = (-3.35, -0.35, 0.55)
-PAO_STAND = CRATE_TOP + np.array([0.92, -0.38, -0.45])
+PAO_STAND = CRATE_TOP + np.array([0.95, 0.25, -0.45])
 CAM_A = CRATE_TOP + np.array([1.05, -2.5, 1.9])
 LOOK_A = CRATE_TOP + np.array([0.0, 0.15, 0.02])
 
@@ -81,14 +81,14 @@ def dress(stage):
     patch.location = tuple(CRATE_TOP + np.array([-0.20, 0.03, 0.014]))
     patch.visible_shadow = False
     stalk_pts = [CRATE_TOP + np.array([0.28, -0.18, 0.012]), CRATE_TOP + np.array([0.30, 0.02, 0.012]),
-                 CRATE_TOP + np.array([0.34, 0.20, 0.012])]
+                 CRATE_TOP + np.array([0.33, 0.10, 0.012])]
     stalk = stage.shape("s013_stalkdraw", np.array([[p[0] - 0.012, p[1], p[2]] for p in stalk_pts] +
                                                    [[p[0] + 0.012, p[1], p[2]] for p in stalk_pts], float),
                         np.array([[0, 3, 4], [0, 4, 1], [1, 4, 5], [1, 5, 2]]), material=green)
     stalk.visible_shadow = False
     sun = stage.shape("s013_sun", np.array([(0.11 * math.cos(a), 0.11 * math.sin(a), 0.0) for a in th] + [(0, 0, 0)], float),
                       np.array([[i, (i + 1) % 24, 24] for i in range(24)]), material=yellow)
-    sun.location = tuple(CRATE_TOP + np.array([0.42, 0.22, 0.013]))
+    sun.location = tuple(CRATE_TOP + np.array([0.46, 0.30, 0.013]))
     sun.visible_shadow = False
     kept["drawing"] = [earth, patch, stalk, sun]
     kept["drawing_homes"] = [tuple(o.location) for o in kept["drawing"]]
@@ -104,8 +104,16 @@ def dress(stage):
         cr.visible_shadow = False
         kept["crayons"].append(cr)
     kept["crayon_homes"] = [tuple(c.location) for c in kept["crayons"]]
-    kept["sneeze_burst"] = fx.burst(36, 53, tuple(CRATE_TOP + np.array([0.45, 0.05, 0.10])), speed=0.7, up=0.45,
-                                     spread=0.08, size=(0.008, 0.03), life=(0.5, 1.4))
+    kept["sneeze_burst"] = fx.burst(90, 70, tuple(CRATE_TOP + np.array([0.45, 0.05, 0.10])), speed=0.9, up=0.5,
+                                     spread=0.18, size=(0.015, 0.05), life=(0.6, 1.6))
+    # Faint amber dusting the sneeze leaves on the paper (scales in at f268 in tick).
+    _ov = stage.shape("s013_dustov", np.array([(-0.55, -0.38, 0.0), (0.55, -0.38, 0.0), (0.55, 0.38, 0.0), (-0.55, 0.38, 0.0)], float),
+                      np.array([[0, 1, 2], [0, 2, 3]]),
+                      material=props._chalky(stage.paint("s013_dustov", "#e8b93b", rough=1.0), "#e8b93b", see=0.30, soft=True))
+    _ov.location = tuple(CRATE_TOP + np.array([0.0, 0.0, 0.017]))
+    _ov.visible_shadow = False
+    _ov.scale = (0.001, 0.001, 1.0)
+    kept["dustov"] = _ov
     kept["sneeze_mat"] = props._chalky(stage.paint("s013_sneeze", "#e8b93b", rough=1.0), "#e8b93b", see=0.45, soft=True)
     # Gold lamp in the corner.
     lamp_at = CRATE_TOP + np.array([-0.78, 0.48, 0.0])
@@ -137,7 +145,7 @@ def act(t):
     f = t * 24.0
     slide = fx.smooth(f, 132, 48)
     base = PAO_STAND + np.array([1.5 * (1.0 - slide), -0.25 * (1.0 - slide), 0.0])
-    pose = dict(moves.alive(t, seed=13), at=tuple(base), heading=-114.0)
+    pose = dict(moves.alive(t, seed=13), at=tuple(base), heading=-65.0)
     pose = moves.look_at(pose, tuple(CRATE_TOP + np.array([0.1, 0.1, 0.05])), head=0.5)
     pose["head_nod"] = pose.get("head_nod", 0.0) + 10.0 * slide
     # Drawing reveal: Earth f60-f96, then bamboo+sun strokes f96-f131 (scale in tick via kept scales).
@@ -167,8 +175,14 @@ def tick(stage, t):
     pebble = kept["pebble"]
     # Pebble's paw works: drawing strokes (lean bob) until the sneeze, then she steadies.
     work = 1.0 - fx.smooth(f, 256, 8)
+    _shield = fx.smooth(f, 256, 8) * (1.0 - fx.smooth(f, 292, 10))
     pebble.tick(t, head_yaw=6.0 * work * math.sin(2 * math.pi * t * 1.4),
-                lean=5.0 * work + 1.0, bob=0.005 * math.sin(2 * math.pi * t / 2.2))
+                lean=5.0 * work + 1.0, bob=0.005 * math.sin(2 * math.pi * t / 2.2),
+                arm_l_swing=45.0 * _shield, arm_r_swing=20.0 * _shield)
+    _ov = kept.get("dustov")
+    if _ov is not None:
+        _k = max(0.001, fx.smooth(f, 268, 20))
+        _ov.scale = (_k, _k, 1.0)
     # Paper, drawing and crayons jump together at the sneeze (f264) from stored homes.
     paper = kept["paper"]
     home = np.array(kept["paper_home"])
@@ -187,7 +201,7 @@ def tick(stage, t):
         else:
             obj.location = tuple(np.array(dhome) + off)
     scatter = fx.smooth(f, 264, 12)
-    fan = 0.45 * (1.0 - fx.smooth(f, 30, 20))
+    fan = 0.12 * (1.0 - fx.smooth(f, 30, 20))
     for i, cr in enumerate(kept["crayons"]):
         ch = np.array(kept["crayon_homes"][i])
         cr.location = tuple(ch + off + np.array([fan + 0.05 * scatter * math.sin(i * 2.3), 0.04 * scatter * math.cos(i * 1.9), 0.0]))

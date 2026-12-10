@@ -26,7 +26,7 @@ CUES = {"carabiner_click": 0.5, "kibo_zip": 3.0, "lantern_hung": 6.5, "pao_chase
 STILLS = (0.5, 2.0, 3.0, 4.5, 6.5, 8.0, 9.0, 11.0, 13.0, 13.7)
 
 KIBO_TOP = np.array([-1.9, 6.35, 7.4])
-KIBO_LAND = np.array([3.55, 6.75, 4.05])
+KIBO_LAND = np.array([2.6, 6.75, 3.55])
 EMBER_AT = (1.15, 6.75, 3.14)
 LANTERN_HOME = np.array([1.35, 6.35, 4.35])
 PAO_STAND = np.array([0.2, 4.6, 0.5])
@@ -46,6 +46,12 @@ def camera(t):
 
 def dress(stage):
     kept = stage.kept
+    for _o in list(stage.scene.objects):
+        if "pod_lid" in _o.name or "pod_strip" in _o.name or "pod_cradle" in _o.name:
+            _o.hide_render = _o.hide_viewport = True
+    _sun = stage.scene.objects.get("YardSun")
+    if _sun is not None:
+        _sun.data.energy = 1.1  # let the lantern pool read against the yard
     stage.paint("kibo_charcoal", "#33353a", rough=0.9)
     stage.paint("kibo_pale", "#b8b4a8", rough=0.85)
     stage.paint("kibo_harness", "#bf7333", rough=0.8)
@@ -79,7 +85,11 @@ def dress(stage):
     _scs, _sts = props._tube([tuple(_sa), tuple((_sa + _sb) / 2), tuple(_sb)], 0.02, around=6)
     stage.shape("s012_lanstrap", _scs, _sts, material=rope_mat)
     # The gold lantern (pao prop) hung centre, swinging in tick.
-    kept["lantern"] = props._named(stage.bring(sets.made("pao_feature/props/lantern.sculta"), name="s012_lantern")) if hasattr(props, "_named") else None
+    _lan_raw = stage.bring(sets.made("pao_feature/props/lantern.sculta"), name="s012_lantern")
+    kept["lantern"] = props._named(_lan_raw) if hasattr(props, "_named") else None
+    for _k, _o in _lan_raw.items():
+        if _k.split(".")[0] not in ("lantern", ""):
+            _o.hide_render = _o.hide_viewport = True  # bracket/chain/post stay at the origin otherwise
     stage.glow("lantern_glass", world.GOLD, 2.5, lights=False)  # glow only: paint() would need a Principled node paint does not create after glow()
     kept["lantern_home"] = tuple(LANTERN_HOME)
     # Warm pool light under the lantern.
@@ -99,9 +109,7 @@ def act(t):
     sit = fx.smooth(f, 276, 16)
     if sit > 0.01:
         base = dict(moves.alive(t, seed=12), at=tuple(PAO_STAND), heading=185.0)
-        s = dict(mf.sitting(), yaw=0.0)
-        base.update({k: s[k] for k in ("crouch", "plump", "foot_l", "foot_r")})
-        pose = acting_blend(base, sit)
+        pose = acting_blend(base, sit)  # blend from the UNMUTATED standing pose (no pop)
     else:
         pose = dict(moves.alive(t, seed=12), at=tuple(PAO_STAND), heading=185.0)
     # Watching Kibo zip: head tracks right.
@@ -144,7 +152,11 @@ def tick(stage, t):
     # Ember: flame flicker, reaches to hang the lantern at f156.
     ember = kept["ember"]
     hang = fx.smooth(f, 132, 24)
-    ember.tick(t, head_yaw=-18.0 * hang, lean=6.0 * hang, bob=0.008 * math.sin(2 * math.pi * 3.0 * t))
+    ember.tick(t, head_yaw=-18.0 * hang, lean=6.0 * hang, bob=0.008 * math.sin(2 * math.pi * 3.0 * t),
+               arm_r_swing=55.0 * hang, arm_l_swing=10.0 * hang)
+    for _k, _o in ember.things.items():
+        if "lantern" in _k.split(".")[0]:
+            _o.hide_render = _o.hide_viewport = f >= 156  # Ember's own lantern until the hang; prop after
     flick = 1.0 + 0.18 * math.sin(2 * math.pi * 3.0 * t) + 0.08 * math.sin(2 * math.pi * 7.3 * t)
     for fname in ("flame_core", "flame_tip"):
         thing = ember.things.get(fname)
@@ -158,11 +170,13 @@ def tick(stage, t):
         home = kept["lantern_home"]
         if bulb is not None:
             # lantern.sculta offsets the bulb at +z inside its rig; place the bulb object itself.
+            bulb.hide_render = bulb.hide_viewport = f < 156  # hung prop only after Ember hangs it
             bulb.location = (home[0] + 1.3 * math.sin(swing), home[1], home[2] + 0.18 * (1.0 - math.cos(swing)))
             bulb.rotation_euler = (0.0, swing, 0.0)
     pool = kept.get("pool")
     if pool is not None:
-        pool.data.energy = 30.0 * (0.75 + 0.25 * math.sin(swing * 3.0)) * fx.smooth(f, 156, 20)
+        pool.data.energy = 380.0 * (0.75 + 0.25 * math.sin(swing * 3.0)) * fx.smooth(f, 156, 20)
+        pool.location = (home[0] + 1.3 * math.sin(swing), home[1], home[2] - 0.2)
     # Dust puff on landing (f131).
     dt = t - 131 / 24.0
     places, there = fx.fly(kept["puff"], dt, pull=fx.EARTH, floor=KIBO_LAND[2])

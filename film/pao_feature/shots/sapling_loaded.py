@@ -24,12 +24,12 @@ from .pebble_seed_jars import _box
 FRAMES = 360
 SET = "ark_yard"
 CUES = {"cradle_opens": 0.500, "cable_tightens": 3.000, "cylinder_descends": 8.000, "clamps_close": 12.000}
-STILLS = (0.50, 3.00, 8.00, 12.00,)
+STILLS = (0.50, 3.00, 8.00, 12.00, 14.50)
 
 CRADLE = np.array([-4.45, 2.5, 0.55])
 PAO_AT = (-5.45, 1.35, 0.5)
 PEBBLE_AT = (-3.45, 1.35, 0.5)
-CYL_TOP = np.array([-4.45, 2.5, 6.4])
+CYL_TOP = np.array([-4.45, 2.5, 4.35])
 CYL_SEAT = CRADLE + np.array([0.0, 0.0, 0.55])
 CAM_A = np.array([-4.35, -4.7, 1.45])
 LOOK_A = CRADLE + np.array([0.0, 0.0, 1.15])
@@ -39,7 +39,7 @@ def camera(t):
     """Locked on the empty cradle to f89; tilt up following the cable to f269; tilt
     back down as it seats, ending on the pair of small keepers beside it."""
     up = fx.smooth(t, 3.0, 8.75)
-    down = fx.smooth(t, 11.25, 3.75)
+    down = fx.smooth(t, 10.4, 3.6)
     k = up * (1.0 - down)
     at = CAM_A + np.array([0.0, 0.5 * k, 0.25 * k])
     look = LOOK_A + np.array([0.0, 0.4 * k, 2.0 * k])
@@ -73,7 +73,10 @@ def dress(stage):
     wood = stage.paint("s014_wood", "#7a5c3d", rough=0.9)
     steel = stage.paint("s014_steel", "#6d737c", rough=0.5, metal=0.75)
     # Crane arm across the top of frame + cable (tube rebuilt in tick by scaling? cable is a thin cylinder shape moved in tick).
-    _box(stage, "s014_crane", np.array([-4.45, 2.5, 8.6]), (7.5, 0.35, 0.35), steel)
+    _box(stage, "s014_crane", np.array([-4.45, 2.5, 6.0]), (7.5, 0.35, 0.35), steel)
+    _back = stage.shape("s014_backing", np.array([[-1.7, 0, 0.0], [1.7, 0, 0.0], [1.7, 0, 2.9], [-1.7, 0, 2.9]], float),
+                          np.array([[0, 1, 2], [0, 2, 3]]), material=stage.paint("s014_back", "#2c2f36", rough=0.95))
+    _back.location = tuple(CRADLE + np.array([0.0, 1.15, -0.1]))
     cable_mat = stage.paint("s014_cable", "#3a3a3a", rough=0.6, metal=0.6)
     cable = stage.shape("s014_cable", np.array([[-0.03, -0.03, 0], [0.03, -0.03, 0], [0.03, 0.03, 0], [-0.03, 0.03, 0],
                                                 [-0.03, -0.03, 1.0], [0.03, -0.03, 1.0], [0.03, 0.03, 1.0], [-0.03, 0.03, 1.0]], float),
@@ -85,11 +88,31 @@ def dress(stage):
     clamp_mat = stage.paint("s014_clamp", "#8a6a4a", rough=0.9)
     kept["clamps"] = []
     for i, side in enumerate((-1, 1)):
-        clamp = _box(stage, "s014_clamp%d" % i, CRADLE + np.array([side * 0.95, 0.0, 0.25]), (0.18, 0.7, 0.5), clamp_mat)
+        clamp = _box(stage, "s014_clamp%d" % i, CRADLE + np.array([side * 0.52, 0.0, 0.20]), (0.18, 0.7, 0.5), clamp_mat)
         kept["clamps"].append((clamp, side))
     # Glass cylinder + sapling: stem, leaves, moss ball, green glow disc.
     glass_mat = stage.glass("s014_cylglass", "#cfe6ff", kind="thin")
-    cyl = _tube(stage, "s014_cylinder", (0.0, 0.0, 0.9), 0.42, glass_mat, segs=16, rings=4)
+    # Tall glass cylinder (r 0.38, h 1.35) with steel caps - built part by part, parented to cyl.
+    _segs = 18
+    _cv = []
+    for _j in range(2):
+        for _i in range(_segs):
+            _a = 2 * math.pi * _i / _segs
+            _cv.append((0.38 * math.cos(_a), 0.38 * math.sin(_a), 1.35 * _j))
+    _ct = []
+    for _i in range(_segs):
+        _a2, _b2 = _i, (_i + 1) % _segs
+        _ct.append([_a2, _b2, _b2 + _segs]); _ct.append([_a2, _b2 + _segs, _a2 + _segs])
+    cyl = stage.shape("s014_cylinder", np.array(_cv, float), np.array(_ct), material=glass_mat)
+    cyl.visible_shadow = False
+    _capbot = stage.shape("s014_capbot", np.array([(0.42 * math.cos(a), 0.42 * math.sin(a), 0.0) for a in np.linspace(0, 2 * math.pi, _segs, endpoint=False)] + [(0, 0, 0.0)], float),
+                          np.array([[i, (i + 1) % _segs, _segs] for i in range(_segs)]), material=steel)
+    _capbot.location = (0.0, 0.0, 0.02)
+    _capbot.parent = cyl
+    _captop = stage.shape("s014_captop", np.array([(0.42 * math.cos(a), 0.42 * math.sin(a), 0.0) for a in np.linspace(0, 2 * math.pi, _segs, endpoint=False)] + [(0, 0, 0.10)], float),
+                          np.array([[i, (i + 1) % _segs, _segs] for i in range(_segs)]), material=steel)
+    _captop.location = (0.0, 0.0, 1.33)
+    _captop.parent = cyl
     kept["cyl"] = cyl
     leaf_mat = stage.glow("s014_sapleaf", world.GREEN, 1.1, lights=False)
     stem_mat = stage.paint("s014_stem", "#5da34e", rough=0.7)
@@ -116,6 +139,7 @@ def dress(stage):
                             np.array([[i, (i + 1) % 12, 12] for i in range(12)]),
                             material=stage.glow("s014_glow", world.GREEN, 0.8, lights=False))
     glow_disc.visible_shadow = False
+    glow_disc.scale = (0.001, 0.001, 0.001)  # saucer disc retired: interior lamp + emissive leaves carry the glow
     parts["glow"] = glow_disc
     kept["sapling"] = parts
     # Refrigerant mist puffs curling off the cradle metal.
@@ -131,7 +155,7 @@ def dress(stage):
     stage.paint("pebble_crayon", "#3a78ff", rough=0.7)
     stage.paint("pebble_eye", "#0d0d0f", rough=0.35)
     pebble = keepers.bring(stage, "pebble")
-    pebble.place(at=PEBBLE_AT, heading=165.0)
+    pebble.place(at=PEBBLE_AT, heading=-35.0)
     kept["pebble"] = pebble
     # Green fill light inside the bay, strengthening at the seat.
     stage.lamp(at=tuple(CRADLE + np.array([0.0, 0.0, 1.6])), strength=0, colour=world.GREEN, size=0.5, name="s014_greenlight")
@@ -157,7 +181,8 @@ def tick(stage, t):
     f = t * 24.0
     pebble = kept["pebble"]
     guide = fx.smooth(f, 168, 60) * (1.0 - fx.smooth(f, 264, 24))
-    pebble.tick(t, head_yaw=-16.0 * guide, lean=5.0 * guide, bob=0.005 * math.sin(2 * math.pi * t / 3.0))
+    pebble.tick(t, head_yaw=-16.0 * guide, lean=5.0 * guide, bob=0.005 * math.sin(2 * math.pi * t / 3.0),
+                arm_r_swing=30.0 * guide, arm_l_swing=30.0 * guide)
     # Cylinder descends f72-f264 with a hand's-width sway; seats at f264.
     descend = fx.smooth(f, 72, 192)
     sway = 0.10 * math.sin(2 * math.pi * (t - 3.0) / 3.1) * (1.0 - descend)
@@ -167,21 +192,21 @@ def tick(stage, t):
     sap = kept["sapling"]
     for key in ("stem", "moss", "glow"):
         obj = sap[key]
-        obj.location = tuple(pos + np.array([0.0, 0.0, 0.85 if key == "glow" else 0.55]))
+        obj.location = tuple(pos + np.array([0.0, 0.0, 0.35]))
     tremble = mf.bump(f, 264, 24)
     for lf in sap["leaves"]:
-        lf.location = tuple(pos + np.array([0.0, 0.0, 0.55]))
+        lf.location = tuple(pos + np.array([0.0, 0.0, 0.35]))
         lf.rotation_euler = (math.radians(3.0) * tremble * math.sin(2 * math.pi * 4.0 * t), 0.0, 0.0)
     # Cable from crane arm (z 8.4) down to the cylinder top.
     cable = kept["cable"]
-    top_z = 8.4
-    bot_z = pos[2] + 1.34
+    top_z = 5.8
+    bot_z = pos[2] + 1.42
     cable.location = (float(pos[0]), float(pos[1]), float(bot_z))
     cable.scale = (1.0, 1.0, max(0.01, top_z - bot_z))
     # Clamps close at f288.
     close = fx.smooth(f, 288, 18)
     for clamp, side in kept["clamps"]:
-        clamp.location = (float(CRADLE[0] + side * (0.95 - 0.42 * close)), float(CRADLE[1]), float(CRADLE[2] + 0.25))
+        clamp.location = (float(CRADLE[0] + side * (0.52 - 0.12 * close)), float(CRADLE[1]), float(CRADLE[2] + 0.20))
     # Refrigerant mist curls off the cradle until seated.
     mist_k = 1.0 - fx.smooth(f, 264, 30)
     dt = t

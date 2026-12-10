@@ -25,21 +25,21 @@ from .pebble_seed_jars import _box, _jar
 FRAMES = 360
 SET = "ark_yard"
 CUES = {"rack_seats": 1.500, "latch_snap": 3.500, "center_tap": 7.500, "noses_close": 10.500}
-STILLS = (1.50, 3.50, 7.50, 10.50,)
+STILLS = (1.50, 3.50, 7.50, 10.50, 13.50, 14.50)
 
 RACK = np.array([-7.0, 5.15, 1.0])
-CENTRE = np.array([-6.55, 5.02, 1.85])
+CENTRE = np.array([-6.55, 5.02, 1.32])
 PEBBLE_AT = (-5.7, 4.35, 0.5)
 PAO_AT = (-7.85, 4.35, 0.5)
-CAM_A = RACK + np.array([0.3, -4.7, 1.05])
-LOOK_A = RACK + np.array([0.0, 0.0, 0.6])
+CAM_A = np.array([-3.4, 2.4, 2.1])
+LOOK_A = CENTRE + np.array([0.0, 0.0, 0.1])
 
 
 def camera(t):
     """Locked on the rack to f119; then a pull back of two and a half metres to reveal
     Pebble and Pao beside it, the rack between them in the lower third."""
     k = fx.smooth(t, 5.0, 11.0)
-    at = CAM_A + np.array([0.0, -2.2 * k, 0.3 * k])
+    at = CAM_A + np.array([2.0 * k, -1.2 * k, 0.3 * k])
     look = LOOK_A + np.array([0.0, 0.3 * k, -0.2 * k])
     lens = 52.0 * (1.0 - k) + 38.0 * k
     return dict(at=tuple(at), look=tuple(look), lens=lens, blur=0.7)
@@ -49,11 +49,11 @@ def dress(stage):
     kept = stage.kept
     dark = stage.paint("s015_dark", "#2c2c2c", rough=0.7, metal=0.5)
     # Rail the rack seats onto, plus latches (small boxes that snap down in tick).
-    _box(stage, "s015_rail", RACK + np.array([0.0, 0.0, -1.05]), (4.4, 0.5, 0.12), dark)
+    _box(stage, "s015_rail", RACK + np.array([0.0, 0.0, -0.35]), (4.4, 0.5, 0.12), dark)
     kept["latches"] = []
     for i in range(4):
-        latch = _box(stage, "s015_latch%d" % i, RACK + np.array([-1.6 + 1.05 * i, 0.0, -0.88]), (0.16, 0.2, 0.34), dark)
-        kept["latches"].append((latch, RACK + np.array([-1.6 + 1.05 * i, 0.0, -0.88])))
+        latch = _box(stage, "s015_latch%d" % i, RACK + np.array([-1.6 + 1.05 * i, 0.0, -0.18]), (0.16, 0.2, 0.34), dark)
+        kept["latches"].append((latch, RACK + np.array([-1.6 + 1.05 * i, 0.0, -0.18])))
     # Centre capsule: larger vial with dedicated counter screen beside it.
     centre_jar = _jar(stage, "s015_centre", CENTRE, CENTRE)
     centre_jar.scale = (2.2, 2.2, 2.2)
@@ -62,7 +62,7 @@ def dress(stage):
     counter = stage.shape("s015_counter", np.array([[-0.16, 0, 0], [0.16, 0, 0], [0.16, 0, 0.22], [-0.16, 0, 0.22]], float),
                           np.array([[0, 1, 2], [0, 2, 3]]), material=ctr_mat)
     counter.location = tuple(CENTRE + np.array([0.32, -0.12, 0.05]))
-    counter.rotation_euler = (0.0, 0.0, math.radians(-90.0))
+    counter.rotation_euler = (0.0, 0.0, 0.0)  # quad already faces -y (camera); no -90 twist
     counter.visible_shadow = False
     kept["counter_mat"] = ctr_mat
     kept["counter"] = counter
@@ -82,12 +82,18 @@ def dress(stage):
     cseed.scale = (1.5, 1.5, 1.5)
     cseed.visible_shadow = False
     kept["centre_seed"] = cseed
+    # Cyan status ring on the centre jar face (lights with the counter).
+    _ringpts = [(CENTRE[0] + 0.30 * math.cos(a), CENTRE[1] - 0.30, CENTRE[2] + 0.02 + 0.30 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 17)]
+    _cs, _ts = props._tube(_ringpts, 0.02, around=6)
+    _ring_mat = stage.glow("s015_ring", world.CYAN, 0.4, lights=False)
+    stage.shape("s015_centrering", _cs, _ts, material=_ring_mat)
+    kept["centre_ring_mat"] = _ring_mat
     # Breath fog circle on the centre glass (appears at noses_close).
     fog_mat = props._chalky(stage.paint("s015_fog", "#eef2e2", rough=1.0), "#eef2e2", see=0.30, soft=True)
     fog = stage.shape("s015_fog", np.array([[-0.13, 0, 0], [0.13, 0, 0], [0.13, 0, 0.16], [-0.13, 0, 0.16]], float),
                       np.array([[0, 1, 2], [0, 2, 3]]), material=fog_mat)
     fog.location = tuple(CENTRE + np.array([-0.05, -0.11, 0.08]))
-    fog.rotation_euler = (0.0, 0.0, math.radians(-90.0))
+    fog.rotation_euler = (0.0, 0.0, 0.0)
     fog.visible_shadow = False
     kept["fog"] = fog
     # Pao's pocket vial (held up beside the centre at the end).
@@ -121,7 +127,7 @@ def act(t):
     """Watches the rack seat; presses nose to the centre glass at f252; holds his
     pocket vial up beside it at the end, ticks clicking into one rhythm."""
     f = t * 24.0
-    pose = dict(moves.alive(t, seed=15), at=tuple(PAO_AT), heading=138.0)
+    pose = dict(moves.alive(t, seed=15), at=tuple(PAO_AT), heading=115.0)
     nose = fx.smooth(f, 240, 16) * (1.0 - fx.smooth(f, 300, 16))
     if nose > 0.01:
         pose["head_nod"] = pose.get("head_nod", 0.0) + 14.0 * nose
@@ -155,6 +161,7 @@ def tick(stage, t):
     # Counter: blank until the taps, then ready (cyan on) steady.
     ready = fx.smooth(f, 204, 10)
     stage.glows(kept["counter_mat"], 2.2 * ready)
+    stage.glows(kept["centre_ring_mat"], 0.4 + 2.0 * ready)
     # Centre seed brightens a beat when he noses close (f252-f299).
     bright = 1.2 + 1.6 * mf.bump(f, 270, 30)
     stage.glows(kept["centre_seed_mat"], bright)
@@ -181,6 +188,6 @@ def tick(stage, t):
             o.scale = (0.001, 0.001, 0.001)
     sync = fx.smooth(f, 308, 36)
     phase_pocket = (f % 15) / 15.0
-    phase_centre = ((f * (1.0 - sync) + 344 * sync) % 15) / 15.0
+    phase_centre = ((f + 7.5 * (1.0 - sync)) % 15) / 15.0
     stage.glows(kept["pocket_seed_mat"], 1.0 + 1.4 * math.exp(-3.0 * phase_pocket) * hold)
     stage.glows(kept["centre_seed_mat"], bright * (0.8 + 0.5 * math.exp(-3.0 * phase_centre) * hold))

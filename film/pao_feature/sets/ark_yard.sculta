@@ -13,7 +13,7 @@ def lampm(m) = m | mat("yard_lamp", color=(1.0, 0.72, 0.30), roughness=0.3)
 def glassm(m) = m | mat("yard_glass", color=(0.75, 0.9, 1.0), roughness=0.05, transmission=0.9, alpha=0.35)
 def cyanm(m) = m | mat("yard_cyan", color=(0.22, 0.90, 1.0), roughness=0.3)
 
-ground = dirt(cyl(60, 0.3, segs=36, at=(0, 0, -0.15)))
+ground = dirt(cyl(150, 0.3, segs=36, at=(0, 0, -0.15)))
 pad = conc(cyl(26, 0.5, segs=36, at=(0, 0, 0.25)))
 
 rocket = white(cyl(2.4, 21, segs=24, at=(7, 3, 11.0))
@@ -41,9 +41,9 @@ inst(_glamp, at=[(0.6, 6.42, 3.2), (3.4, 6.42, 7.2), (0.6, 6.42, 11.2), (3.4, 6.
 def ring_rib(r) = steelm(tube([(r, 0, 0), (0, 0, r * 0.72)], r=0.07, segs=6) | add(tube([(0, 0, r * 0.72), (-r, 0, 0)], r=0.07, segs=6)))
 _ringproto = ring_rib(3.4)
 inst(_ringproto, at=[(-13, 4, 0.4) for i in range(6)], rot=[(0, 0, 60 * i) for i in range(6)], group="yard/rings", name="ringrib")
-_ringshell = steelm(sphere(3.4, segs=16) | scale(1, 1, 0.72) | cut(box(8, 8, 3.6, at=(0, 0, -1.8))) | cut(box(8, 8, 3.2, at=(0, 0, 4.04))))
+_ringshell = glassm(sphere(3.4, segs=16) | scale(1, 1, 0.72) | cut(box(8, 8, 3.6, at=(0, 0, -1.8))) | cut(box(8, 8, 3.2, at=(0, 0, 4.04))))
 ring_a = _ringshell | move(-13, 4, 0.4)
-ring_b = _ringshell | move(-13, 4, 3.2) | rot(0, 0, 24)
+ring_b = _ringshell | move(-13, 4, 2.8) | rot(0, 0, 24)
 ring_glass_a = glassm(sphere(3.3, segs=12) | scale(1, 1, 0.70) | cut(box(8, 8, 3.4, at=(0, 0, -1.7))) | move(-13, 4, 0.42))
 # The steel crown marked 04, mid-right (its plate is dressed in the shot).
 crown_04 = steelm(cyl(2.2, 1.1, segs=18, at=(10.5, -3.5, 0.55)) | add(box(0.5, 0.5, 1.6, at=(10.5, -3.5, 1.9)))

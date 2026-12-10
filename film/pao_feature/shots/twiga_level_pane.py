@@ -28,23 +28,24 @@ STILLS = (0.25, 2.0, 4.0, 7.0, 9.0, 11.0, 12.5, 13.7)
 
 TWIGA_AT = (-7.3, 2.8, 0.5)
 PANE_AT = np.array([-6.45, 1.35, 1.9])
-PAO_SIT = np.array([-6.15, 0.75, 0.5])
-CAM_A = np.array([-1.4, -3.8, 1.25])
-LOOK_A = np.array([-6.7, 1.9, 2.1])
+PAO_SIT = np.array([-6.7, 1.95, 0.5])
+PAO_ENTER = np.array([-1.2, 3.0, 0.5])
+CAM_A = np.array([-1.4, -4.1, 1.25])
+LOOK_A = np.array([-5.8, 2.0, 2.0])
 
 
 def camera(t):
     """Locked low to f109; then a tilt up of fifteen degrees following her neck as she
     checks the level, ending with the Moon in the pane and her head above it."""
     k = fx.smooth(t, 4.6, 9.0)
-    look = LOOK_A + np.array([0.2 * k, 0.3 * k, 1.1 * k])
+    look = LOOK_A + np.array([0.2 * k, 0.3 * k, 0.55 * k])
     return dict(at=tuple(CAM_A), look=tuple(look), lens=35.0, blur=0.6)
 
 
 def dress(stage):
     kept = stage.kept
     for _o in list(stage.scene.objects):
-        if "pod_lid" in _o.name or "pod_strip" in _o.name or "ring" in _o.name or "tanks" in _o.name:
+        if "pod_lid" in _o.name or "pod_strip" in _o.name or "ring" in _o.name or "tanks" in _o.name or "pod_frame" in _o.name or "pod_cradle" in _o.name or "rack" in _o.name or "capsule" in _o.name:
             _o.hide_render = _o.hide_viewport = True  # empty bay frame + clear sky behind the pane
     stage.paint("twiga_gold", "#d9a84d", rough=0.85)
     stage.paint("twiga_head", "#e0b363", rough=0.85)
@@ -86,14 +87,15 @@ def dress(stage):
     bubble = stage.shape("s011_bubble", np.array(verts, float), np.array(tris), material=bub_mat)
     bubble.visible_shadow = False
     kept["bubble"] = bubble
-    # The pale Moon behind the glass, high right: a soft disc + its glint in the pane.
-    moon_mat = stage.glow("s011_moon", "#dfe8f2", 0.55, lights=False)
-    moon = stage.shape("s011_moon", np.array([[0.0, 0, 0.0]] * 10 + [(0, 0, 0)], float),
-                       np.array([[i, (i + 1) % 10, 10] for i in range(10)]), material=moon_mat)
-    _c = [(0.85 * math.cos(a), 0.85 * math.sin(a), 0.0) for a in th]
+    # The pale Moon: one soft 36-seg chalky disc placed on the camera->pane ray, high in the glass.
+    moon_mat = props._chalky(stage.paint("s011_moon", "#dfe8f2", rough=1.0), "#dfe8f2", see=0.85, soft=True)
+    _th36 = np.linspace(0, 2 * math.pi, 36, endpoint=False)
+    _c = [(0.85 * math.cos(a), 0.85 * math.sin(a), 0.0) for a in _th36]
     moon = stage.shape("s011_moon", np.array(_c + [(0, 0, 0)], float),
-                       np.array([[i, (i + 1) % 10, 10] for i in range(10)]), material=moon_mat)
-    moon.location = (PANE_AT[0] - 0.7, PANE_AT[1] + 7.5, PANE_AT[2] + 5.0)
+                       np.array([[i, (i + 1) % 36, 36] for i in range(36)]), material=moon_mat)
+    _ray = PANE_AT - CAM_A
+    _ray = _ray / float(np.linalg.norm(_ray))
+    moon.location = tuple(PANE_AT + _ray * 6.5 + np.array([0.3, -0.2, 1.6]))
     moon.rotation_euler = (math.radians(80.0), 0.0, math.radians(35.0))
     moon.visible_shadow = False
     kept["moon"] = moon
@@ -111,16 +113,17 @@ def act(t):
     head tipping further back the higher he looks."""
     f = t * 24.0
     sit = dict(mf.sitting(), yaw=0.0)
-    if f < 198:
-        pose = dict(acting.waddle(0.0), at=(PAO_SIT[0] + 3.2, PAO_SIT[1] - 0.4, PAO_SIT[2]), heading=-75.0)
-        pose.pop("far", None)
-        pose.pop("walking", None)
-        glide = fx.smooth(f, 150, 48)
-        base = np.array([PAO_SIT[0] + 3.2 * (1.0 - glide), PAO_SIT[1] - 0.4 * (1.0 - glide), PAO_SIT[2]])
-        pose.update(at=tuple(base), heading=-75.0 + 95.0 * glide)
-        return pose
+    # Off-frame right until f198, then pads in (waddle(t) live, not frozen) and settles.
+    glide = fx.smooth(f, 198, 60)
+    _at = PAO_ENTER * (1.0 - glide) + PAO_SIT * glide
+    walk = dict(acting.waddle(t), at=tuple(_at), heading=-96.0 + 98.0 * glide)
+    walk.pop("far", None)
+    walk.pop("walking", None)
+    if glide < 0.8:
+        return walk
     pose = dict(moves.alive(t, seed=11), **{k: sit[k] for k in ("crouch", "plump", "foot_l", "foot_r")})
     pose.update(at=tuple(PAO_SIT), heading=2.0)
+    pose = acting.blend(walk, pose, fx.smooth(f, 246, 14))
     up = fx.smooth(f, 216, 40)
     pose["head_nod"] = pose.get("head_nod", 0.0) - 26.0 * up
     pose["look"] = (0.0, 2.4 * up)
@@ -139,7 +142,7 @@ def tick(stage, t):
     check = fx.smooth(f, 60, 30) * (1.0 - fx.smooth(f, 160, 20))
     ear_flick = mf.bump(f, 168, 10)
     twiga.tick(t, head_yaw=8.0 * check * math.sin(2 * math.pi * t / 5.0) - 18.0 * fold,
-               lean=-10.0 * fold, bob=0.006 * math.sin(2 * math.pi * t / 4.0), neck_fold=52.0 * fold)
+               lean=18.0 * fold, bob=0.006 * math.sin(2 * math.pi * t / 4.0), neck_fold=115.0 * fold)
     # Bubble: trembles, centres at f96, holds.
     bubble = kept["bubble"]
     tremble = 0.05 * math.sin(2 * math.pi * 6.0 * t) * (1.0 - fx.smooth(f, 80, 16))

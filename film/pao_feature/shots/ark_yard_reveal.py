@@ -34,7 +34,7 @@ def camera(t):
     tilt up, revealing the rocket's height rib by rib; the top is lost in the dust."""
     k = fx.smooth(t, 6.25, 11.25)
     at = CAM_A + np.array([1.5 * k, 1.0 * k, 8.0 * k])
-    look = LOOK_A + np.array([2.0 * k, 1.0 * k, 10.0 * k])
+    look = LOOK_A + np.array([2.0 * k, 1.0 * k, 16.0 * k])
     return dict(at=tuple(at), look=tuple(look), lens=18.0, blur=0.4)
 
 
@@ -53,6 +53,16 @@ def dress(stage):
     plate.rotation_euler = (0.0, 0.0, 0.0)
     plate.visible_shadow = False
     kept["plate"] = plate
+    # Real 04 digits on the plate (dark strokes proud of its south face).
+    _d4 = stage.paint("s009_04", "#26282c", rough=0.6, metal=0.3)
+    _ring = [(10.22 + 0.11 * math.cos(a), -5.80, 1.32 + 0.17 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 13)]
+    _cs, _ts = props._tube(_ring, 0.028, around=6)
+    stage.shape("s009_digit0", _cs, _ts, material=_d4)
+    for _i, _pts in enumerate(([(10.78, -5.80, 1.52), (10.52, -5.80, 1.28)],
+                               [(10.44, -5.80, 1.28), (10.80, -5.80, 1.28)],
+                               [(10.72, -5.80, 1.52), (10.72, -5.80, 1.12)])):
+        _cs, _ts = props._tube(_pts, 0.028, around=6)
+        stage.shape("s009_digit4_%d" % _i, _cs, _ts, material=_d4)
     # Crawler with crate cart at lower left, entering at f90.
     crawler = stage.bring(sets.made("pao_feature/props/crawler.sculta"), name="s009_crawler")
     stage.paint("crawler_hull", "#615747", rough=0.6, metal=0.5)
@@ -77,6 +87,24 @@ def dress(stage):
     # Warning beacon: a rotating spotlight cone at the crown, sweeping once.
     stage.lamp(at=(10.5, -3.5, 3.4), strength=0, colour="#ffd9a0", size=0.4, name="s009_beacon")
     kept["beacon_lamp"] = stage.thing("s009_beacon")
+    _bmat = props._chalky(stage.paint("s009_beam", "#ffd9a0", rough=1.0), "#ffd9a0", see=0.20, soft=True)
+    kept["beacon_cone"] = _cloud(stage, "s009_beaconcone", (17.5, -3.5, 3.4), (7.0, 1.1, 1.1), _bmat)
+    # Upper dust haze the rocket nose is lost in; crew specks on girders/rims.
+    _hmat = props._chalky(stage.paint("s009_haze", "#c9a86a", rough=1.0), "#c9a86a", see=0.35, soft=True)
+    _cloud(stage, "s009_hazecard", (3.0, 2.0, 24.0), (12.0, 4.0, 3.0), _hmat)
+    _smat = stage.paint("s009_speck", "#3a332a", rough=0.9)
+    for _i, _p in enumerate(((0.6, 6.42, 7.0), (3.4, 6.42, 11.0), (0.6, 9.58, 11.0), (-11.0, 2.2, 2.6), (-15.0, 5.8, 1.8))):
+        _cloud(stage, "s009_crew%d" % _i, _p, (0.10, 0.10, 0.16), _smat)
+    # Tiny riders on the crawler: round Pao + Pebble with her cyan band.
+    kept["rider_pao"] = _cloud(stage, "s009_rider_pao", (-21.0, -13.0, 1.8), (0.17, 0.17, 0.19),
+                               stage.paint("s009_riderw", "#e8e4da", rough=0.9))
+    kept["rider_pebble"] = _cloud(stage, "s009_rider_pebble", (-21.0, -13.0, 1.8), (0.15, 0.15, 0.17),
+                                  stage.paint("s009_ridern", "#22304f", rough=0.9))
+    _band = [(0.15 * math.cos(a), 0.15 * math.sin(a), 0.0) for a in np.linspace(0, 2 * math.pi, 13)]
+    _cs, _ts = props._tube(_band, 0.03, around=6)
+    kept["rider_band"] = stage.shape("s009_riderband", _cs, _ts,
+                                     material=stage.glow("s009_ridercyan", "#7fe8ff", 1.2, lights=False))
+    kept["tankfrost"] = [o for o in stage.scene.objects if "tankfrost" in o.name]
 
 
 def _cloud(stage, name, centre, radii, material):
@@ -135,12 +163,35 @@ def tick(stage, t):
         root.rotation_euler = (0.0, 0.0, math.radians(yaw))
         root.scale = (0.60, 0.60, 0.60)
         cart = kept["cart"]
-        cart.location = (x - CRAWL_DIR[0] * 3.4, y - CRAWL_DIR[1] * 3.4, 0.55)
+        cart.location = (x - CRAWL_DIR[0] * 2.7, y - CRAWL_DIR[1] * 2.7, 0.55)
         cart.rotation_euler = (0.0, 0.0, math.radians(yaw))
-        cart.scale = (0.60, 0.60, 0.60)
-    # The beacon sweeps once across the haze in the last ninety frames.
+        cart.scale = (0.85, 0.85, 0.85)
+        # Riders ride with the crawler (world = pos + Rz(yaw) @ local*0.6).
+        _yr = math.radians(yaw)
+        _c, _s = math.cos(_yr), math.sin(_yr)
+        for _key, _loc in (("rider_pao", (-0.7, 0.32, 2.02)), ("rider_pebble", (0.85, -0.30, 1.92))):
+            _o = kept.get(_key)
+            if _o is not None:
+                _lx, _ly, _lz = _loc[0] * 0.6, _loc[1] * 0.6, _loc[2] * 0.6
+                _o.location = (x + _lx * _c - _ly * _s, y + _lx * _s + _ly * _c, 0.55 + _lz)
+        _band_o = kept.get("rider_band")
+        _pb = kept.get("rider_pebble")
+        if _band_o is not None and _pb is not None:
+            _band_o.location = tuple(_pb.location)
+            _band_o.rotation_euler = (0.0, 0.0, _yr)
+    # Tank frost boils (f180-f269): the set frost puffs swell and sigh.
+    _fenv = fx.smooth(f, 180, 20) * (1.0 - fx.smooth(f, 250, 20))
+    for _i, _o in enumerate(kept.get("tankfrost", [])):
+        _sc = 1.0 + 0.35 * _fenv * (0.5 + 0.5 * math.sin(2 * math.pi * (f - 180) / 30.0 + _i * 1.3))
+        _o.scale = (_sc, _sc, _sc)
+    # The beacon sweeps once across the haze in the last ninety frames (cone card + lamp).
     sweep = fx.smooth(f, 360, 12) * (1.0 - fx.smooth(f, 438, 12))
     lamp = kept["beacon_lamp"]
     if lamp is not None:
         lamp.data.energy = 900.0 * sweep
         lamp.rotation_euler = (math.radians(65.0), 0.0, math.radians(120.0 + 140.0 * sweep))
+    _cone = kept.get("beacon_cone")
+    if _cone is not None:
+        _phase = fx.smooth(f, 360, 90)
+        _cone.scale = (max(0.001, sweep),) * 3
+        _cone.rotation_euler = (0.0, 0.0, math.radians(-18.0 + 42.0 * _phase))

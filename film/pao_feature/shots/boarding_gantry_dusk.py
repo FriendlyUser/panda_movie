@@ -24,12 +24,12 @@ from .pebble_seed_jars import _box
 FRAMES = 390
 SET = "ark_yard"
 CUES = {"ramp_lights": 1.000, "first_walker": 2.750, "pao_pauses": 11.000, "hatch_begins": 15.000}
-STILLS = (1.00, 2.75, 11.00, 15.00,)
+STILLS = (1.00, 2.75, 11.00, 15.00, 16.00)
 
 # Gantry diagonal: from lower-left yard (-2, -4) up to hatch at rocket (6.6, 3.2, 10.4).
 FOOT = np.array([-2.2, -4.2, 0.5])
 HATCH = np.array([4.4, 4.9, 11.6])
-CAM_A = np.array([-7.5, -11.0, 1.5])
+CAM_A = np.array([-4.0, -15.0, 1.5])
 LOOK_A = np.array([0.8, 0.8, 4.6])
 WALKERS = ("twiga", "frankie", "kibo", "ember", "pebble")
 
@@ -52,11 +52,20 @@ def _ramp_at(u):
 
 def dress(stage):
     kept = stage.kept
-    stage.sky("#77688e", 0.55)  # dusk over the yard for the boarding
+    stage.sky("#1b1e36", 0.3)  # twilight indigo for the boarding
+    for _o in list(stage.scene.objects):
+        if _o.type == "LIGHT":
+            if _o.data.type == "SUN":
+                _o.data.energy = 0.35
+            elif _o.data.energy > 200:
+                _o.data.energy = 120.0  # kill the midday fill; ramp/hatch lamps carry the shot
+    for _o in list(stage.scene.objects):
+        if "crate" in _o.name:
+            _o.hide_render = _o.hide_viewport = True  # foreground crates were blocking the queue
     # Ramp light banks along the diagonal: small glowing spheres on posts (left side).
-    lamp_mat = stage.glow("s016_ramplamp", "#ffc27a", 0.0, lights=False)
     kept["ramp_lamps"] = []
     for i in range(6):
+        lamp_mat = stage.glow("s016_ramplamp%d" % i, "#ffc27a", 0.0, lights=False)  # own material per bank
         u = 0.08 + 0.16 * i
         p = _ramp_at(u) + np.array([-0.55, -0.55, 0.25])
         lamp = stage.shape("s016_ramplamp%d" % i,
@@ -64,7 +73,19 @@ def dress(stage):
                            np.array([[j, (j + 1) % 8, 8] for j in range(8)]), material=lamp_mat)
         lamp.location = tuple(p)
         lamp.visible_shadow = False
-        kept["ramp_lamps"].append((lamp, u))
+        kept["ramp_lamps"].append((lamp, u, lamp_mat))
+    # Ramp stringers + handrail tubes along the diagonal (treads sit between them).
+    _rdir = HATCH - FOOT; _rdir[2] = 0.0; _rdir = _rdir / float(np.linalg.norm(_rdir))
+    _rside = np.array([-_rdir[1], _rdir[0], 0.0])
+    _str_mat = stage.paint("s016_stringer", "#4a5058", rough=0.55, metal=0.7)
+    for _sgn in (-1, 1):
+        for _lift, _nm in ((0.0, "stringer"), (0.85, "rail")):
+            _pts = []
+            for _u in (0.0, 0.5, 1.0):
+                _p = FOOT * (1.0 - _u) + HATCH * _u + _rside * (_sgn * 0.72) + np.array([0.0, 0.0, _lift - 0.12 * _u])
+                _pts.append(tuple(_p))
+            _cs, _ts = props._tube(_pts, 0.045 if _nm == "rail" else 0.06, around=8)
+            stage.shape("s016_%s%d" % (_nm, _sgn), _cs, _ts, material=_str_mat)
     # Stair treads up the diagonal so the walkers have somewhere to stand.
     _tread_mat = stage.paint("s016_tread", "#5a6068", rough=0.6, metal=0.6)
     for _i in range(15):
@@ -133,6 +154,8 @@ def _walker_u(name, f):
     """Progress along the ramp: each keeper climbs in sequence, Pao last with a pause."""
     starts = {"twiga": 66, "frankie": 120, "kibo": 176, "ember": 196, "pebble": 226, "pao": 246}
     ends = {"twiga": 200, "frankie": 240, "kibo": 290, "ember": 300, "pebble": 320, "pao": 352}
+    if name == "pao":
+        return fx.smooth(f, 150, 114) * 0.96 + 0.04 * fx.smooth(f, 312, 40)  # climbs f150-264, at the hatch for the pause
     s, e = starts[name], ends[name]
     u = fx.smooth(f, s, e - s)
     if name == "kibo":
@@ -165,13 +188,9 @@ def tick(stage, t):
     kept = stage.kept
     f = t * 24.0
     # Ramp lights hum on in banks, one after another.
-    for lamp, u in kept["ramp_lamps"]:
+    for lamp, u, lamp_mat in kept["ramp_lamps"]:
         on = fx.smooth(f, 24 + 18 * (u * 6), 10)
-        m = lamp.data.materials[0] if lamp.data.materials else None
-        if m is not None:
-            node = m.node_tree.nodes.get("Glow")
-            if node:
-                node.inputs["Strength"].default_value = 2.4 * on
+        stage.glows(lamp_mat, 2.4 * on)
     # Walkers climb the diagonal in sequence; Pebble pauses to touch the rail (lean).
     _dir = HATCH - FOOT
     _dir[2] = 0.0
@@ -186,6 +205,8 @@ def tick(stage, t):
         rig.place(at=tuple(p), heading=144.0)
         rig.tick(t, head_yaw=6.0 * math.sin(2 * math.pi * t / 4.0), lean=10.0 + 4.0 * rail_touch,
                  bob=0.004 * math.sin(2 * math.pi * t / 3.4))
+        for _th in rig.things.values():
+            _th.hide_render = _th.hide_viewport = u > 0.97  # stepped through the hatch
     # Hatch door narrows as it begins to swing (f360+): scale x down.
     swing = fx.smooth(f, 360, 26)
     hatch = kept["hatch"]
@@ -193,7 +214,7 @@ def tick(stage, t):
     stage.glows(kept["hatch_mat"], 2.4 * (1.0 - 0.5 * swing))
     # Vial at Pao's chest, pulsing on the beat.
     if stage.pao is not None:
-        chest = props._np(stage.socket("chest"))[:3, 3] + np.array([0.0, -0.30, -0.02])
+        chest = props._np(stage.socket("chest"))[:3, 3] + np.array([0.0, 0.0, 0.0])  # socket sits on the chest front
         kept["vial"].location = tuple(chest)
         kept["vseed"].location = tuple(chest + np.array([0.0, 0.0, 0.02]))
     pulse = 0.75 + 0.45 * math.exp(-3.0 * (f % 15) / 15.0)
