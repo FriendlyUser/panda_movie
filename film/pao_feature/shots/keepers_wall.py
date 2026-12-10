@@ -46,16 +46,30 @@ def dress(stage):
         loftset.capsule(stage, False)
     except Exception:
         pass
+    # Warm afternoon exterior replaces the loft's night-blue air/lights for the golden age.
+    stage.sky("#f2c894", 0.9)
+    try:
+        loftset._air(stage, hue="#f2c894", thick=0.08)
+    except Exception:
+        pass
+    for _ln in ("LoftDoorBlue", "LoftEarth"):
+        _lt = stage.thing(_ln)
+        if _lt is not None and hasattr(_lt.data, "energy"):
+            _lt.data.energy = 0.0
+    for o in list(stage.scene.objects):
+        if "loftdust" in o.name.lower():
+            o.hide_render = o.hide_viewport = True
+    # Close the ruined +x wall with matching VERTICAL planks and the +y back wall solid:
+    # no jagged cutout, no night sky through the gaps.
     _patchm = stage.paint("s030_patchm", "#7a5c3e", rough=0.95)
-    for _pi, _pz in enumerate((1.95, 2.22, 2.49)):
-        _box(stage, "s030_patch%d" % _pi, np.array([2.48, 2.25, _pz]), (0.06, 1.7, 0.26), _patchm)
-    _warmb = stage.shape("s030_warmback", np.array([[0.0, -1.7, -0.95], [0.0, 1.7, -0.95], [0.0, 1.7, 0.95], [0.0, -1.7, 0.95]], float),
+    for _pi, _py in enumerate(np.arange(0.65, 3.05, 0.215)):
+        _box(stage, "s030_vpatch%d" % _pi, np.array([2.58, float(_py), 1.375]), (0.06, 0.20, 2.75), _patchm)
+    for _pi, _px in enumerate(np.arange(0.7, 2.75, 0.215)):
+        _box(stage, "s030_bpatch%d" % _pi, np.array([float(_px), 3.05, 1.55]), (0.20, 0.06, 3.1), _patchm)
+    _warmb = stage.shape("s030_warmback", np.array([[0.0, -3.2, 0.0], [0.0, 3.2, 0.0], [0.0, 3.2, 3.2], [0.0, -3.2, 3.2]], float),
                          np.array([[0, 1, 2], [0, 2, 3]]), material=stage.glow("s030_warmbackm", "#ffce96", 0.35, lights=False))
-    _warmb.location = (3.15, 1.9, 2.2)
+    _warmb.location = (2.85, 0.0, 0.0)
     _warmb.visible_shadow = False
-    # Intact plank ceiling over the ruined north-east corner (no starry sky hole in the golden age).
-    _box(stage, "s030_roofpatch", np.array([1.1, 1.9, 2.78]), (2.8, 1.9, 0.08), _patchm)
-    _box(stage, "s030_roofpatch2", np.array([0.2, 2.6, 2.72]), (1.6, 0.9, 0.08), _patchm)
     for o in list(stage.scene.objects):
         if "capsule" in o.name.lower():
             o.hide_render = o.hide_viewport = True  # belt and braces on top of capsule(stage, False)
@@ -91,7 +105,7 @@ def dress(stage):
         if _k.split(".")[0] == "tweezers":
             _o.hide_render = _o.hide_viewport = True
     # Warm afternoon shaft + lantern gold at the wall edge.
-    stage.lamp(at=(3.2, -0.6, 2.6), strength=30, colour="#ffd9a8", size=0.5, name="s030_shaft")
+    stage.lamp(at=(0.8, -0.6, 2.4), strength=30, colour="#ffd9a8", size=0.5, name="s030_shaft")  # inside the room
     stage.lamp(at=(2.2, -1.8, 2.0), strength=14, colour=world.GOLD, size=0.4, name="s030_gold")
     kept["pin"] = _ball_pin(stage)
 
@@ -147,7 +161,7 @@ def tick(stage, t):
     work = 1.0 - fx.smooth(f, 66, 14)
     climb = fx.smooth(f, 156, 44) * (1.0 - fx.smooth(f, 324, 24))
     _step = fx.smooth(f, 324, 24)  # steps clear to the side so the finished sheet reads at wall_complete
-    pebble.place(at=(1.55 - 1.3 * _step, 1.45 - 1.1 * _step, 0.44 * climb), heading=72.0)  # floor while drawing, up on the stool to pin, then clear of the sheet
+    pebble.place(at=(1.55 - 1.3 * _step, 1.45 - 1.1 * _step, 0.44 * (1.0 - _step)), heading=72.0)  # ON the stool from the first frame (spec), steps off+clear at f324
     pebble.tick(t, head_yaw=10.0 * work * math.sin(2 * math.pi * t / 1.8),
                 lean=6.0 * work - 4.0 * climb, bob=0.004 * math.sin(2 * math.pi * t / 3.0),
                 arm_r_swing=42.0 * work + 52.0 * climb, arm_l_swing=18.0 * work + 30.0 * climb)

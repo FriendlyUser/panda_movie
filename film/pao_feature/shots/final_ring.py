@@ -117,11 +117,11 @@ def dress(stage):
     kept["cable_mat"] = cable_mat
     # Sealant bead ring + crown indicator (red ring crossfades to gold).
     # Sealant bead as a triangle matching the seated pane perimeter (same local corners).
-    _tri = [tuple(np.array(c) * 1.05) for c in _LOCAL]
+    _tri = [tuple(np.array(c) * 0.95) for c in _LOCAL]  # inside the rib frame so the bead reads
     _ring = _tri + [_tri[0]]
-    _cs, _ts = props._tube(_ring, 0.09, around=6)
+    _cs, _ts = props._tube(_ring, 0.14, around=6)
     seal = stage.shape("s025_seal", _cs, _ts, material=stage.glow("s025_sealm", "#ffb347", 0.0, lights=False))
-    seal.location = tuple(SOCKET)
+    seal.location = tuple(SOCKET - OUT * 0.18)  # offset inward toward the camera, clear of the ribs
     seal.visible_shadow = False
     kept["seal"] = seal
     kept["seal_mat"] = seal.data.materials[0] if seal.data.materials else None
@@ -195,9 +195,9 @@ def tick(stage, t):
         _cs, _ts = props._tube([tuple(corners[i]), tuple(HOOK)], 0.035, around=6)
         stage.shape("s025_cable%d" % i, _cs, _ts, material=kept["cable_mat"])
     # Sealant bead runs gold f156-251; indicator steps red -> gold.
-    seal_k = fx.smooth(f, 165, 70)  # runs only after the pane has seated (f160)
+    seal_k = fx.smooth(f, 162, 22)  # runs only after the pane has seated (f160), bright by the 7.50s cue
     if kept.get("seal_mat") is not None:
-        stage.glows(kept["seal_mat"], 2.2 * seal_k)
+        stage.glows(kept["seal_mat"], 4.5 * seal_k)
     gold = fx.smooth(f, 180, 40)
     if kept.get("ind_red") is not None:
         stage.glows(kept["ind_red"], 1.6 * (1.0 - gold))

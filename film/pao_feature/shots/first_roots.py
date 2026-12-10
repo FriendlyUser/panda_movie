@@ -142,6 +142,12 @@ def dress(stage):
     can_mat = stage.paint("s026_can", "#7a8c9a", rough=0.5, metal=0.6)
     can = _ball(stage, "s026_can", (2.4, 1.6, _g(2.4, 1.6) + 0.3), (0.34, 0.30, 0.30), can_mat)
     can.scale = (0.8, 0.8, 0.65)
+    _cs, _ts = props._tube([(0.22, 0.0, 0.10), (0.52, 0.0, 0.30)], 0.055, around=6)  # spout
+    _spout = stage.shape("s026_spout", _cs, _ts, material=can_mat)
+    _spout.parent = can
+    _cs, _ts = props._tube([(-0.22, 0.0, 0.18), (0.0, 0.0, 0.42), (0.22, 0.0, 0.18)], 0.03, around=6)  # handle arc
+    _handle = stage.shape("s026_handle", _cs, _ts, material=can_mat)
+    _handle.parent = can
     kept["can"] = can
     # The five keepers around the socket, lowering together.
     for nm, col in (("twiga_gold", "#d9a84d"), ("twiga_head", "#e0b363"), ("twiga_spot", "#734d29"), ("twiga_dark", "#61442a"),
@@ -248,6 +254,8 @@ def tick(stage, t):
     _rush = max(0.001, fx.smooth(f, 200, 40))  # visibly arriving by the f216 cue
     river.scale = (_rush, 1.0, 1.0)
     kept["foam"].scale = (_rush, 1.0, 1.0)
+    river.hide_render = river.hide_viewport = f < 200  # no pre-rush sliver lying on the sand
+    kept["foam"].hide_render = kept["foam"].hide_viewport = f < 200
     dt = (t - 216 / 24.0) % 1.4  # looping river spray: alive at every later beat
     if t >= 216 / 24.0:
         places, there = fx.fly(kept["spray"], dt, pull=fx.EARTH, floor=_g(0.0, -6.0) + 0.1)

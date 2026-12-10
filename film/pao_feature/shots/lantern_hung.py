@@ -45,7 +45,7 @@ def dress(stage):
     kept["wrist_lamp"] = stage.lamp(at=(-0.2, -3.8, 1.2), strength=14, colour="#ffd9a0", size=0.25, name="s029_wrist")
     # The lantern's cyan sensor band: a glowing collar on its cap, blinking at f108.
     _band = stage.glow("s029_band", world.CYAN, 0.25, lights=False)
-    _ring = [(0.16 * math.cos(a), 0.16 * math.sin(a), 0.0) for a in np.linspace(0, 2 * math.pi, 17)]  # centred on the object: tick swings it about HOOK
+    _ring = [(0.11 * math.cos(a), 0.11 * math.sin(a), 0.0) for a in np.linspace(0, 2 * math.pi, 17)]  # centred, hugging the cap: tick swings it about HOOK
     _cs, _ts = props._tube(_ring, 0.02, around=6)
     _collar = stage.shape("s029_collar", _cs, _ts, material=_band)
     _collar.location = (0.0, -3.6, 1.86)
@@ -103,7 +103,9 @@ def tick(stage, t):
     # Collar + bracket lantern ride the same swing about the hook; hidden until Ember hangs it (f60+).
     try:
         from mathutils import Matrix, Vector
-        _m = (Matrix.Translation(Vector(loftset.HOOK)) @ Matrix.Rotation(math.radians(_swing_deg), 4, "Y")
+        _a20 = math.radians(20.0)  # loftset.lantern swings about this axis, not Y: match it exactly
+        _sway = Vector((-math.sin(_a20), -math.cos(_a20), 0.0))
+        _m = (Matrix.Translation(Vector(loftset.HOOK)) @ Matrix.Rotation(math.radians(_swing_deg), 4, _sway)
               @ Matrix.Translation(-Vector(loftset.HOOK)) @ Matrix.Translation(Vector((0.0, -3.6, 1.86))))
         kept["collar"].matrix_world = _m
     except Exception:

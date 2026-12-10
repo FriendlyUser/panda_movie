@@ -30,7 +30,7 @@ def _ball(stage, name, centre, radii, material):
     rings, segs = 8, 16
     verts = []
     for j in range(rings + 1):
-        phi = math.pi * j / rings
+        phi = 0.06 + (math.pi - 0.12) * j / rings  # clamped: no zero-area polar tris / black pinch
         for i in range(segs):
             th = 2 * math.pi * i / segs
             verts.append((radii[0] * math.sin(phi) * math.cos(th), radii[1] * math.sin(phi) * math.sin(th), radii[2] * math.cos(phi)))
@@ -101,16 +101,12 @@ def dress(stage):
     # Thick branches carrying both platforms back to the trunk (no dangling mid-air legs),
     # plus corner anchor posts where the hand ropes land.
     for _bi2, (_pts2, _rr) in enumerate((([(1.0, 0.0, 25.5), (3.5, -0.3, 27.5), (float(NEAR[0]), float(NEAR[1]), float(NEAR[2] - 0.5))], 0.45),
-                                        ([(2.0, 1.0, 27.0), (10.0, 1.2, 30.0), (17.3, 1.5, 32.3)], 0.55))):
+                                        ([(2.0, 1.0, 24.0), (11.0, 2.5, 25.5), (17.3, 1.5, 32.3)], 0.55))):  # curved low at mid-span: sky behind the gap
         _cs, _ts = props._tube(_pts2, _rr, around=8)
         stage.shape("s028_branch%d" % _bi2, _cs, _ts, material=_bark)
     for _si, _sy in enumerate((-0.55, 0.55)):
         _box(stage, "s028_apostn%d" % _si, NEAR + np.array([0.0, _sy, 0.45]), (0.09, 0.09, 1.1), plank_mat)
         _box(stage, "s028_apostf%d" % _si, FAR + np.array([0.3, _sy, 0.45]), (0.09, 0.09, 1.1), plank_mat)
-    for _bi, (_a, _b, _c) in enumerate(((NEAR + np.array([0.0, 0.0, -0.5]), np.array([3.5, -0.5, 27.0]), np.array([1.5, -0.5, 24.5])),
-                                       (FAR + np.array([0.3, 0.0, -0.5]), np.array([14.5, 0.5, 30.0]), np.array([12.5, 0.5, 26.5])))):
-        _cs, _ts = props._tube([tuple(_a), tuple(_b), tuple(_c)], 0.14, around=8)
-        stage.shape("s028_brace%d" % _bi, _cs, _ts, material=plank_mat)
     # Bridge ropes (two sagging hand lines) + planks along the sag curve.
     for side in (-0.55, 0.55):
         pts = [tuple(_bridge_pt(u / 12.0) + np.array([0.0, side, 0.95])) for u in range(13)]
@@ -143,7 +139,7 @@ def dress(stage):
                                 ((18.0, 22.0, 15.0), (3.8, 3.2, 2.4)), ((28.0, 20.0, 17.0), (3.4, 3.0, 2.2)),
                                 ((12.0, 12.0, 14.0), (3.2, 2.8, 2.0)))):  # far side below the bridge line: in the lower frame
         c = _ball(stage, "s028_canopy%d" % i, p, r, leaf_mat)
-        c.rotation_euler = (2.9, 0.5 * i, 0.3 * i)  # sphere pole pinch underneath, invisible from here
+        c.rotation_euler = (0.0, 0.0, 0.3 * i)  # clamped poles: no Y-tilt swinging a pinch at the camera
         kept["canopy"].append(c)
     # Limbs running out to the canopy masses so they read as foliage, not floating balls.
     for _li, _pts in enumerate(([(1.0, 0.0, 30.0), (10.0, 4.0, 24.0), (24.0, 14.0, 17.0)],
@@ -188,10 +184,10 @@ def tick(stage, t):
     # Planks ride the sway; #5 is unlashed and plunges at f204.
     sway = 0.10 * math.sin(2 * math.pi * t / 2.6)
     for i, (pl, u, home, ry) in enumerate(kept["planks"]):
-        if i == 5 and f >= 180:  # slips from f180: gap + plunging plank read clearly by the f204 cue
-            k = min(1.0, (f - 180) / 40.0)
+        if i == 5 and f >= 190:  # slips from f190: hangs ~1.5 m below the gap at the f204 cue, flat-ish to camera
+            k = min(1.0, (f - 190) / 36.0)
             pl.location = (home[0] + 0.8 * k * k, home[1] + 0.4 * k, home[2] - 0.35 * k - 10.0 * k * k)
-            pl.rotation_euler = (k * 2.2, ry + k * 1.4, k * 0.8)
+            pl.rotation_euler = (k * 0.9, ry + k * 0.7, k * 0.5)
         else:
             pl.location = (home[0], home[1], home[2] + sway * math.sin(math.pi * u))
             pl.rotation_euler = (0.0, ry, 0.05 * sway * math.sin(math.pi * u))
