@@ -17,9 +17,9 @@ SET = "vault"
 CUES = {"dust_motes": 0.500, "paw_press": 6.250, "head_tilt": 11.000}
 STILLS = (0.50, 6.25, 11.00,)
 
-PRINTS_AT = np.array([0.25, -3.98, 0.93])  # on the rim top SOUTH edge: depth-separated from his belly, paw reaches down-forward
+PRINTS_AT = np.array([0.35, -3.96, 0.685])  # actual black rim top z=0.68 (cryopod.sculta), SE arc
 _TMPL53 = dict(mf.sitting(), at=(-0.1, -3.05, 0.42), heading=-15.0, yaw=-15.0)
-GRIP53 = mf.reach(1, mf.in_body(_TMPL53, (0.25, -3.98, 0.93)), bent=6.0)  # paw onto the prints at his toes
+GRIP53 = mf.arm(-35, 45, 18, 12)  # direct near-paw press pose (mf.in_body needs model units; metres folded the arm away)
 
 
 def _ball(stage, name, centre, radii, material):
@@ -45,8 +45,8 @@ def _ball(stage, name, centre, radii, material):
 def camera(t):
     """Lock-off ECU on the rim prints; slow rack to his face at the end."""
     f = t * 24.0
-    k = fx.smooth(f, 240, 70)  # rack begins before the f264 tilt still: his head enters frame top
-    look = PRINTS_AT * (1.0 - k) + np.array([0.0, -3.05, 1.3]) * k
+    k = fx.smooth(f, 210, 50)  # rack done by f260: full tilted head + ears inside frame at f264
+    look = PRINTS_AT * (1.0 - k) + np.array([0.0, -3.05, 1.35]) * k
     return dict(at=(1.3, -4.9, 1.5), look=tuple(look), lens=50.0, blur=0.65 - 0.3 * k)  # SE above: south-rim prints foreground, feet/mattress, belly behind
 
 

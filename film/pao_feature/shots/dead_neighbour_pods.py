@@ -26,8 +26,8 @@ def camera(t):
     f = t * 24.0
     wp = moves.walk(PATH, t, starts=0.0, speed=0.5)
     pao = np.array(wp["at"], float)
-    k = fx.smooth(f, 260, 60)
-    off = np.array([3.0, -2.6, 1.3]) * (1.0 - k) + np.array([0.2, -3.8, 1.45]) * k  # east track, settling due south: head-turn chirp reads in profile
+    k = fx.smooth(f, 200, 55)  # settle DONE before the f276 chirp still: own lid beam clears foreground
+    off = np.array([3.0, -2.6, 1.3]) * (1.0 - k) + np.array([1.4, -3.4, 1.35]) * k  # east track, settle SE of him (done by f255): screen/lid clear of sightline
     return dict(at=tuple(pao + off), look=tuple(pao + np.array([-0.2, 0.35, 0.8])), lens=32.0, blur=0.45)
 
 
@@ -66,7 +66,7 @@ def act(t):
         hk_arm = mf.arm(28.0 * hk + 8.0, 58.0 * hk, 20.0, 14.0)
         pose["arm_l"] = hk_arm
         pose["arm_r"] = hk_arm
-        pose["head_yaw"] = -60.0 * mf.bump(f, 263, 14)  # chirp: opposite turn sign proved correct in stills review
+        pose["head_yaw"] = -70.0 * mf.bump(f, 269, 14)  # chirp: head turns right/SE toward the settle camera at f276
     return pose
 
 

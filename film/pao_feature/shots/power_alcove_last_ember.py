@@ -47,9 +47,10 @@ def camera(t):
     """Push from the alcove mouth to the dying cell, then tilt up to the door line."""
     f = t * 24.0
     k = fx.smooth(f, 0, 180)
-    at = np.array([1.8, -5.5, 1.7]) * (1.0 - k) + np.array([-4.8, -2.9, 1.5]) * k  # start SW clear of own readout fragment; push ends south of Pao
+    at = np.array([1.8, -5.5, 1.7]) * (1.0 - k) + np.array([-4.8, -2.9, 1.5]) * k
     lk = fx.smooth(f, 181, 60)
-    look = EMBER_AT * (1.0 - lk) + np.array([1.2, 5.9, 1.4]) * lk  # aim east of door centre: Pao walking + door both in 28mm frame
+    at = at * (1.0 - lk) + np.array([-6.4, -5.0, 2.0]) * lk  # swing to far SW corner: distance keeps walking Pao in frame, ray clears DEAD[2] lid
+    look = EMBER_AT * (1.0 - lk) + np.array([0.0, 5.9, 1.5]) * lk
     return dict(at=tuple(at), look=tuple(look), lens=28.0, blur=0.5)
 
 

@@ -18,7 +18,7 @@ CUES = {"tummy_rumble": 2.000, "tummy_pat_one": 5.750, "tummy_pat_two": 7.000, "
 STILLS = (2.00, 5.75, 7.00, 11.00,)
 
 SIT_AT = np.array([0.0, -2.9, 0.40])
-RIM_AT = np.array([0.62, -3.1, 0.95])  # feet point rises over the east rim top
+RIM_AT = np.array([0.85, -3.1, 0.95])  # feet point clears EAST of the rim (x>=0.82) before the drop
 FLOOR_AT = np.array([1.35, -3.45, 0.0])  # tumbles onto the vault floor east of the pod
 
 
@@ -28,8 +28,8 @@ def camera(t):
     k = fx.smooth(f, 0, 330)
     at = np.array([1.35, -5.3, 1.0]) * (1.0 - k) + np.array([1.7, -5.85, 1.35]) * k
     ck = fx.smooth(f, 191, 99)
-    look = np.array([0.0, -3.05, 0.95]) * (1.0 - ck) + np.array([0.85, -3.45, 0.95]) * ck
-    return dict(at=tuple(at), look=tuple(look), lens=40.0 + 6.0 * k, blur=0.45)
+    look = np.array([0.0, -3.05, 0.95]) * (1.0 - ck) + np.array([0.9, -3.45, 0.6]) * ck
+    return dict(at=tuple(at), look=tuple(look), lens=40.0 - 2.0 * k, blur=0.45)  # 38mm end: whole tumble (head+feet) in frame
 
 
 def dress(stage):
@@ -74,8 +74,8 @@ def act(t):
     paw = mf.mix(mf.on_belly(1, 1.0), mf.on_belly(1), pat)
     pose["arm_r"] = mf.mix(pose["arm_r"], paw, near)
     pose["plump"] += 0.03 * pat
-    c1 = fx.smooth(f, 191, 50)  # hunger-driven: scramble up and over the east rim
-    c2 = fx.smooth(f, 241, 49)  # then drop to the floor
+    c1 = fx.smooth(f, 191, 36)  # scramble up and over the east rim, feet clear east by f227
+    c2 = fx.smooth(f, 227, 37)  # drop finishes ON the f264 floor_thump cue (z=0, no rim clip)
     if c1 > 0.0:
         at = SIT_AT * (1.0 - c1) + RIM_AT * c1
         at = at * (1.0 - c2) + FLOOR_AT * c2
