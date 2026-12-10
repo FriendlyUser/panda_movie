@@ -24,8 +24,8 @@ STILLS = (0.00, 4.00, 8.00, 11.00, 14.00, 19.90)
 CAM_A = np.array([0.0, -4.3, 1.55])
 LOOK_A = np.array([0.0, 2.1, 1.95])
 # The six, backs to camera, heads tilted up at the porthole (x, y, z, heading).
-CREW = (("twiga", (-1.85, 1.15, 0.0), 188.0), ("pebble", (-1.25, 1.0, 0.0), 184.0),
-        ("frankie", (-0.78, 1.05, -0.6), 174.0), ("kibo", (0.55, 1.05, 0.0), 176.0),  # Frankie nudged left/back: head+bolt clear of the ring  # Frankie seated low: porthole/Earth unobstructed
+CREW = (("twiga", (-1.85, 1.15, 0.0), 188.0), ("pebble", (-1.42, 0.85, 0.0), 184.0),
+        ("frankie", (-1.18, 1.25, -0.65), 174.0), ("kibo", (0.55, 1.05, 0.0), 176.0),  # Frankie clear left of the ring (bolt px verified)  # Frankie seated low: porthole/Earth unobstructed
         ("ember", (1.15, 0.95, 0.0), 186.0))  # +180: facing the porthole (+y), backs to camera
 PAO_AT = (0.02, 0.78, 0.30)
 
@@ -99,10 +99,10 @@ def dress(stage):
               (rng.uniform(-7, 7), rng.uniform(7.5, 12.0), rng.uniform(-1.0, 6.5)),
               (0.05, 0.05, 0.05), star_mat)
     # Pebble's blue crayon circle hanging in the air (scaled in at f240).
-    _ring = [(0.22 * math.cos(a), 0.0, 0.22 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 25)]
+    _ring = [(0.155 * math.cos(a), 0.0, 0.155 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 25)]
     _cs, _ts = props._tube(_ring, 0.018, around=6)
     circle = stage.shape("s022_circle", _cs, _ts, material=stage.glow("s022_circlem", "#5aa0ff", 1.6, lights=False))
-    circle.location = (-0.22, 0.94, 1.32)  # centred on the computed palm_r target (FK-verified)
+    circle.location = (-0.38, 0.88, 1.30)  # centred on the screen-space-verified palm_r target
     circle.rotation_euler = (0.2, 0.0, 0.0)
     circle.visible_shadow = False
     circle.scale = (0.001, 0.001, 0.001)
@@ -125,8 +125,8 @@ def act(t):
     pose["head_nod"] = pose.get("head_nod", 0.0) - 22.0  # tilted up at the marble the whole shot
     reach = fx.smooth(f, 304, 24) * (1.0 - fx.smooth(f, 400, 30))  # peaked by the f336 paw_through cue
     if reach > 0.01:
-        pose["arm_r"] = mf.arm(135.0 * reach + 6.0, -35.0 * reach, -10.0 * reach, 6.0)  # negative forward reaches +y after the 180 flip; palm_r lands in the ring
-        pose["at"] = (PAO_AT[0], PAO_AT[1], PAO_AT[2] + 0.12 * reach)  # lifts off the seat a touch so the paw clears ear height
+        pose["arm_r"] = mf.arm(104.0 * reach + 6.0, -18.0 * reach, 0.0, 6.0)  # screen-space verified: palm_r clear left of EAR_L
+        pose["at"] = (PAO_AT[0], PAO_AT[1], PAO_AT[2] + 0.18 * reach)
         pose["head_nod"] = pose.get("head_nod", 0.0) - 8.0 * reach
     pose["eyes"] = mf.lids(0.12, 0.05)
     pose = moves.face(pose, "wonder", 0.45)
