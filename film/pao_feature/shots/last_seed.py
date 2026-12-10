@@ -23,12 +23,12 @@ SET = "loft"
 CUES = {"rack_dark": 1.000, "seed_lifted": 4.500, "lid_sealed": 8.500, "readout_5000": 12.000}
 STILLS = (1.00, 4.50, 8.50, 12.00)
 
-CAM_A = np.array([0.9, -2.75, 1.65])  # raised: Pebble face/eye clear of the bottom edge all push
+CAM_A = np.array([0.9, -2.75, 1.65])
 LOOK_A = np.array([1.2, 0.9, 1.3])
 PEBBLE_AT = (0.9, -0.7, 0.0)
 RACK_C = np.array([1.6, 0.8, 0.75])
 VIAL_AT = np.array([1.30, 0.15, 0.78])  # vial base sits on the table (top z=0.755)
-CENTRE = np.array([1.6, 0.8, 1.32])  # centre cradle capsule (east rack, clear of the stairs)
+CENTRE = np.array([1.6, 0.8, 1.50])  # centre cradle capsule: base bottom at shelf top (1.34), never piercing it
 
 
 def _ball(stage, name, centre, radii, material):
@@ -165,7 +165,7 @@ def tick(stage, t):
     pos = pos * (1.0 - hug) + chest * hug
     seed.location = tuple(pos)
     # The WHOLE sealed capsule (base+lid+readout) lifts to her chest with the seed, then back.
-    coff = (pos - kept["centre_home"]) * hug  # capsule travels only during the hug, never teleports at f0
+    coff = (chest - kept["centre_home"]) * hug  # capsule offset = seed offset: seed stays inside it all hug
     kept["centrebase"].location = tuple(np.array([CENTRE[0], CENTRE[1], CENTRE[2] - 0.16]) + coff)
     kept["readout_lamp"].location = tuple(np.array([CENTRE[0] - 0.3, CENTRE[1], CENTRE[2]]) + coff)
     # Breath fog blooms on the empty centre capsule f100-150.

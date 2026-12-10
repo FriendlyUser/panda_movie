@@ -30,7 +30,7 @@ CREW = (
     ("ember", (2.3, -4.0, 0.0), 245.0),
     ("frankie", (2.2, -1.6, 0.0), 255.0),
     ("kibo", (-1.6, -2.4, 0.0), 95.0),
-    ("pebble", (-1.4, -4.1, 0.0), 75.0),
+    ("pebble", (1.85, -3.6, 0.0), 270.0),  # east rim: hug reads from the SE orbit at f252
 )
 
 
@@ -105,12 +105,12 @@ def dress(stage):
     # Frost creeping in from the lid corners.
     kept["frosts"] = []
     frost_mat = props._chalky(stage.paint("s046_frostm", "#eef6ff", rough=1.0), "#eef6ff", see=0.45, soft=True)
-    for i, (px, py) in enumerate(((-0.62, -2.05), (0.62, -2.05), (-0.62, -4.05), (0.62, -4.05))):
-        fb = _ball(stage, "s046_frost%d" % i, (px, py, 1.12), (0.22, 0.18, 0.04), frost_mat)
+    for i, (px, py) in enumerate(((-0.42, -2.2), (0.42, -2.2), (-0.42, -3.95), (0.42, -3.95))):
+        fb = _ball(stage, "s046_frost%d" % i, (px, py, 0.98), (0.16, 0.13, 0.03), frost_mat)
         fb.scale = (0.001, 0.001, 0.001)
         kept["frosts"].append(fb)
     # Pebble's worn blue crayon stub, tucked beside his blanket at the last hug.
-    stub = _ball(stage, "s046_stub", (0.38, -3.55, 0.98), (0.035, 0.035, 0.09), stage.paint("s046_stubm", "#3a78ff", rough=0.8))
+    stub = _ball(stage, "s046_stub", (0.52, -3.55, 1.02), (0.035, 0.035, 0.09), stage.paint("s046_stubm", "#3a78ff", rough=0.8))  # on the blanket edge east of Pao
     stub.scale = (0.001, 0.001, 0.001)
     kept["stub"] = stub
     # The five keepers ring the open rim.

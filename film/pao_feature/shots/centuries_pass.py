@@ -175,26 +175,30 @@ def dress(stage):
     _box(stage, "s048_vceil", np.array([0.0, -2.2, -12.25]), (6.0, 5.5, 0.2), conc)
     pod = stage.bring(sets.made("pao_feature/props/cryopod.sculta"), name="s048_pod", at=tuple(POD_AT), turn=0.0)
     kept["pod"] = pod
-    for _k, _o in pod.items():  # crust/rime off: Pao reads through the lid's own glass
+    for _k, _o in pod.items():  # crust/rime off, lid glass truly transparent: Pao reads inside
         if "crust" in _k.lower() or "rime" in _k.lower():
             _o.hide_render = _o.hide_viewport = True
+        if _o.type == "MESH" and _o.data is not None:
+            for _si, _m in enumerate(list(_o.data.materials)):
+                if _m is not None and "glass" in _m.name.lower():
+                    _o.data.materials[_si] = stage.glass("s048_lidglass", "#cfe6ff", kind="thin")
     kept["years_mat"] = stage.glow("s048_yearsm", world.CYAN, 1.8, lights=False)
     try:
         kept["years"] = stage.words("s048_years", "4,993", at=tuple(SCREEN_AT), size=0.13, material=kept["years_mat"], turn=(90.0, 0.0, 0.0), font="mono")
     except Exception:
         kept["years"] = None
     try:
-        stage.words("s048_yearssmall", "YEARS ASLEEP", at=(SCREEN_AT[0] + 0.30, SCREEN_AT[1] - 0.10, SCREEN_AT[2] - 0.22), size=0.045, material=kept["years_mat"], turn=(90.0, 0.0, 0.0), font="mono")  # EAST of the digits: clear of the pod dome curve
+        stage.words("s048_yearssmall", "YEARS ASLEEP", at=(SCREEN_AT[0] + 0.45, SCREEN_AT[1] - 0.10, SCREEN_AT[2] - 0.22), size=0.045, material=kept["years_mat"], turn=(90.0, 0.0, 0.0), font="mono")  # EAST of the digits: fully clear of the pod dome curve
     except Exception:
         pass
     kept["frosts"] = []
     frost_mat = props._chalky(stage.paint("s048_frostm", "#eef6ff", rough=1.0), "#eef6ff", see=0.45, soft=True)
-    for i, (px, py, pz) in enumerate(((0.95, -2.78, -13.45), (1.45, -2.78, -13.45), (0.95, -2.72, -13.85), (1.45, -2.72, -13.85))):
-        fb = _ball(stage, "s048_vfrost%d" % i, (px, py, pz), (0.12, 0.09, 0.04), frost_mat)  # on the readout screen corners
+    for i, (px, py, pz) in enumerate(((1.02, -2.76, -13.52), (1.36, -2.76, -13.52), (1.02, -2.74, -13.76), (1.36, -2.74, -13.76))):
+        fb = _ball(stage, "s048_vfrost%d" % i, (px, py, pz), (0.09, 0.07, 0.03), frost_mat)  # flush on the readout screen corners  # on the readout screen corners
         fb.scale = (0.001, 0.001, 0.001)
         kept["frosts"].append(fb)
     stage.lamp(at=(0.7, -5.0, -13.4), strength=6, colour=world.CYAN, size=0.5, name="s048_podlamp")
-    stage.lamp(at=(0.0, -2.6, -13.2), strength=16, colour="#cfe8ff", size=0.4, name="s048_paolamp")  # soft light inside the pod at his face: Pao reads through the lid glass
+    stage.lamp(at=(0.0, -3.8, -13.3), strength=14, colour="#cfe8ff", size=0.4, name="s048_paolamp")  # south of Pao inside the pod: lights his camera side through the glass
 
 
 def act(t):

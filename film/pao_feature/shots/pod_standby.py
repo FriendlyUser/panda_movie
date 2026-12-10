@@ -25,7 +25,7 @@ POD_AT = np.array([18.0, 16.0, -47.3])
 POD_TURN = -25.0
 KIBO_START = np.array([4.0, -8.0, -46.8])
 KIBO_POD = np.array([14.8, 12.5, -47.2])
-KIBO_BACK = np.array([21.0, 10.5, -47.2])  # SE of the pod: inside the arc-end frame, back to camera saluting toward Dome-04
+KIBO_BACK = np.array([19.5, 12.5, -47.2])  # SE of pod at readable distance: torso + saluting arm inside the end frame
 
 
 def _ball(stage, name, centre, radii, material):
@@ -99,7 +99,7 @@ def dress(stage):
     # Cyan interior glow spilling from the open hatch.
     kept["inner_lamp"] = stage.lamp(at=tuple(POD_AT + np.array([-1.5, -1.0, 2.2])), strength=0, colour=world.CYAN, size=0.8, name="s045_inner")
     kept["inner_disc_mat"] = stage.glow("s045_innerm", world.CYAN, 0.0, lights=False)
-    disc = _ball(stage, "s045_innerdisc", (17.85, 14.76, -45.2), (0.30, 0.30, 0.42), kept["inner_disc_mat"])  # recessed inside the hull at the doorway  # doorway glow panel on the hull at the hatch opening  # inside the hull, seen through the hatch
+    disc = _ball(stage, "s045_innerdisc", (18.35, 14.4, -45.05), (0.26, 0.26, 0.36), kept["inner_disc_mat"])  # deep inside hull: glow only through the opening  # doorway glow panel on the hull at the hatch opening  # inside the hull, seen through the hatch
     disc.visible_shadow = False
     # Gold beacon lamp on its roof mount (prop travels from Kibo's hand to the mount f174-210).
     beacon = _ball(stage, "s045_beacon", tuple(POD_AT + np.array([0.3, 0.3, 3.6])), (0.16, 0.16, 0.20),
