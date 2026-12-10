@@ -24,7 +24,7 @@ LOCAL = [tuple(np.array(c) - np.array(MID_MOON)) for c in CORNERS]
 T1 = np.array([-0.7071, 0.7071, 0.0])
 T2 = np.cross(OUTV, T1); T2 = T2 / np.linalg.norm(T2)
 IMPACT = SOCKET + (np.array(LOCAL[0]) + np.array(LOCAL[1]) + np.array(LOCAL[2])) / 3.0
-CAM0 = IMPACT - OUTV * 12.0 - T1 * 3.0  # close under pane, shifted to sit between dome ribs
+CAM0 = IMPACT - OUTV * 7.0 - T1 * 3.0  # inside the pane rib triangle, closer (NEON): star centre clear of ribs
 
 
 def _ball(stage, name, centre, radii, material):
@@ -79,7 +79,7 @@ def dress(stage):
     ring.visible_shadow = False
     kept["ring"] = [ring]
     # Resin patch remnant + trembling scraps + the flake that peels away
-    patch = stage.shape("s058_patch", np.array([(0.50 * math.cos(a), 0.0, 0.50 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 16)] + [(0, 0, 0)], float),  # S037 remnant disc r0.50 under star (star tubes at -0.32 read over it)
+    patch = stage.shape("s058_patch", np.array([(0.50 * math.cos(a), 0.0, 0.50 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 16)] + [(0, 0, 0)], float),  # placeholder removed below (ragged shards instead)
                         np.array([[16, j, (j + 1) % 16] for j in range(16)]),
                         material=stage.glow("s058_patchm", "#ffb347", 0.15, lights=False))
     try:
@@ -91,7 +91,8 @@ def dress(stage):
     except Exception:
         patch.location = tuple(IMPACT - OUTV * 0.30)
     patch.visible_shadow = False
-    scrap_mat = stage.paint("s058_scrapm", "#c47f2e", rough=0.6)
+    patch.hide_render = patch.hide_viewport = True  # intact disc read as clip-art orange slice: ragged shards replace it
+    scrap_mat = stage.paint("s058_scrapm", "#b57a28", rough=0.85)
     kept["scraps"] = []
     for i in range(5):
         ang = i * 1.3 + 0.7
@@ -102,7 +103,7 @@ def dress(stage):
     kept["plume_mat"] = props._chalky(stage.paint("s058_plumem", "#eef4fa", rough=1.0), "#eef4fa", see=0.35, soft=True)
     kept["plume_glow"] = stage.glow("s058_plumeg", "#dfeaf6", 0.7, lights=False)
     # Layered plume cones (soft volumes; glow cone wired as the core)
-    for cname, clen, crad, cmat in (("s058_cone_out", 12.0, 2.4, kept["plume_mat"]), ("s058_cone_in", 7.0, 1.15, kept["plume_glow"])):
+    for cname, clen, crad, cmat in (("s058_cone_out", 12.0, 2.4, kept["plume_mat"]),):  # motes-only core (inner faceted cone removed per NEON)
         cverts = [tuple(IMPACT)] + [tuple(IMPACT + OUTV * clen + (T1 * math.cos(a) + T2 * math.sin(a)) * crad) for a in np.linspace(0, 2 * math.pi, 12, endpoint=False)]
         ctris = [[0, 1 + i, 1 + (i + 1) % 12] for i in range(12)]
         cone = stage.shape(cname, np.array(cverts, float), np.array(ctris), material=cmat)

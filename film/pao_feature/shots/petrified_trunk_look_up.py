@@ -32,7 +32,9 @@ def camera(t):
 
 
 def dress(stage):
-    pass  # dome build lighting only (S057-proven): no added panels/lamps to block or flatten the trunk
+    stage.spot(at=(6.0, -22.0, 10.0), look=(0.0, 0.0, 14.0), strength=3000, colour="#b9c8dd", cone=55.0, edge=0.5, size=1.5, name="s062_trunkspot")  # south trunk+ramp face
+    stage.spot(at=(10.0, -16.0, 26.0), look=(0.0, -2.0, 38.0), strength=2500, colour="#aebfd4", cone=50.0, edge=0.5, size=1.5, name="s062_crownspot")  # upper trunk/loft rim vs sky (lantern stays OFF)
+    stage.lamp(at=(5.0, -13.0, 3.0), strength=120, colour="#b9c8dd", size=1.0, name="s062_key")  # cold fill on Pao at base
 
 
 def act(t):

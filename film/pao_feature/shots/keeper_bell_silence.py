@@ -50,7 +50,7 @@ def camera(t):
     f = t * 24.0
     k = fx.smooth(f, 140, 80)
     look = np.array([9.45, -29.5, BG + 1.35]) * (1.0 - k) + np.array([8.85, -29.85, BG + 1.25]) * k
-    return dict(at=(11.0, -32.4, BG + 1.8), look=tuple(look), lens=45.0, blur=0.5)
+    return dict(at=(11.6, -33.4, BG + 1.9), look=tuple(look), lens=45.0, blur=0.5)  # pulled back: full head+ear+bell in frame
 
 
 def dress(stage):
@@ -88,8 +88,17 @@ def dress(stage):
     _ctrl = _knot + np.array([0.48, 0.3, 0.18])
     _end = _knot + _pdir * 2.2
     _rpts = [tuple(_knot * (1 - u) * (1 - u) + _ctrl * (2 * (1 - u) * u) + _end * (u * u)) for u in np.linspace(0, 1, 9)]
-    _cs, _ts = props._tube(_rpts, 0.018, around=6)
-    _rib = stage.shape("s061_ribbon", _cs, _ts, material=bone_mat)  # streaming ribbon carried over the S060 dissolve
+    _rpts = [np.array(p, float) for p in _rpts]
+    _verts = []  # flat strip matching S060 across the dissolve (not a round tube)
+    for _i, _p in enumerate(_rpts):
+        _q = _rpts[min(_i + 1, len(_rpts) - 1)] - _rpts[max(_i - 1, 0)]
+        _side = np.cross(_q, np.array([0.0, 0.0, 1.0])); _n = np.linalg.norm(_side)
+        _side = _side / _n if _n > 1e-6 else np.array([1.0, 0.0, 0.0])
+        _verts.append(tuple(_p - _side * 0.035)); _verts.append(tuple(_p + _side * 0.035))
+    _tris = []
+    for _i in range(len(_rpts) - 1):
+        _a0 = _i * 2; _tris.append([_a0, _a0 + 1, _a0 + 2]); _tris.append([_a0 + 1, _a0 + 3, _a0 + 2])
+    _rib = stage.shape("s061_ribbon", np.array(_verts, float), np.array(_tris), material=bone_mat)
     _rib.visible_shadow = False
 
 
@@ -101,13 +110,13 @@ def act(t):
     pose["arm_r"] = mf.mix(pose.get("arm_r", mf.arm(8, 10, 0, 10)), mf.arm(55, 48, 16, 20), nudge)  # nudges the rusted bell (contact range)
     pose["head_nod"] = pose.get("head_nod", 0.0) + 10.0 * nudge
     cup = mf.bump(f, 88, 40)  # ear-cup peaks ON the f108 cue still
-    pose["arm_l"] = mf.mix(pose.get("arm_l", mf.arm(8, 10, 0, 10)), mf.arm(62, 18, 34, 28), cup)  # bent<=30: model elbow limit
+    pose["arm_r"] = mf.mix(pose.get("arm_r", mf.arm(8, 10, 0, 10)), mf.arm(62, 18, 34, 28), cup)  # camera-side (south) arm cups the ear visibly
     pose["head_tilt"] = 12.0 * cup
     west = fx.smooth(f, 181, 15) * (1.0 - fx.smooth(f, 215, 15))  # ear swivels toward where Twiga might be
     east = fx.smooth(f, 221, 15) * (1.0 - fx.smooth(f, 256, 15))  # then toward Frankie
     pose["head_yaw"] = 38.0 * west - 40.0 * east
     pose["mouth"] = 0.4 * mf.bump(f, 274, 16)  # soft chirp peaking on f282 cue  # soft chirp for Kibo, Ember, Pebble (peak f273... cue f282: bump(274,16) peaks 282)
-    pose["mouth"] = 0.5 * mf.bump(f, 274, 16)
+    pass  # chirp mouth set above (single assignment)
     droop = fx.smooth(f, 301, 40)
     pose["ears"] = ((-8.0 * droop, -10.0 * droop), (-8.0 * droop, -10.0 * droop)) if droop > 0.01 else pose.get("ears", ((0.0, 0.0), (0.0, 0.0)))
     pose["head_nod"] = pose.get("head_nod", 0.0) + 12.0 * droop
@@ -123,5 +132,5 @@ def tick(stage, t):
         domeset.door(stage, 1.0)
     except Exception:
         pass
-    if f >= 48:  # one dull clank swinging decayingly on its arm
-        kept["bell_hub"].rotation_euler = (0.16 * math.sin((f - 48) * 0.45) * math.exp(-(f - 48) / 55.0), 0.0, 0.0)
+    if f >= 44:  # clank swing already displaced at the f48 cue still
+        kept["bell_hub"].rotation_euler = (0.16 * math.sin((f - 44) * 0.45) * math.exp(-(f - 44) / 55.0), 0.0, 0.0)

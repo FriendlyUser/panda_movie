@@ -113,7 +113,7 @@ def act(t):
     if walking < 1.0 and t > 0.5:
         arrived = dict(moves.alive(t, seed=60), at=tuple(PATH[-1]), heading=152.0, yaw=0.0)
         pose = acting.blend(pose, arrived, 1.0 - walking)
-    hold = fx.smooth(f, 81, 25) * (1.0 - fx.smooth(f, 165, 25))
+    hold = fx.smooth(f, 81, 25) * (1.0 - fx.smooth(f, 185, 30))  # palm hold extends past f175: tail lifts off his raised palm
     pose["arm_r"] = mf.mix(pose.get("arm_r", mf.arm(8, 10, 0, 10)), mf.arm(38, 48, 12, 20), hold)  # lifts the dusty tail, holds the knot tenderly
     pose["head_nod"] = pose.get("head_nod", 0.0) + 14.0 * mf.bump(f, 100, 30) - 16.0 * fx.smooth(f, 241, 30)  # looks down at ribbon, then follows it up-right
     pose["head_yaw"] = 18.0 * fx.smooth(f, 241, 30)
@@ -132,7 +132,7 @@ def tick(stage, t):
     except Exception:
         pass
     draftk = fx.smooth(f, 161, 80)
-    holdk = fx.smooth(f, 81, 30) * (1.0 - fx.smooth(f, 165, 30))
+    holdk = fx.smooth(f, 81, 30) * (1.0 - fx.smooth(f, 185, 30))
     pdir = IMPACT - KNOT
     pdir = pdir / np.linalg.norm(pdir)
     try:
@@ -143,11 +143,13 @@ def tick(stage, t):
     end = down_end * (1.0 - holdk) + palm_pt * holdk
     end = end * (1.0 - draftk) + (KNOT + pdir * 1.6) * draftk
     sag = (1.0 - draftk)
-    ctrl = KNOT + np.array([0.48, 0.3, 0.18])  # route EAST of bell/post before streaming north (no skewer)
+    ctrl_rest = KNOT + np.array([0.18, -0.08, -0.3])
+    ctrl_draft = KNOT + np.array([0.62, 0.45, 0.42])  # clear ABOVE/EAST of bell before streaming north
+    ctrl = ctrl_rest * (1.0 - draftk) + ctrl_draft * draftk  # affine-safe: Bezier weights always sum to 1
     pts = []
     for i in range(9):
         u = i / 8.0
-        p = KNOT * (1 - u) * (1 - u) + ctrl * (2 * (1 - u) * u) * (0.3 + 0.7 * draftk) + end * (u * u)
+        p = KNOT * (1 - u) * (1 - u) + ctrl * (2 * (1 - u) * u) + end * (u * u)
         p = p + np.array([0.0, 0.0, -0.28 * sag * math.sin(u * math.pi) * (1 - u)])
         p = p + np.array([0.0, 0.0, 0.06 * math.sin(f * 0.7 + u * 6.0) * (0.3 + draftk)])
         pts.append(p)
