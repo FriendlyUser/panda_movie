@@ -64,6 +64,12 @@ def dress(stage):
         n = o.name.lower()
         if any(s in n for s in ("ramp", "great_tree", "tree_vines", "spiral", "cabin", "bridge", "stairs", "loft_lantern", "dome_halo", "hero_stalk")):
             o.hide_render = o.hide_viewport = True  # grove shot: no ramp band / trunk blocking the camera
+    # Clear set-grove stalks from the camera-to-bench sightline corridor (none bisecting Pao/Frankie).
+    for o in list(stage.scene.objects):
+        if o.name.startswith("bamboo"):
+            _loc = o.location
+            if CX - 2.2 < _loc[0] < CX + 2.2 and CY - 5.5 < _loc[1] < CY + 4.2:
+                o.hide_render = o.hide_viewport = True
     # Living light + green repaint of the dead grove.
     stage.sky("#b8cce8", 1.0)
     stage.sun(at=(0.35, -0.25, 0.85), strength=4.2, colour=world.SUNLIGHT, soft=1.2, name="s027_sun")
@@ -113,7 +119,7 @@ def dress(stage):
     for s in kept["stalks"]:
         s.visible_shadow = False
     # Bonk puff.
-    kept["bonk"] = fx.burst(24, 33, (CX, CY, GZ + 1.55), speed=0.5, up=0.3, spread=0.25,
+    kept["bonk"] = fx.burst(24, 33, (CX, CY, GZ + 1.15), speed=0.5, up=0.3, spread=0.25,
                              size=(0.02, 0.06), life=(0.5, 1.2))
     kept["bonk_mat"] = props._chalky(stage.paint("s027_bonkm", "#d8cbb0", rough=1.0), "#d8cbb0", see=0.5, soft=True)
     # Drifting leaves.
@@ -174,17 +180,17 @@ def tick(stage, t):
         air = fx.smooth(f, 96, 20) * (1.0 - fx.smooth(f, 264, 24))
         bx = math.sin(2 * math.pi * ph) * 0.55
         bz = 1.15 + 1.5 * 4.0 * ph * (1.0 - ph) * air + 0.25 * (1.0 - air)
-        home = np.array([CX - 0.35 + 0.35 * i, CY - 0.30, GZ + 1.05])
+        home = np.array([CX - 0.35 + 0.35 * i, CY - 0.30, GZ + 0.55])  # held at paw/waist height, angled under one arm
         pos = np.array([CX + bx, CY - 0.35, GZ + bz]) * air + home * (1.0 - air)
         if i == 2 and f > 336:  # the bonk stalk drops onto his crown
             k = fx.smooth(f, 336, 12)
-            pos = pos * (1.0 - k) + np.array([CX + 0.05, CY - 0.05, GZ + 1.42]) * k
+            pos = pos * (1.0 - k) + np.array([CX + 0.05, CY - 0.05, GZ + 1.15]) * k  # crown contact
         s.location = tuple(pos)  # stalk verts are centred: no offset hack
-        s.rotation_euler = (math.radians(70.0) * (1.0 - air) + f * 0.22 * air, 0.0, math.radians(50.0) * (1.0 - air))
+        s.rotation_euler = (math.radians(55.0) * (1.0 - air), f * 0.30 * air, math.radians(35.0) * (1.0 - air))  # spin broadside to camera
     # Bonk dust puff at f348 (dt >= 0 so it renders on the bonk frame itself).
     dt = t - 348 / 24.0
     if dt >= 0:
-        places, there = fx.fly(kept["bonk"], dt, pull=fx.EARTH, floor=GZ + 1.2)
+        places, there = fx.fly(kept["bonk"], dt, pull=fx.EARTH, floor=GZ + 0.9)
         if np.any(there):
             thing = props._motes(stage, "s027_bonk", places[there], fx.fade(kept["bonk"], dt)[there],
                                  material=kept["bonk_mat"], round_=True)

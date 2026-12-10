@@ -79,7 +79,7 @@ def dress(stage):
     # cabins, bridges, bamboo and lit loft lantern are not built yet in the golden age.
     for o in list(stage.scene.objects):
         n = o.name.lower()
-        if any(s in n for s in ("great_tree", "tree_vines", "ramp", "spiral", "cabin", "stairs", "bridge", "bamboo", "grove", "hero_stalk", "loft_lantern", "dome_halo")):
+        if any(s in n for s in ("great_tree", "tree_vines", "ramp", "spiral", "cabin", "stairs", "bridge", "bamboo", "grove", "hero_stalk", "loft_lantern", "dome_halo", "loft_", "fork_", "landing")):
             o.hide_render = o.hide_viewport = True
     # Soft soil ring + socket at the centre.
     _ball(stage, "s026_soil", (0.0, 0.0, G0 + 0.05), (2.6, 2.6, 0.35), stage.paint("s026_soilm", "#5d4c36", rough=1.0))
@@ -115,20 +115,33 @@ def dress(stage):
                          np.array([[0, 1, 2], [0, 2, 3]]), material=leaf_mat)
         lf.visible_shadow = False
         kept["falling"].append((lf, i))
-    # The river: white rush strip along the stone channel south of the tree.
-    water = stage.shape("s026_river", np.array([[-14.0, -0.9, 0], [14.0, -0.9, 0], [14.0, 0.9, 0], [-14.0, 0.9, 0]], float),
-                        np.array([[0, 1, 2], [0, 2, 3]]),
-                        material=stage.glow("s026_waterm", "#e8f2ff", 0.55, lights=False))
-    water.location = (0.0, -6.0, _g(0.0, -6.0) + 0.14)  # camera side of the sapling, clear above the terrain mesh
-    water.visible_shadow = False
-    water.scale = (0.001, 1.0, 1.0)
+    # The river: terrain-hugging subdivided strip south of the tree (camera side), z=ground+0.08
+    # per vertex, with a brighter foam centreline strip above it.
+    def _strip(name, y0, y1, lift, mat):
+        xs = np.linspace(-14.0, 14.0, 15)
+        verts = []
+        for yy in (y0, y1):
+            for xx in xs:
+                verts.append((float(xx), yy, _g(float(xx), yy) + lift))
+        tris = []
+        for i in range(len(xs) - 1):
+            tris.append([i, i + 1, i + 15]); tris.append([i + 1, i + 16, i + 15])
+        o = stage.shape(name, np.array(verts, float), np.array(tris, int), material=mat)
+        o.visible_shadow = False
+        o.scale = (0.001, 1.0, 1.0)
+        return o
+    water = _strip("s026_river", -6.9, -5.1, 0.08, stage.glow("s026_waterm", "#bfd8f2", 0.45, lights=False))
     kept["river"] = water
+    kept["foam"] = _strip("s026_foam", -6.25, -5.75, 0.13, stage.glow("s026_foamm", "#eef6ff", 0.7, lights=False))
     kept["spray"] = fx.burst(50, 19, (0.0, -6.0, _g(0.0, -6.0) + 0.35), speed=0.9, up=0.8, spread=(2.5, 0.5, 0.3),
                                size=(0.03, 0.09), life=(0.6, 1.4))
     kept["spray_mat"] = props._chalky(stage.paint("s026_spray", "#eef6ff", rough=1.0), "#eef6ff", see=0.55, soft=True)
+    kept["splash"] = fx.burst(40, 19, (0.3, -6.2, _g(0.3, -6.2) + 0.25), speed=0.7, up=1.0, spread=(0.5, 0.3, 0.3),
+                               size=(0.02, 0.06), life=(0.5, 1.0))  # Pao's feet at f332+
     # Watering can Pao staggers under, then drops at the river.
     can_mat = stage.paint("s026_can", "#7a8c9a", rough=0.5, metal=0.6)
     can = _ball(stage, "s026_can", (2.4, 1.6, _g(2.4, 1.6) + 0.3), (0.34, 0.30, 0.30), can_mat)
+    can.scale = (0.8, 0.8, 0.65)
     kept["can"] = can
     # The five keepers around the socket, lowering together.
     for nm, col in (("twiga_gold", "#d9a84d"), ("twiga_head", "#e0b363"), ("twiga_spot", "#734d29"), ("twiga_dark", "#61442a"),
@@ -154,7 +167,7 @@ def act(t):
     splashes both feet, laughing at the camera."""
     f = t * 24.0
     run = fx.smooth(f, 300, 36)
-    at = np.array([2.4, 1.6, _g(2.4, 1.6)]) * (1.0 - run) + np.array([0.3, -7.5, _g(0.3, -7.5)]) * run  # south river edge, facing camera
+    at = np.array([2.4, 1.6, _g(2.4, 1.6)]) * (1.0 - run) + np.array([0.3, -6.7, _g(0.3, -6.7)]) * run  # feet in the river's south edge, facing camera
     pose = dict(moves.alive(t, seed=26), at=tuple(at), heading=180.0 - 160.0 * run)
     stagger = (1.0 - run) * fx.smooth(f, 0, 20)
     pose["crouch"] = pose.get("crouch", 0.0) + 8.0 * stagger
@@ -232,9 +245,11 @@ def tick(stage, t):
         lf.scale = (max(0.001, leaf_on),) * 3
     # River rushes f216+, spray hanging in the light.
     river = kept["river"]
-    river.scale = (max(0.001, fx.smooth(f, 216, 40)), 1.0, 1.0)
-    dt = t - 216 / 24.0
-    if dt > 0:
+    _rush = max(0.001, fx.smooth(f, 200, 40))  # visibly arriving by the f216 cue
+    river.scale = (_rush, 1.0, 1.0)
+    kept["foam"].scale = (_rush, 1.0, 1.0)
+    dt = (t - 216 / 24.0) % 1.4  # looping river spray: alive at every later beat
+    if t >= 216 / 24.0:
         places, there = fx.fly(kept["spray"], dt, pull=fx.EARTH, floor=_g(0.0, -6.0) + 0.1)
         if np.any(there):
             thing = props._motes(stage, "s026_spray", places[there], fx.fade(kept["spray"], dt)[there],
@@ -244,9 +259,21 @@ def tick(stage, t):
             thing = stage.shape("s026_spray", np.zeros((3, 3)) + np.array([0.0, 0.0, -60.0]),
                                 np.array([[0, 1, 2]]), material=kept["spray_mat"])
             stage.hide(thing, True)
+    # Splash droplets at Pao's feet, looping from f332.
+    dts = (t - 332 / 24.0) % 1.2
+    if t >= 332 / 24.0:
+        places, there = fx.fly(kept["splash"], dts, pull=fx.EARTH, floor=_g(0.3, -6.2) + 0.05)
+        if np.any(there):
+            thing = props._motes(stage, "s026_splash", places[there], fx.fade(kept["splash"], dts)[there],
+                                 material=kept["spray_mat"], round_=True)
+            stage.hide(thing, False)
+        else:
+            thing = stage.shape("s026_splash", np.zeros((3, 3)) + np.array([0.0, 0.0, -60.0]),
+                                np.array([[0, 1, 2]]), material=kept["spray_mat"])
+            stage.hide(thing, True)
     # Watering can rides with Pao (set down at the river f300+).
     can = kept["can"]
     run = fx.smooth(f, 300, 36)
-    _gz0, _gz1 = _g(2.4, 1.6) + 0.3, _g(0.9, -6.6) + 0.28
-    can.location = (2.4 - 1.5 * run, 1.6 - 8.2 * run, _gz0 * (1.0 - run) + _gz1 * run)  # set down at the river edge
+    _gz0, _gz1 = _g(2.4, 1.6) + 0.3, _g(-0.55, -7.3) + 0.2
+    can.location = (2.4 - 2.95 * run, 1.6 - 8.9 * run, _gz0 * (1.0 - run) + _gz1 * run)  # set down on the sand at Pao's left
     can.rotation_euler = (0.3 * (1.0 - run), 0.0, 0.2 * math.sin(f * 0.4) * (1.0 - run))

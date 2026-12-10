@@ -15,18 +15,23 @@ from kit import fx
 from kit.panda import mf
 
 from .. import keepers, moves, props, world
+from ..sets.moon import _pane as _socket_pane
+
+_CORNERS, _MID_MOON, _OUT = _socket_pane()
+_LOCAL = [tuple(np.array(c) - np.array(_MID_MOON)) for c in _CORNERS]  # pane-local corners, world-oriented
 
 FRAMES = 420
 SET = "dome"
 CUES = {"pane_hangs": 1.000, "seal_runs_gold": 7.500, "airlock_pressurized": 12.500, "mist_bloom": 17.000}
 STILLS = (1.00, 4.00, 7.50, 12.50, 17.40)
 
-SOCKET = np.array([6.5, 0.0, 41.5])
-HOOK = np.array([0.0, 0.0, 47.6])
-TWIGA_AT = (6.5, -1.2, 37.2)
-CAM_A = np.array([12.5, -14.5, 32.0])  # east side, closer: socket/Twiga larger against the shell
-LOOK_A = np.array([6.0, 0.0, 40.5])
-PANE_TILT = -0.50  # socket plane tilt about x (pane faces up-south, toward the gantry camera)
+SOCKET = np.array(_MID_MOON) + np.array([0.0, 0.0, 48.0])  # true glass_up8_0 middle in dome-set coords (moon coords +48 z)
+OUT = np.array(_OUT, float)  # socket outward normal
+HOOK = SOCKET + OUT * 8.0
+CATWALK_AT = (SOCKET[0], SOCKET[1] - 1.2, SOCKET[2] - 5.6)
+TWIGA_AT = (CATWALK_AT[0], CATWALK_AT[1], CATWALK_AT[2] + 0.2)
+CAM_A = np.array([12.0, -6.0, 30.0])  # below the pane's underside: the socket triangle reads face-on, shell around it
+LOOK_A = SOCKET + np.array([0.0, 0.0, -2.5])
 
 def _ball(stage, name, centre, radii, material):
     rings, segs = 8, 16
@@ -58,8 +63,8 @@ def camera(t):
     # After seating (f336+): pull back and down so the valley-floor mist shares the
     # 14 mm frame with the crown (pane top-edge, mist lower third).
     mk = fx.smooth(t * 24.0, 336, 60)
-    at = at * (1.0 - mk) + (at + np.array([4.0, -8.0, -3.0])) * mk  # stays inside the shell
-    look = look * (1.0 - mk) + np.array([4.0, 1.0, 28.0]) * mk
+    at = at * (1.0 - mk) + (at + np.array([6.0, -14.0, -4.0])) * mk  # stays inside the shell
+    look = look * (1.0 - mk) + np.array([5.0, 3.0, 30.0]) * mk
     return dict(at=tuple(at), look=tuple(look), lens=14.0, blur=0.3)
 
 
@@ -78,24 +83,24 @@ def dress(stage):
     # do not exist yet (S026 plants the sapling); hide them and the set's own glass_up8 pane.
     for o in list(stage.scene.objects):
         n = o.name.lower()
-        if any(s in n for s in ("glass_up8", "great_tree", "tree_vines", "ramp", "spiral", "cabin", "stairs", "bridge", "loft_lantern", "dome_halo", "bamboo", "grove", "hero_stalk")):
+        if any(s in n for s in ("glass_up8", "great_tree", "tree_vines", "ramp", "spiral", "cabin", "stairs", "bridge", "loft_lantern", "dome_halo", "bamboo", "grove", "hero_stalk", "loft_", "fork_", "landing", "lanternlight")):
             o.hide_render = o.hide_viewport = True
     # Catwalk beneath the socket + crane arm hint from the crown.
     steel = stage.paint("s025_steel", "#7d838c", rough=0.45, metal=0.8)
     catwalk = stage.shape("s025_catwalk", np.array([[-2.2, -0.55, 0], [2.2, -0.55, 0], [2.2, 0.55, 0], [-2.2, 0.55, 0], [-2.2, -0.55, 0.14], [2.2, -0.55, 0.14], [2.2, 0.55, 0.14], [-2.2, 0.55, 0.14]], float),
                           np.array([[0, 1, 2], [0, 2, 3], [4, 6, 5], [4, 7, 6], [0, 4, 5], [0, 5, 1], [1, 5, 6], [1, 6, 2], [2, 6, 7], [2, 7, 3], [3, 7, 4], [3, 0, 4]]), material=steel)
-    catwalk.location = (6.5, -1.2, 37.0)
-    catwalk.scale = (1.5, 1.6, 1.0)
+    catwalk.location = CATWALK_AT
+    catwalk.scale = (1.0, 1.25, 1.0)
     kept["catwalk"] = catwalk
     # The pane: frost-rimed glass triangle (parented cables rebuilt in tick).
     pane_mat = stage.glow("s025_pane", "#b9d9f2", 0.35, lights=False)  # solid pale glass: the hero pane must read
-    pane = stage.shape("s025_pane", np.array([[-1.9, 0, -1.4], [1.9, 0, -1.4], [0.0, 0, 1.9]], float),
+    pane = stage.shape("s025_pane", np.array(_LOCAL, float),  # mesh pre-oriented to the socket plane
                        np.array([[0, 1, 2]]), material=pane_mat)
     pane.visible_shadow = False
     kept["pane"] = pane
     # Frosted edges so the glass triangle reads against the sky.
     _fm = props._chalky(stage.paint("s025_frostm", "#eef4ff", rough=1.0), "#eef4ff", see=0.65, soft=True)
-    for _i, (_p1, _p2) in enumerate((((-1.9, 0, -1.4), (1.9, 0, -1.4)), ((1.9, 0, -1.4), (0.0, 0, 1.9)), ((0.0, 0, 1.9), (-1.9, 0, -1.4)))):
+    for _i, (_p1, _p2) in enumerate(((_LOCAL[0], _LOCAL[1]), (_LOCAL[1], _LOCAL[2]), (_LOCAL[2], _LOCAL[0]))):
         _cs, _ts = props._tube([_p1, _p2], 0.09, around=6)
         _edge = stage.shape("s025_paneedge%d" % _i, _cs, _ts, material=_fm)
         _edge.parent = pane
@@ -111,14 +116,12 @@ def dress(stage):
         kept["cables"].append(c)
     kept["cable_mat"] = cable_mat
     # Sealant bead ring + crown indicator (red ring crossfades to gold).
-    # Sealant bead as a triangle matching the (tilted) pane perimeter at the socket.
-    _ct, _st = math.cos(PANE_TILT), math.sin(PANE_TILT)
-    def _tilt(p):
-        return (p[0], p[1] * _ct - p[2] * _st, p[1] * _st + p[2] * _ct)
-    _tri = [tuple(np.array(SOCKET) + np.array(_tilt((1.12 * x, 0.0, 1.12 * z)))) for x, z in ((-1.9, -1.4), (1.9, -1.4), (0.0, 1.9))]
+    # Sealant bead as a triangle matching the seated pane perimeter (same local corners).
+    _tri = [tuple(np.array(c) * 1.05) for c in _LOCAL]
     _ring = _tri + [_tri[0]]
     _cs, _ts = props._tube(_ring, 0.09, around=6)
     seal = stage.shape("s025_seal", _cs, _ts, material=stage.glow("s025_sealm", "#ffb347", 0.0, lights=False))
+    seal.location = tuple(SOCKET)
     seal.visible_shadow = False
     kept["seal"] = seal
     kept["seal_mat"] = seal.data.materials[0] if seal.data.materials else None
@@ -149,7 +152,7 @@ def dress(stage):
         for _si, _m in enumerate(list(_o.data.materials)):
             if _m is not None and ("twiga_gold" in _m.name or "twiga_spot" in _m.name):
                 _o.data.materials[_si] = _suit
-    twiga.place(at=TWIGA_AT, heading=100.0, lean=8.0)
+    twiga.place(at=TWIGA_AT, heading=135.0, lean=8.0)  # facing up toward the pane's lower edge
     kept["twiga"] = twiga
     helmet = _ball(stage, "s025_helmet", (0.0, 0.0, 0.0), (0.42, 0.42, 0.42), stage.glass("s025_helmetm", "#cfe6ff", kind="thin"))
     _head = twiga.things.get("head")
@@ -159,7 +162,7 @@ def dress(stage):
         helmet.visible_shadow = False
     kept["helmet"] = helmet
     # Green mist humps rolling across the valley floor (bloom at f336+).
-    mist_mat = stage.glow("s025_mist", "#bfe3c8", 0.45, lights=False)
+    mist_mat = props._chalky(stage.paint("s025_mist", "#bfe3c8", rough=1.0), "#bfe3c8", see=0.35, soft=True)  # translucent banks, not stickers
     kept["mists"] = []
     # On the valley floor below the socket: the f336+ pull-back brings them into the lower frame.
     for i, p in enumerate(((0.0, 16.0, 2.5), (10.0, 20.0, 3.0), (-10.0, 18.0, 2.0), (4.0, 26.0, 3.0))):
@@ -179,21 +182,20 @@ def tick(stage, t):
                bob=0.004 * math.sin(2 * math.pi * t / 3.8), arm_r_swing=55.0 * guide,
                neck_fold=18.0 * guide)
     # Pane descends f72-251 into the socket, tremor on seating.
-    desc = fx.smooth(f, 72, 179)
+    desc = fx.smooth(f, 72, 88)  # seated by f160, before the seal runs
     tremor = mf.bump(f, 251, 22)
-    pane_pos = np.array([SOCKET[0], SOCKET[1], SOCKET[2] + 4.0 * (1.0 - desc)])  # starts visible below the crown lip
-    pane_pos[2] += 0.05 * tremor * math.sin(f * 2.2)
+    pane_pos = SOCKET + OUT * 4.5 * (1.0 - desc)  # lowered along the socket normal into the rib frame
+    pane_pos = pane_pos + np.array([0.0, 0.0, 0.05 * tremor * math.sin(f * 2.2)])
     pane = kept["pane"]
     pane.location = tuple(pane_pos)
-    pane.rotation_euler = (PANE_TILT + 0.06 * math.sin(f * 0.05) * (1.0 - desc), 0.0, 0.04 * (1.0 - desc))
-    # Cables from the (tilted) pane corners to the crane hook (rebuilt each frame).
-    _ct, _st = math.cos(PANE_TILT), math.sin(PANE_TILT)
-    corners = [pane_pos + np.array([x, -z * _st, z * _ct]) for x, z in ((-1.9, -1.4), (1.9, -1.4), (0.0, 1.9))]
+    pane.rotation_euler = (0.0, 0.0, 0.0)  # mesh is pre-oriented to the socket plane
+    # Cables from the pane corners to the crane hook (rebuilt each frame).
+    corners = [pane_pos + np.array(c) for c in _LOCAL]
     for i, c in enumerate(kept["cables"]):
         _cs, _ts = props._tube([tuple(corners[i]), tuple(HOOK)], 0.035, around=6)
         stage.shape("s025_cable%d" % i, _cs, _ts, material=kept["cable_mat"])
     # Sealant bead runs gold f156-251; indicator steps red -> gold.
-    seal_k = fx.smooth(f, 156, 95)
+    seal_k = fx.smooth(f, 165, 70)  # runs only after the pane has seated (f160)
     if kept.get("seal_mat") is not None:
         stage.glows(kept["seal_mat"], 2.2 * seal_k)
     gold = fx.smooth(f, 180, 40)

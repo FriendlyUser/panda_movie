@@ -45,9 +45,11 @@ def dress(stage):
     kept["wrist_lamp"] = stage.lamp(at=(-0.2, -3.8, 1.2), strength=14, colour="#ffd9a0", size=0.25, name="s029_wrist")
     # The lantern's cyan sensor band: a glowing collar on its cap, blinking at f108.
     _band = stage.glow("s029_band", world.CYAN, 0.25, lights=False)
-    _ring = [(0.16 * math.cos(a), -3.6 + 0.16 * math.sin(a), 1.82) for a in np.linspace(0, 2 * math.pi, 17)]
-    _cs, _ts = props._tube(_ring, 0.022, around=6)
+    _ring = [(0.16 * math.cos(a), 0.16 * math.sin(a), 0.0) for a in np.linspace(0, 2 * math.pi, 17)]  # centred on the object: tick swings it about HOOK
+    _cs, _ts = props._tube(_ring, 0.02, around=6)
     _collar = stage.shape("s029_collar", _cs, _ts, material=_band)
+    _collar.location = (0.0, -3.6, 1.86)
+    kept["collar"] = _collar
     _collar.visible_shadow = False
     kept["band_mat"] = _band
     kept["band_lamp"] = stage.lamp(at=(0.0, -3.5, 1.8), strength=0, colour=world.CYAN, size=0.3, name="s029_bandlamp")
@@ -84,17 +86,37 @@ def tick(stage, t):
     if wrist is not None:
         wrist.data.energy = 14.0 * (1.0 - settle)
     # The loft lantern: band blinks f108, filament blooms f138-221, steadies by f300.
-    band = mf.bump(f, 108, 8)
+    band = mf.bump(f, 104, 8)  # bump peaks at start+length/2 = f108, the blink cue
     wake = fx.smooth(f, 138, 60)
     steady = fx.smooth(f, 260, 40)
     k = 0.0 if f < 132 else (0.25 + 0.75 * fx.smooth(f, 132, 60)) * (0.75 + 0.25 * steady)  # dark until she sets it (f132)
     if kept.get("band_mat") is not None:
-        stage.glows(kept["band_mat"], 0.25 + 3.0 * band + 0.9 * wake)
+        stage.glows(kept["band_mat"], 0.0 if f < 96 else 8.0 * band + 2.0 * wake)  # dark, one crisp spike at f108, then steady
     _bl = kept.get("band_lamp")
     if _bl is not None:
-        _bl.data.energy = 36.0 * band + 3.0 * wake
+        _bl.data.energy = 0.0 if f < 96 else 40.0 * band + 4.0 * wake
+    _swing_deg = 7.0 * swing * math.sin(2 * math.pi * t / 4.8)
     try:
-        loftset.lantern(stage, min(1.4, k), swing=7.0 * swing * math.sin(2 * math.pi * t / 4.8))
+        loftset.lantern(stage, min(1.4, k), swing=_swing_deg)
+    except Exception:
+        pass
+    # Collar + bracket lantern ride the same swing about the hook; hidden until Ember hangs it (f60+).
+    try:
+        from mathutils import Matrix, Vector
+        _m = (Matrix.Translation(Vector(loftset.HOOK)) @ Matrix.Rotation(math.radians(_swing_deg), 4, "Y")
+              @ Matrix.Translation(-Vector(loftset.HOOK)) @ Matrix.Translation(Vector((0.0, -3.6, 1.86))))
+        kept["collar"].matrix_world = _m
+    except Exception:
+        pass
+    kept["collar"].hide_render = kept["collar"].hide_viewport = f < 60
+    try:
+        for _ho in list(stage.scene.objects):
+            if _ho.type != "MESH":
+                continue
+            _nl = _ho.name.lower()
+            _head = _nl.split(".")[0]
+            if (_head in ("lantern", "chain_link") or "loft_lantern" in _nl) and "bracket" not in _nl and "standin" not in _nl:
+                _ho.hide_render = _ho.hide_viewport = f < 60
     except Exception:
         pass
     pool = kept.get("lantern_lamp")

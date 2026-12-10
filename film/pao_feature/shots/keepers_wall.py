@@ -21,8 +21,8 @@ SET = "loft"
 CUES = {"last_hand_drawn": 1.250, "paper_lifted": 5.250, "pin_pressed": 9.000, "wall_complete": 14.250}
 STILLS = (1.25, 5.25, 9.00, 14.25, 14.90)
 
-CAM_A = np.array([-1.4, -2.4, 1.9])  # INSIDE the loft (west wall at x=-2.5): wall centre-left, Pebble right, Pao peeking low
-LOOK_A = np.array([2.3, 0.6, 1.2])
+CAM_A = np.array([-1.5, -2.55, 1.95])  # INSIDE the loft (west wall at x=-2.5), widened: all six drawings fit
+LOOK_A = np.array([2.35, -0.1, 1.18])  # aimed between keepers slot and bamboo drawing: all six fit
 WALL_X = 2.45
 
 
@@ -30,27 +30,7 @@ def camera(t):
     """Locked off with a slow push toward the finished wall."""
     k = fx.smooth(t, 0.0, 14.5)
     at = CAM_A + np.array([0.15 * k, 0.55 * k, -0.05 * k])  # push along the wall: Pao's ears stay in frame at the end
-    return dict(at=tuple(at), look=tuple(LOOK_A), lens=40.0, blur=0.5)
-
-
-def _figure(stage, name, cx, cz, h, material, flip=False):
-    """A crayon stick figure (head circle + body/limb strokes) on the paper plane x=WALL_X."""
-    parts = []
-    circ = [(cx + 0.16 * math.cos(a), WALL_X - 0.02, cz + h + 0.16 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 13)]
-    _cs, _ts = props._tube(circ, 0.018, around=5)
-    parts.append(stage.shape(name + "_head", _cs, _ts, material=material))
-    strokes = [((cx, WALL_X - 0.02, cz + h), (cx, WALL_X - 0.02, cz + 0.45 * h)),
-               ((cx, WALL_X - 0.02, cz + 0.45 * h), (cx - 0.4 * h, WALL_X - 0.02, cz + 0.05 * h)),
-               ((cx, WALL_X - 0.02, cz + 0.45 * h), (cx + 0.4 * h, WALL_X - 0.02, cz + 0.05 * h)),
-               ((cx, WALL_X - 0.02, cz + 0.82 * h), (cx - 0.5 * h, WALL_X - 0.02, cz + 0.62 * h)),
-               ((cx, WALL_X - 0.02, cz + 0.82 * h), (cx + 0.5 * h, WALL_X - 0.02, cz + 0.62 * h))]
-    for j, (a, b) in enumerate(strokes):
-        _cs, _ts = props._tube([a, b], 0.018, around=5)
-        parts.append(stage.shape(name + "_s%d" % j, _cs, _ts, material=material))
-    for p in parts:
-        p.visible_shadow = False
-        p.parent = None
-    return parts
+    return dict(at=tuple(at), look=tuple(LOOK_A), lens=35.0, blur=0.5)
 
 
 def dress(stage):
@@ -59,6 +39,26 @@ def dress(stage):
     for o in list(stage.scene.objects):
         if "loft_drawing_keepers" in o.name:
             o.hide_render = o.hide_viewport = True
+    # Golden-age loft: no S042 seed capsule (it arrives five thousand years later), the broken
+    # corner of the +x wall patched with intact planks, warm afternoon behind the gaps.
+    try:
+        from ..sets import loft as loftset
+        loftset.capsule(stage, False)
+    except Exception:
+        pass
+    _patchm = stage.paint("s030_patchm", "#7a5c3e", rough=0.95)
+    for _pi, _pz in enumerate((1.95, 2.22, 2.49)):
+        _box(stage, "s030_patch%d" % _pi, np.array([2.48, 2.25, _pz]), (0.06, 1.7, 0.26), _patchm)
+    _warmb = stage.shape("s030_warmback", np.array([[0.0, -1.7, -0.95], [0.0, 1.7, -0.95], [0.0, 1.7, 0.95], [0.0, -1.7, 0.95]], float),
+                         np.array([[0, 1, 2], [0, 2, 3]]), material=stage.glow("s030_warmbackm", "#ffce96", 0.35, lights=False))
+    _warmb.location = (3.15, 1.9, 2.2)
+    _warmb.visible_shadow = False
+    # Intact plank ceiling over the ruined north-east corner (no starry sky hole in the golden age).
+    _box(stage, "s030_roofpatch", np.array([1.1, 1.9, 2.78]), (2.8, 1.9, 0.08), _patchm)
+    _box(stage, "s030_roofpatch2", np.array([0.2, 2.6, 2.72]), (1.6, 0.9, 0.08), _patchm)
+    for o in list(stage.scene.objects):
+        if "capsule" in o.name.lower():
+            o.hide_render = o.hide_viewport = True  # belt and braces on top of capsule(stage, False)
     # The fresh sheet Pebble holds (paper + keepers drawing), built at origin facing camera.
     paper_mat = stage.paint("s030_paper", "#d8c9a8", rough=0.95)
     paper = stage.shape("s030_paper", np.array([[-0.42, 0, -0.52], [0.42, 0, -0.52], [0.42, 0, 0.52], [-0.42, 0, 0.52]], float),
@@ -72,7 +72,7 @@ def dress(stage):
         for p in _figure_on_paper(stage, "s030_fig%d" % i, cx, h, ink):
             p.parent = paper
             kept["paper_children"].append(p)
-    _cs, _ts = props._tube([(-0.38, -0.03, -0.35), (0.38, -0.03, -0.35)], 0.012, around=5)
+    _cs, _ts = props._tube([(-0.38, -0.03, -0.35), (0.38, -0.03, -0.35)], 0.006, around=5)
     _gline = stage.shape("s030_groundline", _cs, _ts, material=ink)
     _gline.parent = paper
     _gline.visible_shadow = False
@@ -97,7 +97,7 @@ def dress(stage):
 
 
 def _ball_pin(stage):
-    pin = stage.shape("s030_pin", np.array([(0.045 * math.cos(a), 0.045 * math.sin(a), 0.0) for a in np.linspace(0, 2 * math.pi, 10, endpoint=False)] + [(0, 0, 0.05)], float),
+    pin = stage.shape("s030_pin", np.array([(0.014 * math.cos(a), 0.014 * math.sin(a), 0.0) for a in np.linspace(0, 2 * math.pi, 10, endpoint=False)] + [(0, 0, 0.02)], float),
                     np.array([[i, (i + 1) % 10, 10] for i in range(10)]),
                     material=stage.glow("s030_pinm", "#ffe9b0", 0.5, lights=False))
     pin.visible_shadow = False
@@ -113,7 +113,7 @@ def _figure_on_paper(stage, name, cx, h, material):
     hr = 0.055                   # head radius: heads touch at spacing 0.12 but never overlap
     reach = 0.06                 # hands meet the neighbour's at the midpoint: the joined hands
     circ = [(cx + hr * math.cos(a), cy, base + hh - hr + hr * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 13)]
-    _cs, _ts = props._tube(circ, 0.012, around=5)
+    _cs, _ts = props._tube(circ, 0.006, around=5)
     parts.append(stage.shape(name + "_head", _cs, _ts, material=material))
     hip = base + 0.42 * hh
     shoulder = base + hh - 2 * hr - 0.02
@@ -124,7 +124,7 @@ def _figure_on_paper(stage, name, cx, h, material):
                ((cx, cy, shoulder), (cx - reach, cy, hand_z)),
                ((cx, cy, shoulder), (cx + reach, cy, hand_z))]
     for j, (a, b) in enumerate(strokes):
-        _cs, _ts = props._tube([a, b], 0.012, around=5)
+        _cs, _ts = props._tube([a, b], 0.006, around=5)
         parts.append(stage.shape(name + "_s%d" % j, _cs, _ts, material=material))
     return parts
 
@@ -146,7 +146,8 @@ def tick(stage, t):
     # climbs and presses the sheet to the wall f156-239, steps down f324+.
     work = 1.0 - fx.smooth(f, 66, 14)
     climb = fx.smooth(f, 156, 44) * (1.0 - fx.smooth(f, 324, 24))
-    pebble.place(at=(1.55, 1.45, 0.44 * climb), heading=72.0)  # floor while drawing, up on the stool to pin
+    _step = fx.smooth(f, 324, 24)  # steps clear to the side so the finished sheet reads at wall_complete
+    pebble.place(at=(1.55 - 1.3 * _step, 1.45 - 1.1 * _step, 0.44 * climb), heading=72.0)  # floor while drawing, up on the stool to pin, then clear of the sheet
     pebble.tick(t, head_yaw=10.0 * work * math.sin(2 * math.pi * t / 1.8),
                 lean=6.0 * work - 4.0 * climb, bob=0.004 * math.sin(2 * math.pi * t / 3.0),
                 arm_r_swing=42.0 * work + 52.0 * climb, arm_l_swing=18.0 * work + 30.0 * climb)
@@ -164,4 +165,5 @@ def tick(stage, t):
     # Pin glints as it presses home f216+.
     pin = kept["pin"]
     pin.location = tuple(pos + np.array([-0.05, 0.0, 0.40]))  # travels with the sheet; ends centred at its top edge
+    pin.hide_render = pin.hide_viewport = f < 190  # no pin before she presses it home
     stage.glows(pin.data.materials[0], 0.5 + 2.0 * mf.bump(f, 342, 10)) if pin.data.materials else None
