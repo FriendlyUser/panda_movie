@@ -23,6 +23,27 @@ from kit.panda import mf
 from .. import moves, props, world
 from ..sets import valley_terrain as terrain
 
+def _clear_corridor(stage, cam_at, target, wide=1.1, keep_r=0.0):
+    """Hide set bamboo copies standing in the camera-to-target corridor (or within
+    keep_r of the camera), so foreground stalks never fence the subject off.
+    Copies share the prototype meshes, so the copies themselves are hidden."""
+    ax, ay = float(cam_at[0]), float(cam_at[1])
+    vx = float(target[0]) - ax
+    vy = float(target[1]) - ay
+    vv = vx * vx + vy * vy
+    kept = stage.kept.get("set", {})
+    for culm, blades in zip(kept.get("culms", []), kept.get("blades", [])):
+        wx = float(culm.location.x) - ax
+        wy = float(culm.location.y) - ay
+        tt = 0.0 if vv <= 0 else max(0.0, min(1.0, (wx * vx + wy * vy) / vv))
+        near = math.hypot(wx - tt * vx, wy - tt * vy) < wide
+        if keep_r > 0 and math.hypot(wx, wy) < keep_r:
+            near = True
+        if near:
+            stage.hide(culm)
+            stage.hide(blades)
+
+
 FRAMES = 360
 SET = "earth_valley"
 CUES = {"stalk_snap": 0.5, "toss_catch": 4.0, "big_bite": 8.0, "tummy_pat": 11.0, "contented_sigh": 13.5}
@@ -82,7 +103,7 @@ def _arms(t):
     pat = mf.bump(f, 264, 14) + mf.bump(f, 288, 14)
     if pat > 0.01:
         arm = list(out["arm_r"])
-        want = mf.on_belly(1, 1.0)
+        want = mf.on_belly(1, 0.0)
         out["arm_r"] = tuple(arm[i] + (want[i] - arm[i]) * min(1.0, pat) for i in range(5))
     return out
 
@@ -359,7 +380,7 @@ def dress(stage):
     stage.mottle(_bone, "#6da84c", scale=6.0, detail=5.0, stretch=(1.0, 1.0, 7.0), sharp=0.35, rough=0.68)
     props._each_its_own(_bone)
     # Leaning on the hero clump within his reach, top towards him: where it is before the snap.
-    at = np.array([HERO[0] - 0.45, HERO[1] + 0.1, G(HERO[0], HERO[1]) + 0.35])
+    at = np.array([HERO[0] - 0.45, HERO[1] + 0.1, G(HERO[0], HERO[1]) + 0.02])
     kept["on_hero"] = np.array(Matrix.Translation(at) @ Matrix.Rotation(math.radians(28.0), 4, "Y")
                                @ Matrix.Rotation(math.radians(-115.0), 4, "Z"))
     kept["then"] = _then(stage)

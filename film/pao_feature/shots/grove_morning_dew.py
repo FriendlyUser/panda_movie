@@ -19,6 +19,27 @@ from kit.panda import mf
 from .. import moves, props
 from ..sets import valley_terrain as terrain
 
+def _clear_corridor(stage, cam_at, target, wide=1.1, keep_r=0.0):
+    """Hide set bamboo copies standing in the camera-to-target corridor (or within
+    keep_r of the camera), so foreground stalks never fence the subject off.
+    Copies share the prototype meshes, so the copies themselves are hidden."""
+    ax, ay = float(cam_at[0]), float(cam_at[1])
+    vx = float(target[0]) - ax
+    vy = float(target[1]) - ay
+    vv = vx * vx + vy * vy
+    kept = stage.kept.get("set", {})
+    for culm, blades in zip(kept.get("culms", []), kept.get("blades", [])):
+        wx = float(culm.location.x) - ax
+        wy = float(culm.location.y) - ay
+        tt = 0.0 if vv <= 0 else max(0.0, min(1.0, (wx * vx + wy * vy) / vv))
+        near = math.hypot(wx - tt * vx, wy - tt * vy) < wide
+        if keep_r > 0 and math.hypot(wx, wy) < keep_r:
+            near = True
+        if near:
+            stage.hide(culm)
+            stage.hide(blades)
+
+
 FRAMES = 300
 SET = "earth_valley"
 CUES = {"dew_plink": 1.0, "pao_sniff": 4.0, "happy_chuff": 9.0}
@@ -69,10 +90,11 @@ def _ball(stage, name, material):
 
 
 def dress(stage):
+    _clear_corridor(stage, CAM_B, STAND, wide=1.2, keep_r=1.3)
     kept = stage.kept
     shapes = kept["set"]["shapes"]
     # The hero stalk he pats: a clump copy east of his stand, unhidden.
-    hero = stage.copy(shapes["clump_culms"], at=(STAND[0] + 0.95, STAND[1] + 0.35, G(STAND[0] + 0.95, STAND[1] + 0.35) - 0.1),
+    hero = stage.copy(shapes["clump_culms"], at=(STAND[0] + 0.58, STAND[1] - 0.05, G(STAND[0] + 0.58, STAND[1] - 0.05) - 0.1),
                      turn=(0.0, 0.0, 25.0), name="s002_hero")
     stage.hide(hero, False)
     kept["hero"] = hero
@@ -107,7 +129,7 @@ def dress(stage):
     # Breathing fog on the leaf he sniffs at the end (by his nose at STAND, facing -y).
     fog_mat = props._chalky(stage.paint("s002_fog", "#eef2e2", rough=1.0), "#eef2e2", see=0.14, soft=True)
     fog = _ball(stage, "s002_fog", fog_mat)
-    fog.location = (STAND[0] - 0.15, STAND[1] - 0.62, STAND[2] + 0.95)
+    fog.location = (STAND[0] + 0.30, STAND[1] - 0.45, STAND[2] + 0.72)
     fog.scale = (0.16, 0.05, 0.12)
     fog.rotation_euler = (0.9, 0.0, 0.0)
     kept["fog"] = fog
@@ -133,7 +155,7 @@ def act(t):
     """Off-frame right; nose and ears slide in sniffing (f60); waddling in with head low;
     pats the hero stalk; sniffs a leaf and chuffs; up on tiptoe reaching for a high leaf."""
     sniff = fx.smooth(t, 3.8, 1.2) * (1.0 - fx.smooth(t, 6.4, 1.6))
-    if t < 8.8:
+    if t < 8.4:
         # Nose first: lead the whole body a paw's length ahead of its feet while sniffing in.
         lead = 0.16 * fx.smooth(t, 2.5, 1.0) * (1.0 - fx.smooth(t, 7.8, 1.0))
         pose = moves.walk(PATH, t, starts=2.5, speed=0.95)
@@ -159,7 +181,7 @@ def act(t):
     reach = fx.smooth(t, 10.0, 1.2)
     pose = dict(moves.alive(t), at=tuple(STAND),
                 heading=moves.turned(FINAL_HEADING, REACH_HEADING, reach))
-    pat = fx.smooth(t, 8.4, 0.7) * (1.0 - fx.smooth(t, 9.6, 0.8))
+    pat = fx.smooth(t, 8.2, 0.7) * (1.0 - fx.smooth(t, 9.6, 0.8))
     arm_r = mf.arm(58.0 * pat + 108.0 * reach, 42.0 * pat + 38.0 * reach, 12.0 * reach, 12.0)
     arm_l = mf.arm(70.0 * reach, 18.0 * reach, 4.0, 10.0)
     pose.update(arm_r=arm_r, arm_l=arm_l)

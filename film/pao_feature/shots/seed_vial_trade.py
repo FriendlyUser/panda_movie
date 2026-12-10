@@ -24,6 +24,27 @@ from .. import keepers, moves, props, world
 from ..sets import valley_terrain as terrain
 from .pebble_seed_jars import CAM_A, LOOK_A, PEBBLE_AT, PAO_STAND, TABLE, WS, _box, _jar
 
+def _clear_corridor(stage, cam_at, target, wide=1.1, keep_r=0.0):
+    """Hide set bamboo copies standing in the camera-to-target corridor (or within
+    keep_r of the camera), so foreground stalks never fence the subject off.
+    Copies share the prototype meshes, so the copies themselves are hidden."""
+    ax, ay = float(cam_at[0]), float(cam_at[1])
+    vx = float(target[0]) - ax
+    vy = float(target[1]) - ay
+    vv = vx * vx + vy * vy
+    kept = stage.kept.get("set", {})
+    for culm, blades in zip(kept.get("culms", []), kept.get("blades", [])):
+        wx = float(culm.location.x) - ax
+        wy = float(culm.location.y) - ay
+        tt = 0.0 if vv <= 0 else max(0.0, min(1.0, (wx * vx + wy * vy) / vv))
+        near = math.hypot(wx - tt * vx, wy - tt * vy) < wide
+        if keep_r > 0 and math.hypot(wx, wy) < keep_r:
+            near = True
+        if near:
+            stage.hide(culm)
+            stage.hide(blades)
+
+
 FRAMES = 360
 SET = "earth_valley"
 CUES = {"stalk_offered": 0.5, "vial_given": 8.0, "first_tick": 11.0, "shared_quiet": 14.0}
@@ -42,6 +63,7 @@ def camera(t):
 
 
 def dress(stage):
+    _clear_corridor(stage, CAM_A, TABLE, wide=1.6, keep_r=1.4)
     kept = stage.kept
     wood = stage.paint("s007_wood", "#7a5a3c", rough=0.9)
     dark = stage.paint("s007_dark", "#4a3a28", rough=0.95)
@@ -55,7 +77,8 @@ def dress(stage):
     stage.paint("pebble_orange", "#f2a633", rough=0.8)
     stage.glow("pebble_cyan", world.CYAN, 1.6, lights=False)
     stage.paint("pebble_steel", "#8c8f94", rough=0.35, metal=0.85)
-    stage.paint("pebble_crayon", "#cc4033", rough=0.7)
+    stage.paint("pebble_crayon", "#3a78ff", rough=0.7)
+    stage.paint("pebble_eye", "#0d0d0f", rough=0.35)
     pebble = keepers.bring(stage, "pebble")
     pebble.place(at=PEBBLE_AT, heading=-18.0)
     kept["pebble"] = pebble

@@ -23,6 +23,27 @@ from .. import keepers, moves, props, world
 from ..sets import valley_terrain as terrain
 from .pebble_seed_jars import _jar
 
+def _clear_corridor(stage, cam_at, target, wide=1.1, keep_r=0.0):
+    """Hide set bamboo copies standing in the camera-to-target corridor (or within
+    keep_r of the camera), so foreground stalks never fence the subject off.
+    Copies share the prototype meshes, so the copies themselves are hidden."""
+    ax, ay = float(cam_at[0]), float(cam_at[1])
+    vx = float(target[0]) - ax
+    vy = float(target[1]) - ay
+    vv = vx * vx + vy * vy
+    kept = stage.kept.get("set", {})
+    for culm, blades in zip(kept.get("culms", []), kept.get("blades", [])):
+        wx = float(culm.location.x) - ax
+        wy = float(culm.location.y) - ay
+        tt = 0.0 if vv <= 0 else max(0.0, min(1.0, (wx * vx + wy * vy) / vv))
+        near = math.hypot(wx - tt * vx, wy - tt * vy) < wide
+        if keep_r > 0 and math.hypot(wx, wy) < keep_r:
+            near = True
+        if near:
+            stage.hide(culm)
+            stage.hide(blades)
+
+
 FRAMES = 450
 SET = "earth_valley"
 CUES = {"horn_call": 3.25, "crawler_crest": 7.0, "last_look_back": 12.5, "green_swallowed": 16.5}
@@ -89,6 +110,7 @@ def _puff(stage, name, centre, radii, material):
 
 
 def dress(stage):
+    _clear_corridor(stage, CAM_A, LOOK_A, wide=1.8, keep_r=1.5)
     kept = stage.kept
     # Pebble beside Pao, backs three-quarter to camera.
     stage.paint("pebble_navy", "#22304f", rough=0.9)
@@ -96,7 +118,8 @@ def dress(stage):
     stage.paint("pebble_orange", "#f2a633", rough=0.8)
     stage.glow("pebble_cyan", world.CYAN, 1.6, lights=False)
     stage.paint("pebble_steel", "#8c8f94", rough=0.35, metal=0.85)
-    stage.paint("pebble_crayon", "#cc4033", rough=0.7)
+    stage.paint("pebble_crayon", "#3a78ff", rough=0.7)
+    stage.paint("pebble_eye", "#0d0d0f", rough=0.35)
     pebble = keepers.bring(stage, "pebble")
     pebble.place(at=PEBBLE_AT, heading=150.0)
     kept["pebble"] = pebble
@@ -153,8 +176,8 @@ def act(t):
     pose["head_yaw"] = pose.get("head_yaw", 0.0) + 26.0 * horn
     pose["ears"] = tuple((max(e[0], -4.0 * horn), e[1]) for e in pose.get("ears", ((0, 0), (0, 0))))
     clutch = fx.smooth(f, 168, 16)
-    pose["arm_l"] = mf.arm(34.0 * clutch + 16.0, 30.0 * clutch + 14.0, 22.0, 14.0)
-    pose["arm_r"] = mf.arm(34.0 * clutch + 16.0, 30.0 * clutch + 14.0, 22.0, 14.0)
+    pose["arm_l"] = mf.arm(10.0, 34.0 * clutch + 12.0, 30.0 * clutch + 8.0, 14.0)
+    pose["arm_r"] = mf.arm(10.0, 34.0 * clutch + 12.0, 30.0 * clutch + 8.0, 14.0)
     pose["head_nod"] = pose.get("head_nod", 0.0) + 7.0 * clutch
     look_back = fx.smooth(f, 296, 14) * (1.0 - fx.smooth(f, 412, 14))
     pose["head_yaw"] = pose.get("head_yaw", 0.0) - 30.0 * look_back
@@ -185,7 +208,7 @@ def tick(stage, t):
         x = RIDGE[0] - 6.5 * crest
         y = RIDGE[1] - 2.5 * crest
         root.location = (x, y, G(x, y) + 0.05)
-        root.rotation_euler = (0.0, 0.0, math.radians(195.0))
+        root.rotation_euler = (0.0, 0.0, math.radians(205.0))
     # Lamps bloom through the haze as it crests.
     glow_k = fx.smooth(f, 150, 30)
     for lamp in kept["crawler_lamps"]:

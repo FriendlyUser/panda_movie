@@ -20,6 +20,27 @@ from kit.panda import mf
 from .. import moves, props, world
 from ..sets import valley_terrain as terrain
 
+def _clear_corridor(stage, cam_at, target, wide=1.1, keep_r=0.0):
+    """Hide set bamboo copies standing in the camera-to-target corridor (or within
+    keep_r of the camera), so foreground stalks never fence the subject off.
+    Copies share the prototype meshes, so the copies themselves are hidden."""
+    ax, ay = float(cam_at[0]), float(cam_at[1])
+    vx = float(target[0]) - ax
+    vy = float(target[1]) - ay
+    vv = vx * vx + vy * vy
+    kept = stage.kept.get("set", {})
+    for culm, blades in zip(kept.get("culms", []), kept.get("blades", [])):
+        wx = float(culm.location.x) - ax
+        wy = float(culm.location.y) - ay
+        tt = 0.0 if vv <= 0 else max(0.0, min(1.0, (wx * vx + wy * vy) / vv))
+        near = math.hypot(wx - tt * vx, wy - tt * vy) < wide
+        if keep_r > 0 and math.hypot(wx, wy) < keep_r:
+            near = True
+        if near:
+            stage.hide(culm)
+            stage.hide(blades)
+
+
 FRAMES = 330
 SET = "earth_valley"
 CUES = {"water_stall": 1.25, "pao_follows": 5.0, "sprout_tremble": 8.0, "dry_dig": 11.0}
@@ -69,6 +90,8 @@ def _ball(stage, name, material):
 
 
 def dress(stage):
+    _clear_corridor(stage, CAM_A, SPROUT, wide=1.4, keep_r=1.2)
+    _clear_corridor(stage, CAM_A, PATH[-1], wide=1.2)
     kept = stage.kept
     # Cracked mud plates: low irregular slabs over the stream bed near the sprout.
     mud_mat = stage.paint("s005_mud", "#8a7a5e", rough=1.0)
@@ -148,8 +171,8 @@ def act(t):
     dig = fx.smooth(f, 238, 8) * (1.0 - fx.smooth(f, 296, 10))
     if dig > 0.01:
         work = math.sin(2 * math.pi * (f - 240) / 13.0)
-        pose["arm_l"] = mf.arm(38.0 + 14.0 * work, 52.0, 6.0, 16.0)
-        pose["arm_r"] = mf.arm(38.0 - 14.0 * work, 52.0, 6.0, 16.0)
+        pose["arm_l"] = mf.arm(-48.0 - 10.0 * work, 68.0, 6.0, 16.0)
+        pose["arm_r"] = mf.arm(-48.0 + 10.0 * work, 68.0, 6.0, 16.0)
         pose["crouch"] = pose.get("crouch", 0.0) + 7.0 * dig
         pose["bow"] = pose.get("bow", 0.0) + 9.0 * dig
         pose["head_nod"] = pose.get("head_nod", 0.0) + 8.0 * dig
@@ -157,7 +180,7 @@ def act(t):
     press = fx.smooth(f, 296, 10) * (1.0 - fx.smooth(f, 326, 4))
     if press > 0.01:
         pose["arm_r"] = acting.blend(dict(arm_r=pose.get("arm_r", mf.arm(0, 0, 0, 0))),
-                                     dict(arm_r=mf.arm(6.0, 68.0, 10.0, 4.0)), press)["arm_r"]
+                                     dict(arm_r=mf.arm(-30.0, 72.0, 10.0, 4.0)), press)["arm_r"]
         pose["crouch"] = pose.get("crouch", 0.0) + 5.0 * press
     # The decision: ears up, gaze off to the distance (frame left, upstream is left).
     decide = fx.smooth(f, 300, 18)

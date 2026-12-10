@@ -22,6 +22,27 @@ from kit.panda import mf
 from .. import moves, props
 from ..sets import valley_terrain as terrain
 
+def _clear_corridor(stage, cam_at, target, wide=1.1, keep_r=0.0):
+    """Hide set bamboo copies standing in the camera-to-target corridor (or within
+    keep_r of the camera), so foreground stalks never fence the subject off.
+    Copies share the prototype meshes, so the copies themselves are hidden."""
+    ax, ay = float(cam_at[0]), float(cam_at[1])
+    vx = float(target[0]) - ax
+    vy = float(target[1]) - ay
+    vv = vx * vx + vy * vy
+    kept = stage.kept.get("set", {})
+    for culm, blades in zip(kept.get("culms", []), kept.get("blades", [])):
+        wx = float(culm.location.x) - ax
+        wy = float(culm.location.y) - ay
+        tt = 0.0 if vv <= 0 else max(0.0, min(1.0, (wx * vx + wy * vy) / vv))
+        near = math.hypot(wx - tt * vx, wy - tt * vy) < wide
+        if keep_r > 0 and math.hypot(wx, wy) < keep_r:
+            near = True
+        if near:
+            stage.hide(culm)
+            stage.hide(blades)
+
+
 FRAMES = 270
 SET = "earth_valley"
 CUES = {"gust_comb": 2.25, "leaf_let_go": 5.0, "nose_landing": 7.5, "worried_huff": 10.0}
@@ -44,7 +65,8 @@ def camera(t):
     look = LOOK_A * (1.0 - up) + LOOK_UP * up
     close = fx.smooth(t, 9.6, 1.6)
     at = CAM + np.array([_DIR[0] * 1.1 * close, _DIR[1] * 1.1 * close, -0.08 * close])
-    return dict(at=tuple(at), look=tuple(look), lens=40.0, focus=4.6, blur=0.6)
+    return dict(at=tuple(at), look=tuple(look), lens=40.0,
+                focus=float(np.linalg.norm(STAND + np.array([0.0, 0.0, 0.75]) - at)), blur=0.6)
 
 
 def _ball(stage, name, material):
@@ -104,7 +126,8 @@ def act(t):
     pose["ears"] = tuple((max(e[0], 0.5 * stir * 10), e[1]) for e in pose.get("ears", ((0, 0), (0, 0))))
     # Follow the falling leaf up (f120-f179), then freeze cross-eyed on his nose.
     follow = fx.smooth(f, 118, 12) * (1.0 - fx.smooth(f, 176, 6))
-    pose = moves.look_at(pose, tuple(_leaf_pos(t)[0]), head=0.55)
+    if f < 178:
+        pose = moves.look_at(pose, tuple(_leaf_pos(t)[0]), head=0.55)
     pose["head_nod"] = pose.get("head_nod", 0.0) - 14.0 * follow
     pose["head_yaw"] = pose.get("head_yaw", 0.0) + 4.0 * follow
     landed = fx.smooth(f, 178, 4) * (1.0 - fx.smooth(f, 232, 6))
@@ -121,7 +144,8 @@ def act(t):
         pose["head_nod"] = pose.get("head_nod", 0.0) + 7.0 * huff
         pose["squash"] = pose.get("squash", 0.0) + 0.04 * huff
     pose = moves.face(pose, "sad", worried * 0.8)
-    pose["head_nod"] = pose.get("head_nod", 0.0) - 16.0 * worried   # up at the thinning canopy
+    pose["head_nod"] = pose.get("head_nod", 0.0) - 22.0 * worried   # up at the thinning canopy
+    pose["look"] = (pose.get("look", (0.0, 0.0))[0], 3.0 * worried)
     pose["ears"] = tuple((e[0] + 15.0 * worried, e[1] + 10.0 * worried) for e in pose.get("ears", ((0, 0), (0, 0))))
     return pose
 
@@ -142,7 +166,8 @@ def dress(stage):
     shape, faces = None, None
     # Amber shaft light slanting with the gust, strengthening through f54-f119.
     stage.shaft("s004_gustlight", at=(STAND[0] - 4.0, STAND[1] + 2.5, STAND[2] + 5.0),
-                look=(STAND[0] + 1.0, STAND[1] - 1.5, STAND[2] + 0.3), wide=2.2, strength=0.18)
+                look=(STAND[0] + 1.0, STAND[1] - 1.5, STAND[2] + 0.3), wide=1.6, strength=0.12)
+    _clear_corridor(stage, CAM, STAND, wide=1.2, keep_r=1.4)
 
 
 def tick(stage, t):
@@ -150,11 +175,19 @@ def tick(stage, t):
     f = t * 24.0
     gust = fx.smooth(f, 54, 30) * (1.0 - fx.smooth(f, 150, 40))
     # Dust threads crossing the light during the gust.
-    places, sizes = fx.fly(kept["gust"], max(0.0, t - CUES["gust_comb"]), pull=0.9,
+    _dt = t - CUES["gust_comb"]
+    places, there = fx.fly(kept["gust"], _dt, pull=0.9,
                            floor=STAND[2] + 0.05)
-    drift = np.array([1.6 * gust * max(0.0, t - CUES["gust_comb"]), 0.0, 0.0])
-    stage.motes("s004_gust", places + drift, sizes * (0.4 + 0.6 * gust),
-                material=kept["gust_mat"])
+    drift = np.array([1.6 * gust * max(0.0, _dt), 0.0, 0.0])
+    if np.any(there):
+        thing = props._motes(stage, "s004_gust", places[there] + drift,
+                             fx.fade(kept["gust"], _dt)[there] * (0.4 + 0.6 * gust),
+                             material=kept["gust_mat"], round_=True)
+        stage.hide(thing, False)
+    else:
+        thing = stage.shape("s004_gust", np.zeros((3, 3)) + np.array([0.0, 0.0, -60.0]),
+                            np.array([[0, 1, 2]]), material=kept["gust_mat"])
+        stage.hide(thing, True)
     # The leaf: held, yellowing, spiralling down, clinging, then flipped away.
     leaf = kept["leaf"]
     pos, u = _leaf_pos(t)

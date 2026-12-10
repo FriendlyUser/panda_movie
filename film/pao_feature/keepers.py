@@ -65,7 +65,8 @@ class Keeper:
                      @ Matrix.Rotation(math.radians(self.head_yaw), 4, "Z")
                      @ Matrix.Translation(-self.pivot))
         for key, thing in self.things.items():
-            thing.matrix_world = root @ (head_spin @ self.base[key] if key == "head" else self.base[key])
+            head_group = key in ("head", "face", "beak", "eyes", "eye_l", "eye_r", "ossicones", "ears")
+            thing.matrix_world = root @ (head_spin @ self.base[key] if head_group else self.base[key])
         return self
 
     def tick(self, t, head_yaw=0.0, lean=0.0, bob=0.0, breath=2.0):

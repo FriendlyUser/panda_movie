@@ -20,6 +20,27 @@ from kit.panda import mf
 from .. import props, world
 from ..sets import valley_terrain as terrain
 
+def _clear_corridor(stage, cam_at, target, wide=1.1, keep_r=0.0):
+    """Hide set bamboo copies standing in the camera-to-target corridor (or within
+    keep_r of the camera), so foreground stalks never fence the subject off.
+    Copies share the prototype meshes, so the copies themselves are hidden."""
+    ax, ay = float(cam_at[0]), float(cam_at[1])
+    vx = float(target[0]) - ax
+    vy = float(target[1]) - ay
+    vv = vx * vx + vy * vy
+    kept = stage.kept.get("set", {})
+    for culm, blades in zip(kept.get("culms", []), kept.get("blades", [])):
+        wx = float(culm.location.x) - ax
+        wy = float(culm.location.y) - ay
+        tt = 0.0 if vv <= 0 else max(0.0, min(1.0, (wx * vx + wy * vy) / vv))
+        near = math.hypot(wx - tt * vx, wy - tt * vy) < wide
+        if keep_r > 0 and math.hypot(wx, wy) < keep_r:
+            near = True
+        if near:
+            stage.hide(culm)
+            stage.hide(blades)
+
+
 FRAMES = 420
 SET = "earth_valley"
 CUES = {"wind_gust": 3.75, "valley_mist": 6.25, "dry_leaf_skitter": 11.0, "green_glimmer": 13.75}
@@ -80,10 +101,14 @@ def _glimmer_material(stage):
     emit.inputs["Color"].default_value = (0.24, 1.0, 0.48, 1.0)
     lw = tree.nodes.new("ShaderNodeLayerWeight")
     lw.inputs["Blend"].default_value = 0.35
+    inv = tree.nodes.new("ShaderNodeMath")
+    inv.operation = "SUBTRACT"
+    inv.inputs[0].default_value = 1.0
+    tree.links.new(lw.outputs["Facing"], inv.inputs[1])
     pw = tree.nodes.new("ShaderNodeMath")
     pw.operation = "POWER"
     pw.inputs[1].default_value = 3.0
-    tree.links.new(lw.outputs["Facing"], pw.inputs[0])
+    tree.links.new(inv.outputs["Value"], pw.inputs[0])
     mix = tree.nodes.new("ShaderNodeMixShader")
     tree.links.new(pw.outputs["Value"], mix.inputs["Fac"])
     tree.links.new(transp.outputs["BSDF"], mix.inputs[1])
@@ -168,7 +193,7 @@ def dress(stage):
     leaf_mat = stage.paint("s001_leaf", "#b88842", rough=1.0)
     kept["leaf"] = _quad(stage, "s001_leaf",
                          [(-0.11, 0, 0.0), (0.11, 0, 0.0), (0.05, 0.16, 0.03), (-0.05, 0.16, 0.03)], leaf_mat)
-    kept["leaf_home"] = (7.6, -14.2, terrain.ground(7.6, -14.2) + 0.85)
+    kept["leaf_home"] = (6.2, -13.4, terrain.ground(6.2, -13.4) + 0.55)
     # The last stalk swaying among the dead trunks: the laid culm nearest (1, 19).
     culms = stage.kept["set"]["culms"]
     near = min(culms, key=lambda o: (o.location.x - 1.0) ** 2 + (o.location.y - 19.0) ** 2)

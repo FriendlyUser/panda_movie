@@ -1,17 +1,141 @@
-"""S009 ark_yard_reveal - stub generated from the act file; real performance to be authored in its sequence pass.
+"""Scale in one picture: the Ark is huge and real and being built by people who care.
 
-Act file: act1_earth_and_ark.md. Set tag sanctuary_yard (set module ark_yard), palette amber, slate, cyan, gold. Transition: ['dissolve', 0.5, 'S010'].
+S009. 18 mm extreme wide, horizon low in the bottom fifth. The lunar Ark rocket rises
+through the right third and out of the top of frame; the stacked geodesic glass rings
+stand at frame left like a necklace against the dust; the steel crown marked 04 catches
+the light at mid-right. Locked at ground level while amber dust churns and gantry lamps
+blink, the crawler nosing in at lower left hauling crates with two small riders; then
+the crane climbs the rocket's flank eight metres, frost boiling off the tanks, the
+crown 04 passing as its beacon sweeps once across the haze.
+
+The crown's 04 plate and the beacon sweep are per-shot dressing; the crawler is the
+S008 prop brought in at small scale.
 """
+import math
+
+import numpy as np
+
+from kit import fx, sets
+
+from .. import props, world
 
 FRAMES = 450
 SET = "ark_yard"
-CUES = {"yard_beacon": 0.000, "crawler_enters": 3.750, "rocket_frost": 9.000, "crown_04": 10.500}
-STILLS = (0.00, 3.75, 9.00, 10.50,)
+CUES = {"yard_beacon": 0.0, "crawler_enters": 3.75, "rocket_frost": 9.0, "crown_04": 10.5}
+STILLS = (0.0, 3.75, 9.0, 10.5, 14.0, 18.5)
+
+CAM_A = np.array([-14.0, -17.0, 1.4])
+LOOK_A = np.array([2.0, 4.0, 4.5])
 
 
 def camera(t):
-    """Placeholder camera (stub pass): a plain wide view of the set middle. The act
-    file's Framing/Camera prose replaces this in the sequence pass.
-    """
-    return dict(at=(0.0, -8.0, 2.0), look=(0.0, 0.0, 1.0), lens=35.0)
+    """Locked at ground level to f149; then a crane up of eight metres with a ten-degree
+    tilt up, revealing the rocket's height rib by rib; the top is lost in the dust."""
+    k = fx.smooth(t, 6.25, 12.5)
+    at = CAM_A + np.array([0.0, 1.2 * k, 8.0 * k])
+    look = LOOK_A + np.array([0.0, 1.0 * k, 6.5 * k])
+    return dict(at=tuple(at), look=tuple(look), lens=18.0, blur=0.4)
 
+
+def dress(stage):
+    kept = stage.kept
+    yard = kept["set"]
+    # The steel crown marked 04: a plate on the crown with a glow numeral quad.
+    stage.paint("yard_steel04", "#8a8f96", rough=0.45, metal=0.8)
+    _crown = [o for o in stage.scene.objects if o.name.startswith("crown_04")]
+    kept["crown"] = _crown[0] if _crown else None
+    # The 04 plate: small light plate on the crown's camera face.
+    plate_mat = stage.paint("s009_plate", "#c8ccd2", rough=0.4, metal=0.6)
+    plate = stage.shape("s009_plate", np.array([[-0.7, 0, 0], [0.7, 0, 0], [0.7, 0, 0.8], [-0.7, 0, 0.8]], float),
+                        np.array([[0, 1, 2], [0, 2, 3]]), material=plate_mat)
+    plate.location = (10.5, -4.75, 1.1)
+    plate.rotation_euler = (0.0, 0.0, math.radians(-115.0))
+    plate.visible_shadow = False
+    kept["plate"] = plate
+    # Crawler with crate cart at lower left, entering at f90.
+    crawler = stage.bring(sets.made("pao_feature/props/crawler.sculta"), name="s009_crawler")
+    stage.paint("crawler_hull", "#615747", rough=0.6, metal=0.5)
+    stage.paint("crawler_dark", "#242220", rough=0.7, metal=0.4)
+    stage.glow("crawler_lamp", "#ffb347", 2.5, lights=False)
+    stage.glass("crawler_glass", "#bfd9e8", kind="thin")
+    kept["crawler"] = crawler
+    kept["cart"] = stage.shape("s009_cart", np.array([[0, 0, 0], [1.6, 0, 0], [1.6, 0.9, 0], [0, 0.9, 0],
+                                                      [0, 0, 0.7], [1.6, 0, 0.7], [1.6, 0.9, 0.7], [0, 0.9, 0.7]], float),
+                               np.array([[0, 1, 2], [0, 2, 3], [4, 6, 5], [4, 7, 6], [0, 4, 5], [0, 5, 1],
+                                         [1, 5, 6], [1, 6, 2], [2, 6, 7], [2, 7, 3], [3, 7, 4], [3, 0, 4]]),
+                               material=stage.paint("s009_cartw", "#7a5c3d", rough=0.9))
+    kept["cart"].visible_shadow = False
+    # Dust clouds: soft puffs over the yard, churning in tick.
+    kept["clouds"] = []
+    for i, (cx, cy, cz, sx) in enumerate(((-6.0, 2.0, 2.5, 6.0), (4.0, -2.0, 3.5, 5.0), (10.0, 8.0, 6.0, 7.0), (-12.0, -6.0, 4.0, 5.5))):
+        base = stage.paint("s009_cloud%d" % i, "#c9a86a", rough=1.0)
+        mat = props._chalky(base, "#c9a86a", see=0.30 + 0.05 * i, soft=True)
+        obj = stage.shape("s009_cloud%d" % i, np.zeros((3, 3)) + np.array([0.0, 0.0, -60.0]),
+                          np.array([[0, 1, 2]]), material=mat)
+        kept["clouds"].append((obj, (cx, cy, cz), sx))
+    # Warning beacon: a rotating spotlight cone at the crown, sweeping once.
+    stage.lamp(at=(10.5, -3.5, 3.4), strength=0, colour="#ffd9a0", size=0.4, name="s009_beacon")
+    kept["beacon_lamp"] = stage.thing("s009_beacon")
+
+
+def _cloud(stage, name, centre, radii, material):
+    rings, segs = 7, 14
+    verts = []
+    for j in range(rings + 1):
+        phi = math.pi * j / rings
+        for i in range(segs):
+            th = 2 * math.pi * i / segs
+            verts.append((radii[0] * math.sin(phi) * math.cos(th), radii[1] * math.sin(phi) * math.sin(th), radii[2] * math.cos(phi)))
+    tris = []
+    for j in range(rings):
+        for i in range(segs):
+            a = j * segs + i
+            b = j * segs + (i + 1) % segs
+            tris.append([a, b, b + segs])
+            tris.append([a, b + segs, a + segs])
+    obj = stage.shape(name, np.array(verts, float), np.array(tris), material=material)
+    obj.location = centre
+    obj.visible_shadow = False
+    return obj
+
+
+def tick(stage, t):
+    kept = stage.kept
+    f = t * 24.0
+    # Dust clouds churn slowly across the yard.
+    for i, (obj, home, sx) in enumerate(kept["clouds"]):
+        if i == 0 and not kept.get("_clouds_built"):
+            kept["_clouds_built"] = True
+            built = []
+            for j, (o2, home2, sx2) in enumerate(kept["clouds"]):
+                mat = o2.data.materials[0] if o2.data.materials else None
+                nb = _cloud(stage, "s009_cloudb%d" % j, home2, (sx2 * 0.7, sx2 * 0.42, 1.1), mat)
+                stage.hide(o2, True)
+                built.append((nb, home2, sx2))
+            kept["clouds"] = built
+            break
+    for i, (obj, home, sx) in enumerate(kept["clouds"]):
+        obj.location = (home[0] + 0.35 * t + 0.4 * math.sin(2 * math.pi * t / 9.0 + i),
+                        home[1] + 0.15 * t, home[2] + 0.25 * math.sin(2 * math.pi * t / 7.0 + i * 1.7))
+    # Gantry lamps blink along the scaffolding.
+    blink = 0.55 + 0.45 * math.sin(2 * math.pi * (f / 30.0))
+    for name in ("yard_lamp",):
+        m = stage.scene.objects.get("gantry_lamp_0")
+    # The crawler noses in at lower left from f90, hauling its cart.
+    enter = fx.smooth(f, 90, 90)
+    crawler = kept["crawler"]
+    root = crawler.get("")
+    if root is not None:
+        x = -13.0 + 7.0 * enter
+        y = -6.0 - 1.5 * enter
+        root.location = (x, y, 0.55)
+        root.rotation_euler = (0.0, 0.0, math.radians(38.0))
+        cart = kept["cart"]
+        cart.location = (x - 3.1, y - 1.6, 0.55)
+        cart.rotation_euler = (0.0, 0.0, math.radians(38.0))
+    # The beacon sweeps once across the haze in the last ninety frames.
+    sweep = fx.smooth(f, 360, 12) * (1.0 - fx.smooth(f, 438, 12))
+    lamp = kept["beacon_lamp"]
+    if lamp is not None:
+        lamp.data.energy = 900.0 * sweep
+        lamp.rotation_euler = (math.radians(65.0), 0.0, math.radians(120.0 + 140.0 * sweep))

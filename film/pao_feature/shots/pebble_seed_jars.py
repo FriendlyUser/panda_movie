@@ -23,6 +23,27 @@ from kit.panda import mf
 from .. import keepers, moves, props, world
 from ..sets import valley_terrain as terrain
 
+def _clear_corridor(stage, cam_at, target, wide=1.1, keep_r=0.0):
+    """Hide set bamboo copies standing in the camera-to-target corridor (or within
+    keep_r of the camera), so foreground stalks never fence the subject off.
+    Copies share the prototype meshes, so the copies themselves are hidden."""
+    ax, ay = float(cam_at[0]), float(cam_at[1])
+    vx = float(target[0]) - ax
+    vy = float(target[1]) - ay
+    vv = vx * vx + vy * vy
+    kept = stage.kept.get("set", {})
+    for culm, blades in zip(kept.get("culms", []), kept.get("blades", [])):
+        wx = float(culm.location.x) - ax
+        wy = float(culm.location.y) - ay
+        tt = 0.0 if vv <= 0 else max(0.0, min(1.0, (wx * vx + wy * vy) / vv))
+        near = math.hypot(wx - tt * vx, wy - tt * vy) < wide
+        if keep_r > 0 and math.hypot(wx, wy) < keep_r:
+            near = True
+        if near:
+            stage.hide(culm)
+            stage.hide(blades)
+
+
 FRAMES = 390
 SET = "earth_valley"
 CUES = {"tweezer_tick": 1.0, "pao_arrives": 3.25, "jar_seal": 8.25, "shared_smile": 9.5}
@@ -87,6 +108,7 @@ def _jar(stage, name, at, seed_at):
 
 
 def dress(stage):
+    _clear_corridor(stage, CAM_A, TABLE, wide=1.6, keep_r=1.4)
     kept = stage.kept
     wood = stage.paint("s006_wood", "#7a5a3c", rough=0.9)
     stage.mottle(wood, "#5e4630", scale=2.5, detail=5, bump=0.15, sharp=0.45)
@@ -102,7 +124,8 @@ def dress(stage):
     stage.paint("pebble_orange", "#f2a633", rough=0.8)
     stage.glow("pebble_cyan", world.CYAN, 1.6, lights=False)
     stage.paint("pebble_steel", "#8c8f94", rough=0.35, metal=0.85)
-    stage.paint("pebble_crayon", "#cc4033", rough=0.7)
+    stage.paint("pebble_crayon", "#3a78ff", rough=0.7)
+    stage.paint("pebble_eye", "#0d0d0f", rough=0.35)
     pebble = keepers.bring(stage, "pebble")
     pebble.place(at=PEBBLE_AT, heading=-18.0)
     kept["pebble"] = pebble
@@ -125,17 +148,26 @@ def dress(stage):
     for i in range(4):
         at = rail_at + np.array([-0.55 + 0.36 * i, 0.0, -0.28])
         jar = _jar(stage, "s006_rackjar%d" % i, at, at)
-        ring = stage.shape("s006_ring%d" % i, np.zeros((3, 3)) + np.array([0.0, 0.0, -60.0]),
-                           np.array([[0, 1, 2]]), material=stage.glow("s006_ring%d" % i, world.CYAN, 1.2, lights=False))
+        ring = stage.shape("s006_ring%d" % i, np.array([(0.052 * math.cos(a), 0.052 * math.sin(a), z) for z in (0.17, 0.20) for a in np.linspace(0, 2 * math.pi, 12, endpoint=False)], float),
+                           np.array([[j, (j + 1) % 12, j + 12] for j in range(12)] + [[(j + 1) % 12, (j + 1) % 12 + 12, j + 12] for j in range(12)]), material=stage.glow("s006_ring%d" % i, world.CYAN, 1.2, lights=False))
+        ring.location = tuple(at)
+        ring.visible_shadow = False
         kept["rack_jars"].append((jar, ring, tuple(at)))
     # The jar Pebble seals during the shot, and the one she offers Pao.
     kept["seal_jar"] = _jar(stage, "s006_sealjar", TABLE + np.array([0.30, 0.05, 0.03]), TABLE)
+    seal_ring_mat = stage.glow("s006_sealring", world.CYAN, 1.6, lights=False)
+    seal_ring = stage.shape("s006_sealring", np.array([(0.052 * math.cos(a), 0.052 * math.sin(a), z) for z in (0.17, 0.20) for a in np.linspace(0, 2 * math.pi, 12, endpoint=False)], float),
+                            np.array([[i, (i + 1) % 12, i + 12] for i in range(12)] + [[(i + 1) % 12, (i + 1) % 12 + 12, i + 12] for i in range(12)]), material=seal_ring_mat)
+    seal_ring.location = tuple(TABLE + np.array([0.30, 0.05, 0.03]))
+    seal_ring.visible_shadow = False
+    kept["seal_ring"] = seal_ring
+    kept["seal_ring_off"] = (0.30, 0.05, -60.0)
     kept["offer_jar"] = _jar(stage, "s006_offerjar", TABLE + np.array([9.0, 9.0, -60.0]), TABLE)
     # Gold lamp: post + glowing shade + warm point light.
-    lamp_at = TABLE + np.array([0.85, 0.25, 0.0])
+    lamp_at = TABLE + np.array([0.85, 0.42, 0.0])
     post = _box(stage, "s006_lamppost", lamp_at + np.array([0.0, 0.0, 0.22]), (0.05, 0.05, 0.44), dark)
     shade = stage.shape("s006_shade", np.array([[0.16, 0, 0], [0, 0.16, 0], [-0.16, 0, 0], [0, -0.16, 0], [0.05, 0, 0.14], [0, 0.05, 0.14], [-0.05, 0, 0.14], [0, -0.05, 0.14]], float),
-                        np.array([[0, 1, 4], [1, 2, 5], [2, 3, 6], [3, 0, 7], [4, 5, 6], [4, 6, 7]]),
+                        np.array([[0, 1, 4], [1, 2, 5], [2, 3, 6], [3, 0, 7], [4, 5, 6], [4, 6, 7], [5, 1, 2], [5, 2, 6], [6, 2, 3], [6, 3, 7]]),
                         material=stage.glow("s006_shade_g", world.GOLD, 2.2, lights=False))
     shade.location = tuple(lamp_at + np.array([0.0, 0.0, 0.48]))
     shade.visible_shadow = False
