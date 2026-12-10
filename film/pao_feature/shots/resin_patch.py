@@ -30,13 +30,13 @@ T1 = np.array([-0.7071, 0.7071, 0.0])
 T2 = np.cross(OUTV, T1)
 T2 = T2 / np.linalg.norm(T2)
 IMPACT = SOCKET + T1 * -1.1 + T2 * 0.85
-CAM_A = np.array([7.0, -4.0, 43.0])  # lower, under the east limb, looking NW-up at the socket
+CAM_A = np.array([7.5, -5.5, 42.6])  # east, lowered under the east limb, looking NW-up at the socket
 LOOK_A = np.array([4.0, 4.0, 45.5])
 LIP1 = np.array([1.5, 1.5, 47.6])
 LIP2 = np.array([3.2, 0.2, 47.9])
 KIBO_HOME = SOCKET - OUTV * 3.2 + T1 * -1.3
 FRANKIE_HOME = SOCKET - OUTV * 3.4 + T1 * 1.4
-PAO_AT = (6.9, 4.0, 43.2)  # east limb deck edge between camera and pane, ahead of the push path
+PAO_AT = (6.9, 4.0, 43.15)  # on the east deck slab (built in dress), between camera and pane
 
 
 def _ball(stage, name, centre, radii, material):
@@ -62,7 +62,7 @@ def _ball(stage, name, centre, radii, material):
 def camera(t):
     """Slowly tilting up with the ropes, ending close to the patch."""
     k = fx.smooth(t, 0.0, 12.0)
-    at = CAM_A + np.array([-2.0 * k, 3.0 * k, 0.6 * k])  # push NW-up toward the patch, staying east of the loft room and limbs
+    at = CAM_A + np.array([-1.5 * k, 3.0 * k, 0.6 * k])  # push NW-up toward the patch, under the limb
     look = LOOK_A * (1.0 - k) + (SOCKET + T1 * -0.8) * k
     return dict(at=tuple(at), look=tuple(look), lens=24.0, blur=0.4)
 
@@ -71,6 +71,7 @@ def dress(stage):
     kept = stage.kept
     stage.sky("#0a1220", 1.0)
     stage.sun(at=(0.35, 0.4, 0.85), strength=1.4, colour="#bcd2ee", soft=1.2, name="s037_sun")
+    stage.lamp(at=(0.0, 6.0, 46.0), strength=14, colour="#bcd2ee", size=1.2, name="s037_rim")  # cold rim on the hanging keepers
     _bark = stage.paint("s037_bark", "#5a4630", rough=0.95)
     for o in list(stage.scene.objects):
         n = o.name.lower()
@@ -80,25 +81,28 @@ def dress(stage):
             for si, m in enumerate(list(o.data.materials)):
                 if m is not None and "tree_bark" in m.name:
                     o.data.materials[si] = _bark
-    # Patch the loft's broken +x corner (ruin of 5000 years later) with one plank slab.
-    _box(stage, "s037_wallpatch", np.array([2.56, 2.0, 44.45]), (0.06, 2.8, 0.85), stage.paint("s037_patchm", "#7a5c3e", rough=0.95))
+    # Porch deck slab under Pao, on a support post down to a limb.
+    _box(stage, "s037_porchdeck", np.array([6.9, 4.0, 43.05]), (1.9, 1.5, 0.12), stage.paint("s037_deckm", "#8c6842", rough=0.95))
+    cs, ts = props._tube([(6.9, 4.0, 43.0), (6.9, 4.0, 40.6)], 0.14, around=8)
+    stage.shape("s037_porchpost", cs, ts, material=stage.paint("s037_deckm2", "#6a5138", rough=0.95))
     # The cracked pane + star (from S036, now faint under the work ahead) + frost ring.
     pane = stage.shape("s037_pane", np.array(LOCAL, float), np.array([[0, 1, 2]]),
                        material=stage.glow("s037_panem", "#b9d9f2", 0.22, lights=False))
     pane.location = tuple(SOCKET - OUTV * 0.05)
     pane.visible_shadow = False
     kept["hair_mat"] = stage.glow("s037_hairm", "#ffffff", 1.6, lights=False)
+    kept["hair0_mat"] = stage.glow("s037_hair0m", "#ffffff", 1.6, lights=False)  # ray 0 alone ticks at f288
     kept["hair"] = []
     base = IMPACT - OUTV * 0.32
     for i in range(9):
         ang = i * math.pi / 4.5 + 0.35
         dirv = T1 * math.cos(ang) + T2 * math.sin(ang)
-        reach = (1.25 + 0.45 * ((i * 37) % 3)) * (0.7 + 0.3 * ((i * 53) % 4) / 3.0)
+        reach = (1.25 + 0.45 * ((i * 37) % 3)) * 0.5 * (0.7 + 0.3 * ((i * 53) % 4) / 3.0)  # clamped inside the pane
         cs, ts = props._tube([tuple(base), tuple(base + dirv * reach)], 0.018, around=5)
-        h = stage.shape("s037_hair%d" % i, cs, ts, material=kept["hair_mat"])
+        h = stage.shape("s037_hair%d" % i, cs, ts, material=kept["hair0_mat"] if i == 0 else kept["hair_mat"])
         h.visible_shadow = False
         kept["hair"].append(h)
-    ring_pts = [tuple(base + (T1 * math.cos(a) + T2 * math.sin(a)) * 1.7) for a in np.linspace(0, 2 * math.pi, 25)]
+    ring_pts = [tuple(base + (T1 * math.cos(a) + T2 * math.sin(a)) * (0.75 * (1.0 + 0.08 * math.sin(a * 3 + 1.3)))) for a in np.linspace(0, 2 * math.pi, 25)]
     cs, ts = props._tube(ring_pts, 0.05, around=5)
     ring = stage.shape("s037_ring", cs, ts, material=props._chalky(stage.paint("s037_ringm", "#eef6ff", rough=1.0), "#eef6ff", see=0.45, soft=True))
     ring.visible_shadow = False
@@ -111,8 +115,14 @@ def dress(stage):
     patch = stage.shape("s037_patch", np.array([(0.95 * math.cos(a), 0.0, 0.95 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 16)] + [(0, 0, 0)], float),
                         np.array([[16, j, (j + 1) % 16] for j in range(16)]),
                         material=stage.glow("s037_patchm", "#ffb347", 0.15, lights=False))
-    patch.location = tuple(IMPACT - OUTV * 0.30)
-    patch.rotation_euler = (0.0, 0.0, 0.0)
+    try:  # align the disc flush to the pane basis (T1, OUTV, T2)
+        from mathutils import Matrix
+        _pm = Matrix.Identity(4)
+        _pm.col[0][:3] = tuple(T1); _pm.col[1][:3] = tuple(OUTV); _pm.col[2][:3] = tuple(T2)
+        _pm.translation = tuple(IMPACT - OUTV * 0.30)
+        patch.matrix_world = _pm
+    except Exception:
+        patch.location = tuple(IMPACT - OUTV * 0.30)
     patch.visible_shadow = False
     patch.scale = (0.001, 0.001, 0.001)
     kept["patch"] = patch
@@ -136,8 +146,8 @@ def dress(stage):
     kept["curlamp"] = lamp_box
     kept["lamp_face_mat"] = stage.glow("s037_lampfacem", "#ffb347", 0.0, lights=False)
     kept["lamp_lamp"] = stage.lamp(at=tuple(IMPACT - OUTV * 2.0), strength=0, colour="#ffb347", size=0.5, name="s037_curelamp")
-    kept["vent"] = fx.burst(26, 19, tuple(IMPACT - OUTV * 2.2), speed=0.7, up=0.4, spread=(0.4, 0.4, 0.4),
-                             size=(0.03, 0.09), life=(0.8, 1.6))
+    kept["vent"] = fx.burst(26, 19, tuple(IMPACT - OUTV * 2.2), speed=0.5, up=0.4, spread=(0.4, 0.4, 0.4),
+                             size=(0.10, 0.28), life=(0.8, 1.6))  # softer, larger vapour puffs
     kept["vent_mat"] = props._chalky(stage.paint("s037_ventm", "#eef2f8", rough=1.0), "#eef2f8", see=0.4, soft=True)
     # The two keepers in their harnesses.
     for nm, col in (("kibo_charcoal", "#33353a"), ("kibo_pale", "#b8b4a8"), ("kibo_harness", "#bf7333"), ("kibo_steel", "#8c8f94"),
@@ -201,8 +211,7 @@ def tick(stage, t):
                          arm_r_swing=44.0 * lk + 12.0, arm_l_swing=30.0 * lk + 10.0)
     # Resin patch grows and ambers f60-227; star dulls under it; whistle chokes off.
     pk = fx.smooth(f, 60, 84)
-    kept["patch"].scale = (max(0.001, pk), 1.0, max(0.001, pk))
-    kept["patch"].rotation_euler = (math.radians(80.0), 0.0, math.radians(45.0))
+    kept["patch"].scale = (max(0.001, pk), 1.0, max(0.001, pk))  # basis set in dress; scale only
     stage.glows(kept["hair_mat"], 1.6 * (1.0 - 0.8 * fx.smooth(f, 144, 80)))
     mk = 1.0 - fx.smooth(f, 144, 56)
     if mk > 0.02:
@@ -219,7 +228,7 @@ def tick(stage, t):
     # One hairline ticks under the cured patch at f288: a brief bright flicker.
     tickfl = mf.bump(f, 282, 12)
     if tickfl > 0.02:
-        stage.glows(kept["hair_mat"], 1.6 * 0.2 + 3.0 * tickfl)
+        stage.glows(kept["hair0_mat"], 0.4 + 3.2 * tickfl)  # only ray 0 ticks under the cured patch
     # Lamp exhaust vents white vapour f228+ (looping).
     if t >= 228 / 24.0:
         dtv = (t - 228 / 24.0) % 1.6

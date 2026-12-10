@@ -28,10 +28,10 @@ LOCAL = [tuple(np.array(c) - np.array(MID_MOON)) for c in CORNERS]
 T1 = np.array([-0.7071, 0.7071, 0.0])
 T2 = np.cross(OUTV, T1)
 T2 = T2 / np.linalg.norm(T2)
-IMPACT = SOCKET + T1 * -1.1 + T2 * 0.85
-CAM_A = SOCKET - OUTV * 17.0 + np.array([2.0, -6.0, 0.0])
+IMPACT = SOCKET + (np.array(LOCAL[0]) + np.array(LOCAL[1]) + np.array(LOCAL[2])) / 3.0  # pane incenter
+CAM_A = SOCKET - OUTV * 21.0 + np.array([2.0, -6.0, 0.0])
 LOOK_A = SOCKET.copy()
-CATWALK_AT = (SOCKET[0], SOCKET[1] - 1.2, SOCKET[2] - 5.6)
+CATWALK_AT = (SOCKET[0], SOCKET[1] - 1.2, SOCKET[2] - 7.5)  # dropped for true scale far below
 TWIGA_AT = (CATWALK_AT[0] + 0.8, CATWALK_AT[1] + 0.2, CATWALK_AT[2] + 0.2)
 PAO_AT = (CATWALK_AT[0] - 0.3, CATWALK_AT[1] - 0.2, CATWALK_AT[2] + 0.2)
 
@@ -70,7 +70,7 @@ def dress(stage):
             o.hide_render = o.hide_viewport = False  # the set's own pane, shown for the ECU
     # Our pane overlay on the inside face + frosted rim (reads at 85mm).
     pane = stage.shape("s036_pane", np.array(LOCAL, float), np.array([[0, 1, 2]]),
-                       material=stage.glow("s036_panem", "#b9d9f2", 0.30, lights=False))
+                       material=stage.glass("s036_panem", "#b9d9f2", kind="thin"))  # semi-transparent: stars/black read through
     pane.location = tuple(SOCKET - OUTV * 0.05)
     pane.visible_shadow = False
     kept["pane"] = pane
@@ -83,11 +83,11 @@ def dress(stage):
     for i, (p1, p2) in enumerate(((LOCAL[0], LOCAL[1]), (LOCAL[1], LOCAL[2]), (LOCAL[2], LOCAL[0]))):
         for j, tt in enumerate((0.3, 0.65)):
             c = np.array(p1) * (1 - tt) + np.array(p2) * tt
-            fb = _ball(stage, "s036_frost%d_%d" % (i, j), tuple(SOCKET - OUTV * 0.22 + c), (0.34, 0.30, 0.12), frost_mat)
+            fb = _ball(stage, "s036_frost%d_%d" % (i, j), tuple(SOCKET - OUTV * 0.22 + c), (0.28, 0.28, 0.05), frost_mat)  # thin rim frost discs
             fb.scale = (0.001, 0.001, 0.001)
             kept.setdefault("frosts", []).append(fb)
     # Impact flash + hairline star + frost ring + mist thread (rebuilt in tick).
-    kept["flash"] = _ball(stage, "s036_flash", tuple(IMPACT - OUTV * 0.35), (0.4, 0.4, 0.4),
+    kept["flash"] = _ball(stage, "s036_flash", tuple(IMPACT - OUTV * 0.35), (0.14, 0.14, 0.14),
                           stage.glow("s036_flashm", "#ffffff", 5.0, lights=False))
     kept["flash"].scale = (0.001, 0.001, 0.001)
     kept["flash_lamp"] = stage.lamp(at=tuple(IMPACT - OUTV * 1.2), strength=0, colour="#ffffff", size=0.4, name="s036_flashlamp")
@@ -137,7 +137,7 @@ def tick(stage, t):
         fb.scale = (s, s, s)
     # Fragment kiss: white flash f48 (bump peaks f53, the f54 cue).
     fl = mf.bump(f, 48, 10)
-    kept["flash"].scale = (max(0.001, fl * 2.4),) * 3
+    kept["flash"].scale = (max(0.001, fl * 1.6),) * 3
     kept["flash_lamp"].data.energy = 70.0 * fl
     # Hairline star: three races with stops, f54-119.
     grow = fx.smooth(f, 54, 20) * 0.34 + fx.smooth(f, 80, 18) * 0.33 + fx.smooth(f, 104, 15) * 0.33
@@ -146,15 +146,15 @@ def tick(stage, t):
     for i in range(9):
         ang = i * math.pi / 4.5 + 0.35
         dirv = T1 * math.cos(ang) + T2 * math.sin(ang)
-        reach = (1.25 + 0.45 * ((i * 37) % 3)) * grow * (0.7 + 0.3 * ((i * 53) % 4) / 3.0)
+        reach = (1.25 + 0.45 * ((i * 37) % 3)) * grow * 0.55 * (0.7 + 0.3 * ((i * 53) % 4) / 3.0)  # clamped inside the triangle
         cs, ts = props._tube([tuple(base), tuple(base + dirv * reach)], 0.016, around=5)
         stage.shape("s036_hair%d" % i, cs, ts, material=kept["hair_mat"])
     # Frost ring blooms around the star f120-191.
     rk = fx.smooth(f, 120, 71)
     if rk > 0.01:
-        rr_ring = 0.55 + 1.15 * rk
-        pts = [tuple(base + (T1 * math.cos(a) + T2 * math.sin(a)) * rr_ring) for a in np.linspace(0, 2 * math.pi, 21)]
-        cs, ts = props._tube(pts, 0.05, around=5)
+        rr_ring = 0.30 + 0.45 * rk  # max 0.75, strictly inside the pane
+        pts = [tuple(base + (T1 * math.cos(a) + T2 * math.sin(a)) * rr_ring * (1.0 + 0.08 * math.sin(a * 3 + 1.3) + 0.05 * math.sin(a * 7))) for a in np.linspace(0, 2 * math.pi, 25)]
+        cs, ts = props._tube(pts, 0.04, around=5)
         stage.shape("s036_ring", cs, ts, material=kept["ring_mat"])
     # Thin mist thread curls from the centre f150-239, wobbling with the whistle.
     mk = fx.smooth(f, 150, 80)

@@ -80,7 +80,7 @@ def dress(stage):
     kept["crack"] = stage.shape("s034_crack", np.array([[0, 0, 0], [0.05, 0, 0], [0, 0.05, 0]], float),
                                 np.array([[0, 1, 2]]), material=stage.glow("s034_crackm", "#ffffff", 2.0, lights=False))
     kept["crack"].visible_shadow = False
-    plume_mat = stage.glow("s034_plumem", "#dfeaf6", 0.9, lights=False)  # luminous vapour in vacuum light
+    plume_mat = stage.glow("s034_plumem", "#dfeaf6", 0.55, lights=False)  # luminous vapour in vacuum light
     kept["plume_mat"] = plume_mat
     kept["plume_burst"] = fx.burst(60, 19, tuple(IMPACT), speed=7.0, up=13.0, spread=(4.5, 4.5, 2.0),
                                     size=(2.5, 6.0), life=(2.2, 3.4))  # fanning air plume as recycled motes
@@ -91,22 +91,22 @@ def dress(stage):
         b.scale = (0.001, 0.001, 0.001)
         kept["flower"].append(b)
     # Red crown beacon + its wash on the dust.
-    kept["beacon"] = _ball(stage, "s034_beacon", tuple(IMPACT + np.array([3.5, 0.0, 3.8])), (2.2, 2.2, 2.2),
+    kept["beacon"] = _ball(stage, "s034_beacon", tuple(IMPACT + np.array([0.0, 0.0, 0.8])), (1.4, 1.4, 1.4),
                            stage.glow("s034_beaconm", "#ff2a1a", 0.0, lights=False))
     kept["beacon_mat"] = kept["beacon"].data.materials[0]
     kept["beacon_lamp"] = stage.lamp(at=tuple(IMPACT + np.array([0.0, -4.0, 3.0])), strength=0, colour="#ff2a1a", size=2.0, name="s034_beaconlamp")
     # Drifting dust in the foreground (recycled motes).
     kept["dust"] = fx.burst(50, 19, (-10.0, -30.0, -44.0), speed=0.5, up=0.1, spread=(25.0, 18.0, 2.0),
-                             size=(0.15, 0.5), life=(3.0, 5.0))
-    kept["dust_mat"] = props._chalky(stage.paint("s034_dustm", "#b9b4a8", rough=1.0), "#b9b4a8", see=0.5, soft=True)
+                             size=(0.08, 0.28), life=(3.0, 5.0))
+    kept["dust_mat"] = props._chalky(stage.paint("s034_dustm", "#8a857a", rough=1.0), "#8a857a", see=0.45, soft=True)  # dimmer foreground motes
 
 
 def tick(stage, t):
     kept = stage.kept
     f = t * 24.0
     # Impact flick at f48, crack racing f60-119 down the camera-facing meridian.
-    kept["spark"].scale = (max(0.001, mf.bump(f, 44, 16) * 1.6),) * 3
-    ck = fx.smooth(f, 60, 59)
+    kept["spark"].scale = (max(0.001, mf.bump(f, 50, 14) * 1.8),) * 3  # peak f57: flick reads at the f60 cue still
+    ck = fx.smooth(f, 56, 63)
     if ck > 0.01:
         az0 = math.atan2(CAM_A[0] - DOME2[0], CAM_A[1] - DOME2[1])
         n = max(2, int(ck * 12))
@@ -120,7 +120,7 @@ def tick(stage, t):
         cs, ts = props._tube(pts, 0.55, around=6)
         stage.shape("s034_crack", cs, ts, material=stage.glow("s034_crackm", "#ffffff", 2.0, lights=False))
     # Silent plume erupts f96+ as a fanning ghost flower of recycled motes (no gravity in vacuum).
-    pk = fx.smooth(f, 96, 30)
+    pk = fx.smooth(f, 88, 20)  # plume already fanning at the f96 cue
     fk = fx.smooth(f, 140, 90)  # ghost-flower head persists and spreads
     for i, b in enumerate(kept["flower"]):
         s = max(0.001, fk * (0.85 + 0.12 * i))

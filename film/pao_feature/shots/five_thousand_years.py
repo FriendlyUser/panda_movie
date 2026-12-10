@@ -26,16 +26,16 @@ STILLS = (2.50, 4.00, 10.00, 17.50, 24.50)
 CAM_A = np.array([-2.0, -2.7, 1.9])
 LOOK_A = np.array([1.2, 1.2, 1.35])
 TABLE = np.array([0.0, 0.2, 0.78])
-POD_ICON = np.array([0.55, 0.45, 0.95])
+POD_ICON = np.array([0.25, 0.45, 0.95])  # table shifted west: sightline to capsule + sleeping Pao opens
 SEED_AT = np.array([1.55, 1.2, 0.9])
 PAO_AT = (1.7, 1.86, 0.30)
 # (keeper, place, heading, yaw to pod, yaw to seed, yaw to pao)
 CREW = (
     ("twiga", (0.2, 1.6, 0.0), 8.0, 18.0, 35.0, 42.0),
-    ("frankie", (-1.3, 0.3, -0.30), 95.0, -15.0, -38.0, -48.0),
+    ("frankie", (-0.9, 0.9, -0.30), 55.0, -15.0, -38.0, -48.0),
     ("kibo", (1.7, -0.9, 0.0), 250.0, 12.0, -8.0, -18.0),
-    ("ember", (0.9, -1.3, -0.30), 211.0, -20.0, -42.0, -55.0),
-    ("pebble", (-1.0, -1.2, 0.0), 144.0, 25.0, 48.0, 55.0),
+    ("ember", (0.9, -1.3, -0.30), 232.0, -20.0, -42.0, -55.0),  # three-quarter to camera for the wrist-wipe
+    ("pebble", (-1.5, 0.2, 0.0), 95.0, 25.0, 48.0, 55.0),
 )
 
 
@@ -86,20 +86,20 @@ def dress(stage):
         pass
     # Council table + projector + pod icon.
     wood = stage.paint("s040_tablem", "#8c6842", rough=0.85)
-    _box(stage, "s040_tabletop", np.array([0.0, 0.2, 0.76]), (2.3, 1.5, 0.08), wood)
-    _box(stage, "s040_tableleg", np.array([0.0, 0.2, 0.37]), (0.18, 0.18, 0.74), wood)
-    _box(stage, "s040_projector", np.array([0.0, 0.2, 0.88]), (0.42, 0.42, 0.18), stage.paint("s040_projm", "#3c4046", rough=0.5, metal=0.7))
+    _box(stage, "s040_tabletop", np.array([-0.3, 0.2, 0.76]), (2.3, 1.5, 0.08), wood)
+    _box(stage, "s040_tableleg", np.array([-0.3, 0.2, 0.37]), (0.18, 0.18, 0.74), wood)
+    _box(stage, "s040_projector", np.array([-0.3, 0.2, 0.88]), (0.42, 0.42, 0.18), stage.paint("s040_projm", "#3c4046", rough=0.5, metal=0.7))
     kept["proj_mat"] = stage.glow("s040_projm2", world.CYAN, 1.2, lights=False)
-    _ball(stage, "s040_projlens", (0.0, 0.2, 0.99), (0.13, 0.13, 0.06), kept["proj_mat"])
+    _ball(stage, "s040_projlens", (-0.3, 0.2, 0.99), (0.13, 0.13, 0.06), kept["proj_mat"])
     _box(stage, "s040_podicon", POD_ICON - np.array([0.0, 0.0, 0.02]), (0.52, 0.30, 0.20), stage.paint("s040_podiconm", "#7d838c", rough=0.4, metal=0.7))
     kept["podstrip_mat"] = stage.glow("s040_podstripm", world.CYAN, 0.4, lights=False)
     _box(stage, "s040_podstrip", POD_ICON + np.array([0.0, 0.0, 0.11]), (0.44, 0.10, 0.04), kept["podstrip_mat"])
     # Stools for the seated keepers.
-    for i, (sx, sy) in enumerate(((-1.3, 0.3), (0.9, -1.3))):
+    for i, (sx, sy) in enumerate(((-0.9, 0.9), (0.9, -1.3))):
         _box(stage, "s040_stool%d" % i, np.array([sx, sy, 0.22]), (0.55, 0.5, 0.44), wood)
     # Holographic dusty Earth above the table, turning slowly, beam from the projector.
     kept["earth_mat"] = stage.glow("s040_earthm", "#7a94b8", 0.5, lights=False)
-    earth = _ball(stage, "s040_earth", (0.0, 0.2, 1.68), (0.30, 0.30, 0.30), kept["earth_mat"])
+    earth = _ball(stage, "s040_earth", (-0.3, 0.2, 1.68), (0.30, 0.30, 0.30), kept["earth_mat"])
     kept["earth"] = earth
     cont_mat = stage.glow("s040_contm", "#9a8668", 0.3, lights=False)
     for i, (dx, dy, dz) in enumerate(((0.17, -0.20, 0.16), (-0.21, -0.14, 0.10), (0.03, -0.28, -0.07), (-0.09, -0.24, 0.21), (0.24, -0.09, -0.17))):
@@ -109,7 +109,7 @@ def dress(stage):
     cone_t = [[0, 1 + i, 1 + (i + 1) % 14] for i in range(14)]
     beam = stage.shape("s040_beam", np.array(cone_v, float), np.array(cone_t, int),
                        material=stage.glow("s040_beamm", world.CYAN, 0.10, lights=False))
-    beam.location = (0.0, 0.2, 0.98)
+    beam.location = (-0.3, 0.2, 0.98)
     beam.scale = (0.34, 0.34, 0.80)
     beam.visible_shadow = False
     kept["beam"] = beam
@@ -117,7 +117,7 @@ def dress(stage):
     # Hard cyan readout above the projection.
     kept["text_mat"] = stage.glow("s040_textm", world.CYAN, 0.0, lights=False)
     try:
-        txt = stage.words("s040_years", "5,000 YEARS", at=(0.0, -0.8, 2.3), size=0.22, material=kept["text_mat"], turn=(90.0, 0.0, 0.0), font="mono")  # south of the bunk shelf, over the table
+        txt = stage.words("s040_years", "5,000 YEARS", at=(-0.3, -0.8, 2.3), size=0.22, material=kept["text_mat"], turn=(90.0, 0.0, 0.0), font="mono")  # south of the bunk shelf, over the table
         kept["years"] = txt
     except Exception:
         kept["years"] = None
@@ -163,7 +163,14 @@ def tick(stage, t):
     f = t * 24.0
     # Projection wakes f60, readout resolves f96; everything dims at the consensus f480+.
     wake = fx.smooth(f, 60, 30)
-    dim = 1.0 - 0.7 * fx.smooth(f, 480, 60)
+    dim = 1.0 - 0.92 * fx.smooth(f, 510, 70)  # projection dies right down; the lantern holds
+    kept["earth"].hide_render = kept["earth"].hide_viewport = wake < 0.03  # no black ball before the wake cue
+    kept["beam"].hide_render = kept["beam"].hide_viewport = wake < 0.03
+    if kept.get("years") is not None:
+        try:
+            kept["years"].hide_render = kept["years"].hide_viewport = fx.smooth(f, 96, 24) < 0.05
+        except Exception:
+            pass
     kept["earth"].rotation_euler = (0.35, 0.0, 0.14 * t)
     stage.glows(kept["earth_mat"], 0.55 * wake * dim)
     stage.glows(kept["beam_mat"], 0.22 * wake * dim)

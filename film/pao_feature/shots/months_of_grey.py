@@ -80,7 +80,7 @@ def _set_base(mat, rgb):
 def dress(stage):
     kept = stage.kept
     stage.sky("#7d8aa0", 0.9)  # pale slate dome light
-    stage.sun(at=(0.35, -0.25, 0.85), strength=2.6, colour="#ffe9b8", soft=1.6, name="s039_sun")
+    stage.sun(at=(0.35, -0.25, 0.85), strength=2.6, colour="#cfe8b8", soft=1.6, name="s039_sun")  # genuinely green at f0
     _bark = stage.paint("s039_bark", "#5a5148", rough=0.95)
     _silt = stage.paint("s039_silt", "#7a7668", rough=1.0)
     kept["grove_yellow"] = _lerp_mat(stage, "s039_grovey", "#9aa04e")
@@ -117,11 +117,11 @@ def dress(stage):
     kept["sensors"] = []
     post_mat = stage.paint("s039_postm", "#4c5258", rough=0.5, metal=0.7)
     for i, sx in enumerate((-9.0, -3.0, 3.0)):
-        sz = _g(sx, -6.8)
-        cs, ts = props._tube([(sx, -6.8, sz), (sx, -6.8, sz + 1.1)], 0.045, around=8)
+        sz = _g(sx, -12.5)
+        cs, ts = props._tube([(sx, -12.5, sz), (sx, -12.5, sz + 1.1)], 0.045, around=8)
         stage.shape("s039_sensorpost%d" % i, cs, ts, material=post_mat)
         em = stage.glow("s039_sensorm%d" % i, "#bfe3c8", 1.6, lights=False)
-        _ball(stage, "s039_sensor%d" % i, (sx, -6.8, sz + 1.18), (0.09, 0.09, 0.09), em)
+        _ball(stage, "s039_sensor%d" % i, (sx, -12.5, sz + 1.18), (0.09, 0.09, 0.09), em)
         kept["sensors"].append(em)
     # River strip (shrinks in tick) + mud + waterline rings + falling reeds.
     xs = np.linspace(-12.0, 10.0, 19)
@@ -229,9 +229,9 @@ def tick(stage, t):
     if sun is not None:
         sun.data.energy = 2.6 * (1.0 - 0.65 * dk)
         c = sun.data.color
-        c[0] = 1.0 * (1.0 - dk) + 0.62 * dk
-        c[1] = 0.91 * (1.0 - dk) + 0.70 * dk
-        c[2] = 0.72 * (1.0 - dk) + 0.80 * dk
+        c[0] = 0.72 * (1.0 - dk) + 0.62 * dk
+        c[1] = 1.0 * (1.0 - dk) + 0.70 * dk
+        c[2] = 0.68 * (1.0 - dk) + 0.80 * dk
     try:
         domeset.lantern(stage, 0.25, swing=1.5 * math.sin(2 * math.pi * t / 6.0))
     except Exception:
@@ -269,11 +269,11 @@ def tick(stage, t):
     # Bowl tips f340-372; the single crumb falls out at the cue.
     bowl = kept["bowl"]
     tipk = fx.smooth(f, 340, 32)
-    bowl.rotation_euler = (0.0, 0.0, 2.35 * tipk)
+    bowl.rotation_euler = (2.4 * tipk, 0.0, 0.2 * tipk)  # tips upside down (X axis, not a Z spin)
     bowl.location = tuple(kept["bowl_home"] + np.array([0.10 * tipk, 0.0, -0.06 * tipk]))
     crumb = kept["crumb"]
-    if f > 372:
-        ck2 = min(1.0, (f - 372) / 16.0)
+    if f >= 366:
+        ck2 = min(1.0, (f - 366) / 16.0)  # crumb already falling on the f372 cue
         crumb.location = (9.42, -5.0, kept["bowl_home"][2] + 0.08 - 0.42 * ck2 * ck2)
         crumb.scale = (1.0, 1.0, 1.0)
     # Ribbon wraps the post f408-470; the bell swings once with a decaying arc.

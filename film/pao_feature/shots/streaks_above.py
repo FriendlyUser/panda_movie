@@ -34,10 +34,9 @@ def _g(x, y):
     return float(terrain.ground(x, y))
 
 
-CAM_A = np.array([0.3, -19.0, 1.3])
-LOOK_A = np.array([3.5, 7.0, 8.3])  # elev ~15 deg: Twiga foreground lower frame, hairline pane upper frame
-TWIGA_AT = (0.8, -11.0, _g(0.8, -11.0))
-PAO_AT = (-0.4, -9.0, _g(-0.4, -9.0))
+CAM_A = np.array([0.5, -28.0, 1.8])
+LOOK_A = np.array([4.0, 8.0, 18.0])  # elev ~24 deg: glass/loft windows top, Twiga foreground lower-left
+TWIGA_AT = (-2.5, -19.0, _g(-2.5, -19.0))  # foreground west, clear of the ramp helix, head/ears in frame
 
 
 def _ball(stage, name, centre, radii, material):
@@ -68,7 +67,7 @@ def camera(t):
 def dress(stage):
     kept = stage.kept
     stage.sky("#05070d", 1.2)  # dome night: black beyond the glass
-    stage.sun(at=(0.35, 0.45, 0.8), strength=0.8, colour="#8fb4ff", soft=2.0, name="s033_moon")
+    stage.sun(at=(0.35, 0.45, 0.8), strength=0.45, colour="#8fb4ff", soft=2.0, name="s033_moon")  # darker night fill on trunk/Twiga
     _bark = stage.paint("s033_bark", "#4a3a28", rough=0.95)
     _silt = stage.paint("s033_silt", "#4a4238", rough=1.0)
     for o in list(stage.scene.objects):
@@ -105,9 +104,11 @@ def dress(stage):
     cross.location = (1.2, 2.85, 36.0)
     cross.visible_shadow = False
     kept["cross"] = cross
-    # The top-ring pane (true socket geometry) with frost rim, for the hairline kiss.
+    _ball(stage, "s033_lanternpt", (3.0, -6.0, 24.0), (0.16, 0.16, 0.16), stage.glow("s033_lanternm", "#ffc259", 2.4, lights=False))
+    # One subtle in-pane glint where the streak kisses the glass (the full star is S036's reveal).
     pane = stage.shape("s033_pane", np.array(LOCAL, float), np.array([[0, 1, 2]]),
-                       material=stage.glow("s033_panem", "#b9d9f2", 0.22, lights=False))
+                       material=stage.glow("s033_panem", "#b9d9f2", 0.12, lights=False))
+    pane.scale = (0.92, 0.92, 0.92)
     pane.location = tuple(IMPACT - OUTV * 0.3)
     pane.visible_shadow = False
     kept["pane"] = pane
@@ -129,9 +130,15 @@ def dress(stage):
     kept["streaks"] = []
     rng = np.random.default_rng(33)
     starts = [72, 108, 146, 170, 186, 202, 218, 234, 250, 264, 278, 284, 290, 296, 302, 308, 314, 320, 326, 332]
+    _preset = [(np.array([15.0, 35.0, 50.0]), np.array([70.0, -10.0, -20.0])),
+               (np.array([20.0, 30.0, 55.0]), np.array([60.0, -15.0, -22.0])),
+               (np.array([5.0, 45.0, 58.0]), np.array([80.0, -20.0, -24.0]))]  # first waves forced through clear frustum
     for i, t0 in enumerate(starts):
-        p0 = np.array([rng.uniform(-55, 25), rng.uniform(35, 75), rng.uniform(42, 68)])
-        d = np.array([rng.uniform(50, 90), rng.uniform(-25, 5), rng.uniform(-38, -18)])
+        if i < 3:
+            p0, d = _preset[i]
+        else:
+            p0 = np.array([rng.uniform(-45, 20), rng.uniform(25, 60), rng.uniform(38, 58)])
+            d = np.array([rng.uniform(55, 85), rng.uniform(-20, 0), rng.uniform(-25, -12)])
         s = _ball(stage, "s033_streak%d" % i, tuple(p0), (3.2, 0.10, 0.10), streak_mat)
         s.rotation_euler = (0.0, -math.atan2(d[2], math.hypot(d[0], d[1])), math.atan2(d[1], d[0]))
         s.scale = (0.02, 1.0, 1.0)
@@ -144,17 +151,6 @@ def dress(stage):
     kept["twiga"] = twiga
 
 
-def act(t):
-    """Pao seated beside Twiga, small and still, watching the sky with her."""
-    f = t * 24.0
-    base = moves.alive(t, seed=33)
-    pose = dict(base, at=PAO_AT, heading=178.0)  # standing beside Twiga, head/ears over the bottom edge
-    pose["head_nod"] = pose.get("head_nod", 0.0) - 20.0  # face up at the glass
-    freeze = fx.smooth(f, 168, 16)
-    pose["crouch"] = pose.get("crouch", 0.0) + 6.0 * freeze
-    pose["head_yaw"] = pose.get("head_yaw", 0.0) + 38.0 * fx.smooth(f, 276, 30)  # turns to watch Twiga run
-    pose["mouth"] = 0.25 * freeze
-    return pose
 
 
 def tick(stage, t):
@@ -179,11 +175,11 @@ def tick(stage, t):
             s.scale = (0.001, 0.001, 0.001)
     # Hairline star blooms in three races with stops (f185-275) after the kiss.
     grow = fx.smooth(f, 185, 25) * 0.34 + fx.smooth(f, 215, 20) * 0.33 + fx.smooth(f, 240, 22) * 0.33
-    stage.glows(kept["hair_mat"], 2.6 * fx.smooth(f, 185, 20))
+    stage.glows(kept["hair_mat"], 1.4 * fx.smooth(f, 185, 20))
     for i, h in enumerate(kept["hair"]):
         ang = i * math.pi / 4.0 + 0.3
         dirv = T1 * math.cos(ang) + T2 * math.sin(ang)
-        reach = (2.2 + 0.5 * ((i * 37) % 3)) * grow * 1.6 * (0.55 + 0.45 * ((i * 53) % 4) / 3.0)
+        reach = (2.2 + 0.5 * ((i * 37) % 3)) * grow * 0.55 * (0.55 + 0.45 * ((i * 53) % 4) / 3.0)  # subtle glint inside the pane
         _base = IMPACT - OUTV * 0.55  # inside face: camera side of the pane overlay
         cs, ts = props._tube([tuple(_base), tuple(_base + dirv * reach)], 0.06, around=5)
         stage.shape("s033_hair%d" % i, cs, ts, material=kept["hair_mat"])

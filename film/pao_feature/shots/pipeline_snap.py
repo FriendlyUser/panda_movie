@@ -87,7 +87,7 @@ def dress(stage):
     stage.shape("s035_portring", cs, ts, material=darksteel)
     glass = stage.shape("s035_portglass", np.array([(0.5 * math.cos(a), 0.0, 0.5 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 14)] + [(0, 0, 0)], float),
                         np.array([[14, i, (i + 1) % 14] for i in range(14)]),
-                        material=stage.glow("s035_portm", "#9fc4e8", 0.18, lights=False))
+                        material=stage.glass("s035_portm", "#9fc4e8", kind="thin"))  # transparent: the snap outside reads through it
     glass.location = (-1.75, 14.05, 2.1)
     glass.visible_shadow = False
     kept["splats"] = []
@@ -98,13 +98,13 @@ def dress(stage):
         kept["splats"].append(sp)
     # Outside the porthole: dark backing + the silver pipeline to Dome-03, snapping at x=0.8.
     _box(stage, "s035_outback", np.array([0.5, 18.5, 2.0]), (14.0, 0.4, 6.0), stage.paint("s035_outm", "#2c3138", rough=1.0))
-    cs, ts = props._tube([(-4.5, 15.8, 2.1), (0.55, 15.8, 2.1)], 0.30, around=10)
+    cs, ts = props._tube([(-7.5, 15.8, 2.1), (-4.35, 15.8, 2.1)], 0.30, around=10)  # snap point on the porthole sightline
     stage.shape("s035_outpipeA", cs, ts, material=steel)
     cs, ts = props._tube([(0.0, 0.0, 0.0), (5.2, 0.1, 0.0)], 0.30, around=10)
     outb = stage.shape("s035_outpipeB", cs, ts, material=steel)
-    outb.location = (1.05, 15.8, 2.1)
+    outb.location = (-3.85, 15.8, 2.1)
     kept["outpipeB"] = outb
-    kept["snapburst"] = fx.burst(46, 19, (0.8, 15.8, 2.1), speed=3.0, up=2.0, spread=(1.6, 0.8, 1.6),
+    kept["snapburst"] = fx.burst(46, 19, (-4.1, 15.8, 2.1), speed=3.0, up=2.0, spread=(1.6, 0.8, 1.6),
                                   size=(0.05, 0.16), life=(0.8, 1.8))
     kept["snap_mat"] = props._chalky(stage.paint("s035_snapm", "#eef6ff", rough=1.0), "#eef6ff", see=0.5, soft=True)
     # Inside pipeline: stub through the collar + main run along the wall (flexes in tick).
@@ -124,11 +124,17 @@ def dress(stage):
     kept["needles"] = []
     face_mat = stage.paint("s035_facem", "#e8e4da", rough=0.6)
     for i, gx in enumerate((2.2, 3.4)):
-        disc = stage.shape("s035_gauge%d" % i, np.array([(0.30 * math.cos(a), 0.0, 0.30 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 16)] + [(0, -0.05, 0)], float),
+        disc = stage.shape("s035_gauge%d" % i, np.array([(0.20 * math.cos(a), 0.0, 0.20 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 16)] + [(0, -0.05, 0)], float),
                            np.array([[16, j, (j + 1) % 16] for j in range(16)]), material=face_mat)
         disc.location = (gx, 13.12, 2.45)
         needle_m = stage.paint("s035_needlem", "#c23a28", rough=0.5)
-        nd = stage.shape("s035_needle%d" % i, np.array([[-0.02, 0, -0.05], [0.02, 0, -0.05], [0.012, 0, 0.26], [-0.012, 0, 0.26]], float),
+        _bez = [(gx + 0.21 * math.cos(a), 5.10, 2.45 + 0.21 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 18)]
+        _cs2, _ts2 = props._tube(_bez, 0.028, around=6)
+        stage.shape("s035_bezel%d" % i, _cs2, _ts2, material=darksteel)
+        _arc = [(gx + 0.155 * math.cos(a), 5.06, 2.45 + 0.155 * math.sin(a)) for a in np.linspace(0.35, 1.25, 7)]  # red zone arc
+        _cs3, _ts3 = props._tube(_arc, 0.022, around=6)
+        stage.shape("s035_redarc%d" % i, _cs3, _ts3, material=stage.paint("s035_redzonem", "#c23a28", rough=0.6))
+        nd = stage.shape("s035_needle%d" % i, np.array([[-0.015, 0, -0.04], [0.015, 0, -0.04], [0.009, 0, 0.17], [-0.009, 0, 0.17]], float),
                          np.array([[0, 1, 2], [0, 2, 3]]), material=needle_m)
         nd.location = (gx, 13.02, 2.45)
         nd.visible_shadow = False
@@ -141,7 +147,7 @@ def dress(stage):
         fb.scale = (0.001, 0.001, 0.001)
         kept["frosts"].append(fb)
     # Red emergency shutter + housing + alarm strip/lamp.
-    _box(stage, "s035_housing", np.array([0.9, 13.85, 4.05]), (2.6, 0.5, 0.5), darksteel)
+    _box(stage, "s035_housing", np.array([0.9, 13.85, 3.80]), (2.6, 0.5, 0.5), darksteel)
     shutter = _box(stage, "s035_shutter", np.array([0.0, 0.0, 0.0]), (2.4, 0.16, 1.7),
                    stage.paint("s035_shutterm", "#a83226", rough=0.7))  # built at origin: tick places it
     shutter.location = (0.9, 13.78, 3.55)
@@ -149,10 +155,10 @@ def dress(stage):
     kept["alarm_mat"] = stage.glow("s035_alarmm", "#ff3a28", 0.0, lights=False)
     strip = stage.shape("s035_alarmstrip", np.array([[-1.1, 0, -0.07], [1.1, 0, -0.07], [1.1, 0, 0.07], [-1.1, 0, 0.07]], float),
                         np.array([[0, 1, 2], [0, 2, 3]]), material=kept["alarm_mat"])
-    strip.location = (0.9, 13.62, 3.72)
+    strip.location = (0.9, 13.62, 3.55)
     strip.visible_shadow = False
     kept["alarm_lamp"] = stage.lamp(at=(0.9, 12.4, 3.1), strength=0, colour="#ff3a28", size=0.6, name="s035_alarm")
-    stage.lamp(at=(2.5, 12.3, 3.6), strength=30, colour="#ffd9a8", size=0.5, name="s035_work")
+    kept["work_lamp"] = stage.lamp(at=(2.5, 12.3, 3.6), strength=30, colour="#ffd9a8", size=0.5, name="s035_work")
     stage.lamp(at=(5.0, 6.0, 3.0), strength=9, colour="#ffd9a8", size=0.6, name="s035_fill")
     kept["dustsift"] = fx.burst(30, 19, (0.9, 13.7, 3.9), speed=0.25, up=-0.2, spread=(0.9, 0.25, 0.2),
                                  size=(0.02, 0.05), life=(1.2, 2.4))
@@ -211,7 +217,8 @@ def tick(stage, t):
     alarm_on = fx.smooth(f, 84, 8)
     strobe = alarm_on * (0.55 + 0.45 * math.sin(f * 0.85))
     stage.glows(kept["alarm_mat"], 3.0 * strobe)
-    kept["alarm_lamp"].data.energy = 42.0 * strobe
+    kept["alarm_lamp"].data.energy = 150.0 * strobe
+    kept["work_lamp"].data.energy = 30.0 * (1.0 - 0.7 * fx.smooth(f, 132, 20))  # work light dies back on the slam
     if t >= 84 / 24.0:
         dtd = (t - 84 / 24.0) % 2.4
         places, there = fx.fly(kept["dustsift"], dtd, pull=fx.EARTH, floor=2.6)

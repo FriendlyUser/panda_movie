@@ -24,10 +24,10 @@ STILLS = (1.50, 6.00, 10.50, 15.00, 17.00)
 CAM_A = np.array([-2.2, -5.4, 2.1])
 LOOK_A = np.array([4.5, 0.5, 1.0])  # low axis: Pao at the railing in frame early, cells towering right
 EMBER_AT = (-0.6, -3.6, 0.0)
-EMBER_GLASS = (5.0, -3.8, 0.0)
+EMBER_GLASS = (5.65, -2.0, 0.0)  # at the second cell's glass, in the end frame with the far cyan cell
 PAO_AT = (1.6, -3.4, 0.0)  # east end of the railing, clear of the push-past path
 CELL_YS = (-3.8, -2.0, -0.2, 1.6, 3.4, 5.0)
-DIE_F = (150.0, 186.0, 222.0, 258.0, 294.0, 99999.0)  # last cell (cyan) never dies
+DIE_F = (138.0, 166.0, 194.0, 222.0, 250.0, 99999.0)  # last cell (cyan) never dies; cues read on the stills
 
 
 def _ball(stage, name, centre, radii, material):
@@ -66,11 +66,12 @@ def dress(stage):
     # The cryo-pods of the set are not in this beat (they belong to the sleep to come).
     for o in list(stage.scene.objects):
         n = o.name.lower()
-        if "pod" in n or "cryo" in n:
+        if "pod" in n or "cryo" in n or any(s in n for s in ("readout", "vaultblade", "mist", "fog")):
             o.hide_render = o.hide_viewport = True
     try:
         from ..sets import vault as vaultset
         vaultset.power(stage, 0.0)
+        vaultset.lamp(stage, 0.0)
     except Exception:
         pass
     # Railing in front of Ember/Pao.
@@ -81,12 +82,13 @@ def dress(stage):
         _box(stage, "s038_railpost%d" % i, np.array([rx, -3.1, 0.48]), (0.07, 0.07, 0.95), rail_mat)
     # Six power cells along the +x wall, glass fronts facing the aisle (-x).
     cab_mat = stage.paint("s038_cab", "#3a4046", rough=0.55, metal=0.7)
-    glass_mat = stage.paint("s038_glass", "#141c24", rough=0.12, metal=0.65)
+    glass_mat = stage.paint("s038_glass", "#141c24", rough=0.35, metal=0.4)
     kept["eyes"] = []
     kept["cell_lamps"] = []
     for i, cy in enumerate(CELL_YS):
         _box(stage, "s038_cell%d" % i, np.array([6.9, cy, 1.3]), (1.05, 1.5, 2.6), cab_mat)
-        _box(stage, "s038_cellglass%d" % i, np.array([6.34, cy, 1.3]), (0.06, 1.2, 2.0), glass_mat)
+        stage.shape("s038_cellglass%d" % i, np.array([(6.34, cy - 0.6, 0.3), (6.34, cy + 0.6, 0.3), (6.34, cy + 0.6, 2.3), (6.34, cy - 0.6, 2.3)], float),
+                    np.array([[0, 1, 2], [0, 2, 3]]), material=glass_mat)  # flat quad, flat normals
         _box(stage, "s038_celltop%d" % i, np.array([6.9, cy, 2.68]), (0.9, 1.3, 0.16), cab_mat)
         hue = world.CYAN if i == 5 else "#ff3a28"
         em = stage.glow("s038_eye%d" % i, hue, 2.0, lights=False)
@@ -94,7 +96,7 @@ def dress(stage):
         kept["eyes"].append((em, eye))
         kept["cell_lamps"].append(stage.lamp(at=(5.85, cy, 2.1), strength=10, colour=hue, size=0.35, name="s038_celllamp%d" % i))
     # Handprint fog disc on the nearest cell glass (appears at the palm press).
-    kept["handprint"] = _ball(stage, "s038_handprint", (6.26, -3.8, 1.45), (0.03, 0.30, 0.36),
+    kept["handprint"] = _ball(stage, "s038_handprint", (6.26, -2.0, 1.45), (0.03, 0.30, 0.36),
                               props._chalky(stage.paint("s038_handm", "#dfeaf2", rough=1.0), "#dfeaf2", see=0.45, soft=True))
     kept["handprint"].scale = (0.001, 0.001, 0.001)
     # Ember + Pao at the railing.
@@ -160,5 +162,5 @@ def tick(stage, t):
             fl = (1.0 + 0.15 * math.sin(2 * math.pi * 3.0 * t)) * dim
             th.scale = (fl, fl, fl)
     # Handprint fog blooms on the glass under her palm.
-    hp = fx.smooth(f, 408, 14)
+    hp = fx.smooth(f, 388, 20)  # fog already blooming when the f408 cue hits
     kept["handprint"].scale = (max(0.001, hp), max(0.001, hp), max(0.001, hp))
