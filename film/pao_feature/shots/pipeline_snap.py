@@ -92,7 +92,7 @@ def dress(stage):
     glass.visible_shadow = False
     kept["splats"] = []
     splat_mat = props._chalky(stage.paint("s035_splatm", "#eef6ff", rough=1.0), "#eef6ff", see=0.45, soft=True)
-    for i, (sx, sz, sr) in enumerate(((-2.0, 2.3, 0.30), (-1.45, 1.9, 0.22), (-1.8, 2.45, 0.16))):
+    for i, (sx, sz, sr) in enumerate(((-1.95, 2.3, 0.18), (-1.45, 1.95, 0.13), (-1.8, 2.4, 0.10))):  # splats fit inside the ring
         sp = _ball(stage, "s035_splat%d" % i, (sx, 13.82, sz), (sr, 0.03, sr * 0.8), splat_mat)
         sp.scale = (0.001, 0.001, 0.001)
         kept["splats"].append(sp)
@@ -104,8 +104,9 @@ def dress(stage):
     outb = stage.shape("s035_outpipeB", cs, ts, material=steel)
     outb.location = (-3.85, 15.8, 2.1)
     kept["outpipeB"] = outb
-    kept["snapburst"] = fx.burst(46, 19, (-4.1, 15.8, 2.1), speed=3.0, up=2.0, spread=(1.6, 0.8, 1.6),
-                                  size=(0.05, 0.16), life=(0.8, 1.8))
+    kept["snapburst"] = fx.burst(46, 19, (-4.1, 15.8, 2.1), speed=2.5, up=1.2, spread=(1.2, 0.6, 1.2),
+                                  size=(0.10, 0.30), life=(1.2, 2.4))  # bigger frost crystals read through the porthole glass
+    stage.lamp(at=(-4.1, 17.5, 3.5), strength=20, colour="#cfe0f2", size=0.8, name="s035_outlamp")  # lit exterior for the snap
     kept["snap_mat"] = props._chalky(stage.paint("s035_snapm", "#eef6ff", rough=1.0), "#eef6ff", see=0.5, soft=True)
     # Inside pipeline: stub through the collar + main run along the wall (flexes in tick).
     cs, ts = props._tube([(0.9, 15.2, 2.2), (0.9, 13.55, 2.2)], 0.34, around=12)
@@ -128,10 +129,10 @@ def dress(stage):
                            np.array([[16, j, (j + 1) % 16] for j in range(16)]), material=face_mat)
         disc.location = (gx, 13.12, 2.45)
         needle_m = stage.paint("s035_needlem", "#c23a28", rough=0.5)
-        _bez = [(gx + 0.21 * math.cos(a), 5.10, 2.45 + 0.21 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 18)]
+        _bez = [(gx + 0.21 * math.cos(a), 13.10, 2.45 + 0.21 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 18)]
         _cs2, _ts2 = props._tube(_bez, 0.028, around=6)
         stage.shape("s035_bezel%d" % i, _cs2, _ts2, material=darksteel)
-        _arc = [(gx + 0.155 * math.cos(a), 5.06, 2.45 + 0.155 * math.sin(a)) for a in np.linspace(0.35, 1.25, 7)]  # red zone arc
+        _arc = [(gx + 0.155 * math.cos(a), 13.06, 2.45 + 0.155 * math.sin(a)) for a in np.linspace(0.35, 1.25, 7)]  # red zone arc
         _cs3, _ts3 = props._tube(_arc, 0.022, around=6)
         stage.shape("s035_redarc%d" % i, _cs3, _ts3, material=stage.paint("s035_redzonem", "#c23a28", rough=0.6))
         nd = stage.shape("s035_needle%d" % i, np.array([[-0.015, 0, -0.04], [0.015, 0, -0.04], [0.009, 0, 0.17], [-0.009, 0, 0.17]], float),
@@ -189,8 +190,8 @@ def tick(stage, t):
     # Outside pipe snaps at f36: far segment droops, frost plume sprays, splats hit the glass.
     kept["outpipeB"].rotation_euler = (0.10 * fx.smooth(f, 36, 12), -0.16 * fx.smooth(f, 36, 12), 0.0)
     if t >= 36 / 24.0:
-        dtp = (t - 36 / 24.0) % 1.8
-        places, there = fx.fly(kept["snapburst"], dtp, pull=fx.EARTH, floor=1.2)
+        dtp = (t - 36 / 24.0) % 2.4
+        places, there = fx.fly(kept["snapburst"], dtp, pull=0.0, floor=1.2)  # vacuum drift: plume hangs in the porthole view
         if np.any(there):
             thing = props._motes(stage, "s035_snap", places[there], fx.fade(kept["snapburst"], dtp)[there] * (1.0 - 0.7 * fx.smooth(f, 132, 40)),
                                  material=kept["snap_mat"], round_=True)

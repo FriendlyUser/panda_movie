@@ -35,7 +35,7 @@ CREW = (
     ("frankie", (-0.9, 0.9, -0.30), 55.0, -15.0, -38.0, -48.0),
     ("kibo", (1.7, -0.9, 0.0), 250.0, 12.0, -8.0, -18.0),
     ("ember", (0.9, -1.3, -0.30), 232.0, -20.0, -42.0, -55.0),  # three-quarter to camera for the wrist-wipe
-    ("pebble", (-1.5, 0.2, 0.0), 95.0, 25.0, 48.0, 55.0),
+    ("pebble", (-1.2, 0.55, 0.0), 85.0, 25.0, 48.0, 55.0),
 )
 
 
@@ -117,7 +117,7 @@ def dress(stage):
     # Hard cyan readout above the projection.
     kept["text_mat"] = stage.glow("s040_textm", world.CYAN, 0.0, lights=False)
     try:
-        txt = stage.words("s040_years", "5,000 YEARS", at=(-0.3, -0.8, 2.3), size=0.22, material=kept["text_mat"], turn=(90.0, 0.0, 0.0), font="mono")  # south of the bunk shelf, over the table
+        txt = stage.words("s040_years", "5,000 YEARS", at=(-0.3, -0.8, 2.16), size=0.22, material=kept["text_mat"], turn=(90.0, 0.0, 0.0), font="mono")  # south of the bunk shelf, clear of the push-in top crop
         kept["years"] = txt
     except Exception:
         kept["years"] = None
@@ -166,6 +166,9 @@ def tick(stage, t):
     dim = 1.0 - 0.92 * fx.smooth(f, 510, 70)  # projection dies right down; the lantern holds
     kept["earth"].hide_render = kept["earth"].hide_viewport = wake < 0.03  # no black ball before the wake cue
     kept["beam"].hide_render = kept["beam"].hide_viewport = wake < 0.03
+    for _co in list(stage.scene.objects):  # continent blobs ride with the globe, on and off
+        if _co.name.startswith("s040_cont"):
+            _co.hide_render = _co.hide_viewport = wake < 0.03
     if kept.get("years") is not None:
         try:
             kept["years"].hide_render = kept["years"].hide_viewport = fx.smooth(f, 96, 24) < 0.05

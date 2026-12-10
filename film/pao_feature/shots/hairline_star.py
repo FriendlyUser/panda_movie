@@ -29,9 +29,9 @@ T1 = np.array([-0.7071, 0.7071, 0.0])
 T2 = np.cross(OUTV, T1)
 T2 = T2 / np.linalg.norm(T2)
 IMPACT = SOCKET + (np.array(LOCAL[0]) + np.array(LOCAL[1]) + np.array(LOCAL[2])) / 3.0  # pane incenter
-CAM_A = SOCKET - OUTV * 21.0 + np.array([2.0, -6.0, 0.0])
-LOOK_A = SOCKET.copy()
-CATWALK_AT = (SOCKET[0], SOCKET[1] - 1.2, SOCKET[2] - 7.5)  # dropped for true scale far below
+CAM_A = SOCKET - OUTV * 24.0 + np.array([2.0, -6.0, 0.0])
+LOOK_A = SOCKET + np.array([0.0, 0.0, -1.2])  # look just below pane centre: tiny figures at the bottom edge stay in the 85mm field
+CATWALK_AT = (SOCKET[0], SOCKET[1] - 1.2, SOCKET[2] - 9.5)  # dropped far below: figures read small against the pane
 TWIGA_AT = (CATWALK_AT[0] + 0.8, CATWALK_AT[1] + 0.2, CATWALK_AT[2] + 0.2)
 PAO_AT = (CATWALK_AT[0] - 0.3, CATWALK_AT[1] - 0.2, CATWALK_AT[2] + 0.2)
 
@@ -83,7 +83,15 @@ def dress(stage):
     for i, (p1, p2) in enumerate(((LOCAL[0], LOCAL[1]), (LOCAL[1], LOCAL[2]), (LOCAL[2], LOCAL[0]))):
         for j, tt in enumerate((0.3, 0.65)):
             c = np.array(p1) * (1 - tt) + np.array(p2) * tt
-            fb = _ball(stage, "s036_frost%d_%d" % (i, j), tuple(SOCKET - OUTV * 0.22 + c), (0.28, 0.28, 0.05), frost_mat)  # thin rim frost discs
+            fb = _ball(stage, "s036_frost%d_%d" % (i, j), tuple(SOCKET - OUTV * 0.22 + c), (0.16, 0.16, 0.03), frost_mat)
+            try:  # align the thin disc to the pane plane (T1, T2, OUTV basis)
+                from mathutils import Matrix
+                _fm = Matrix.Identity(4)
+                _fm.col[0][:3] = tuple(T1); _fm.col[1][:3] = tuple(T2); _fm.col[2][:3] = tuple(OUTV)
+                _fm.translation = tuple(SOCKET - OUTV * 0.22 + c)
+                fb.matrix_world = _fm
+            except Exception:
+                pass  # thin rim frost discs
             fb.scale = (0.001, 0.001, 0.001)
             kept.setdefault("frosts", []).append(fb)
     # Impact flash + hairline star + frost ring + mist thread (rebuilt in tick).
@@ -146,13 +154,13 @@ def tick(stage, t):
     for i in range(9):
         ang = i * math.pi / 4.5 + 0.35
         dirv = T1 * math.cos(ang) + T2 * math.sin(ang)
-        reach = (1.25 + 0.45 * ((i * 37) % 3)) * grow * 0.55 * (0.7 + 0.3 * ((i * 53) % 4) / 3.0)  # clamped inside the triangle
+        reach = (1.25 + 0.45 * ((i * 37) % 3)) * grow * 0.26 * (0.7 + 0.3 * ((i * 53) % 4) / 3.0)  # <=0.55 m, strictly inside the triangle
         cs, ts = props._tube([tuple(base), tuple(base + dirv * reach)], 0.016, around=5)
         stage.shape("s036_hair%d" % i, cs, ts, material=kept["hair_mat"])
     # Frost ring blooms around the star f120-191.
     rk = fx.smooth(f, 120, 71)
     if rk > 0.01:
-        rr_ring = 0.30 + 0.45 * rk  # max 0.75, strictly inside the pane
+        rr_ring = 0.20 + 0.25 * rk  # max 0.45, strictly inside the pane
         pts = [tuple(base + (T1 * math.cos(a) + T2 * math.sin(a)) * rr_ring * (1.0 + 0.08 * math.sin(a * 3 + 1.3) + 0.05 * math.sin(a * 7))) for a in np.linspace(0, 2 * math.pi, 25)]
         cs, ts = props._tube(pts, 0.04, around=5)
         stage.shape("s036_ring", cs, ts, material=kept["ring_mat"])

@@ -22,7 +22,7 @@ CUES = {"vault_hum": 1.500, "first_cell_dies": 6.000, "cascade_dark": 10.500, "l
 STILLS = (1.50, 6.00, 10.50, 15.00, 17.00)
 
 CAM_A = np.array([-2.2, -5.4, 2.1])
-LOOK_A = np.array([4.5, 0.5, 1.0])  # low axis: Pao at the railing in frame early, cells towering right
+LOOK_A = np.array([5.5, 0.8, 1.0])  # aimed east: cell 0 (dies f138) inside the right edge from the first frame
 EMBER_AT = (-0.6, -3.6, 0.0)
 EMBER_GLASS = (5.65, -2.0, 0.0)  # at the second cell's glass, in the end frame with the far cyan cell
 PAO_AT = (1.6, -3.4, 0.0)  # east end of the railing, clear of the push-past path
@@ -96,8 +96,8 @@ def dress(stage):
         kept["eyes"].append((em, eye))
         kept["cell_lamps"].append(stage.lamp(at=(5.85, cy, 2.1), strength=10, colour=hue, size=0.35, name="s038_celllamp%d" % i))
     # Handprint fog disc on the nearest cell glass (appears at the palm press).
-    kept["handprint"] = _ball(stage, "s038_handprint", (6.26, -2.0, 1.45), (0.03, 0.30, 0.36),
-                              props._chalky(stage.paint("s038_handm", "#dfeaf2", rough=1.0), "#dfeaf2", see=0.45, soft=True))
+    kept["handprint"] = _ball(stage, "s038_handprint", (6.26, -2.0, 1.25), (0.02, 0.16, 0.20),
+                              props._chalky(stage.paint("s038_handm", "#dfeaf2", rough=1.0), "#dfeaf2", see=0.65, soft=True))  # small soft palm fog at palm height
     kept["handprint"].scale = (0.001, 0.001, 0.001)
     # Ember + Pao at the railing.
     for nm, col in (("ember_terra", "#cc6b33"), ("ember_dark", "#804226"), ("ember_iron", "#383534"), ("ember_eye", "#141212")):

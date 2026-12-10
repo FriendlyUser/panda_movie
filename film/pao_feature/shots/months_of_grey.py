@@ -48,7 +48,7 @@ def _ball(stage, name, centre, radii, material):
     return obj
 
 
-CAM_A = np.array([-4.0, -17.0, 2.6])  # south valley path, clear of grove/roots/ramp, looking north past the landscape
+CAM_A = np.array([-4.0, -17.0, 3.4])  # south valley path, raised over the ramp deck to the gardens
 CAM_B = np.array([17.0, -16.2, 2.4])
 PAO_AT = (8.6, -5.2, _g(8.6, -5.2))  # picnic bank on the river's south bank, north of the path
 BELL_AT = np.array([9.9, -4.8])
@@ -58,6 +58,8 @@ def camera(t):
     """One continuous lateral track east; late in the move the look pans back to Pao."""
     k = fx.smooth(t, 0.0, 21.25)
     at = CAM_A * (1.0 - k) + CAM_B * k
+    inw = fx.smooth(t * 24.0, 300, 110)  # curve inward f300-410 to ~4 m from Pao at the bank
+    at = at * (1.0 - inw) + np.array([12.0, -7.8, 1.9]) * inw
     look_track = at + np.array([2.0, 15.0, -2.2])  # pitched down: river foreground, ramp mid, gardens/trunk behind
     k2 = fx.smooth(t * 24.0, 300, 120)
     look = look_track * (1.0 - k2) + np.array([9.2, -5.2, 1.0]) * k2
@@ -109,9 +111,11 @@ def dress(stage):
             _ball(stage, "s039_crop%d_%d" % (i, j), (gx - 1.7 + 0.68 * j, gy, gz + 0.45), (0.26, 0.26, 0.20), kept["crop_mat"])
     # Own bamboo row on the north side of the path (the set grove is west/behind the track start).
     for i in range(10):
-        bx = 1.5 + 0.9 * i
+        bx = 1.5 + 0.9 * i + 0.30 * math.sin(i * 2.7)  # jittered spacing, varied lean/height: a row, not a fence
         bz0 = _g(bx, -3.5)
-        cs, ts = props._tube([(bx, -3.5, bz0), (bx + 0.12, -3.5, bz0 + 4.6)], 0.055, around=7)
+        lean = 0.35 * math.sin(i * 1.9)
+        hh = 3.9 + 0.8 * abs(math.sin(i * 1.3))
+        cs, ts = props._tube([(bx, -3.5, bz0), (bx + lean, -3.5, bz0 + hh)], 0.055, around=7)
         stage.shape("s039_bam%d" % i, cs, ts, material=kept["grove_yellow"])
     # Sensor lamps along the path (click down one by one in tick).
     kept["sensors"] = []

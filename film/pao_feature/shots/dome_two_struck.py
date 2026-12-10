@@ -82,12 +82,21 @@ def dress(stage):
     kept["crack"].visible_shadow = False
     plume_mat = stage.glow("s034_plumem", "#dfeaf6", 0.55, lights=False)  # luminous vapour in vacuum light
     kept["plume_mat"] = plume_mat
-    kept["plume_burst"] = fx.burst(60, 19, tuple(IMPACT), speed=7.0, up=13.0, spread=(4.5, 4.5, 2.0),
-                                    size=(2.5, 6.0), life=(2.2, 3.4))  # fanning air plume as recycled motes
-    flower_mat = props._chalky(stage.paint("s034_flowerm", "#eef4fa", rough=1.0), "#eef4fa", see=0.4, soft=True)
+    kept["plume_burst"] = fx.burst(60, 19, tuple(IMPACT), speed=4.0, up=5.0, spread=(3.0, 3.0, 1.2),
+                                    size=(1.5, 4.0), life=(2.2, 3.4))  # fanning air plume as recycled motes, kept below Earth
+    cone_mat = props._chalky(stage.paint("s034_conem", "#eef4fa", rough=1.0), "#eef4fa", see=0.35, soft=True)
+    cone_v = [(0.0, 0.0, 0.0)] + [(math.cos(a), math.sin(a), 1.0) for a in np.linspace(0, 2 * math.pi, 12, endpoint=False)]
+    cone_t = [[0, 1 + i, 1 + (i + 1) % 12] for i in range(12)]
+    pcone = stage.shape("s034_plumecone", np.array(cone_v, float), np.array(cone_t, int), material=cone_mat)
+    pcone.location = tuple(IMPACT)
+    pcone.rotation_euler = (0.46, 0.0, 0.0)
+    pcone.visible_shadow = False
+    pcone.scale = (0.001, 0.001, 0.001)
+    kept["plumecone"] = pcone
+    flower_mat = props._chalky(stage.paint("s034_flowerm", "#eef4fa", rough=1.0), "#eef4fa", see=0.3, soft=True)
     kept["flower"] = []
-    for i, off in enumerate(((0.0, -2.0, 13.0), (-5.0, -3.0, 10.0), (5.0, -2.0, 11.0), (-2.0, -6.0, 8.0))):
-        b = _ball(stage, "s034_flower%d" % i, tuple(IMPACT + np.array(off)), (6.0, 4.6, 3.6), flower_mat)
+    for i, off in enumerate(((0.0, -2.0, 9.0), (-4.0, -3.0, 7.0), (4.0, -2.0, 8.0), (-2.0, -5.0, 6.0))):
+        b = _ball(stage, "s034_flower%d" % i, tuple(IMPACT + np.array(off)), (4.5, 3.5, 2.8), flower_mat)
         b.scale = (0.001, 0.001, 0.001)
         kept["flower"].append(b)
     # Red crown beacon + its wash on the dust.
@@ -121,6 +130,7 @@ def tick(stage, t):
         stage.shape("s034_crack", cs, ts, material=stage.glow("s034_crackm", "#ffffff", 2.0, lights=False))
     # Silent plume erupts f96+ as a fanning ghost flower of recycled motes (no gravity in vacuum).
     pk = fx.smooth(f, 88, 20)  # plume already fanning at the f96 cue
+    kept["plumecone"].scale = (max(0.001, 2.0 + 13.0 * pk), max(0.001, 2.0 + 13.0 * pk), max(0.001, 4.0 + 13.0 * pk))  # fan stays below Earth's limb
     fk = fx.smooth(f, 140, 90)  # ghost-flower head persists and spreads
     for i, b in enumerate(kept["flower"]):
         s = max(0.001, fk * (0.85 + 0.12 * i))

@@ -29,8 +29,8 @@ LOCAL = [tuple(np.array(c) - np.array(MID_MOON)) for c in CORNERS]
 T1 = np.array([-0.7071, 0.7071, 0.0])
 T2 = np.cross(OUTV, T1)
 T2 = T2 / np.linalg.norm(T2)
-IMPACT = SOCKET + T1 * -1.1 + T2 * 0.85
-CAM_A = np.array([7.5, -5.5, 42.6])  # east, lowered under the east limb, looking NW-up at the socket
+IMPACT = SOCKET + (np.array(LOCAL[0]) + np.array(LOCAL[1]) + np.array(LOCAL[2])) / 3.0  # pane centroid, matches S036
+CAM_A = np.array([8.5, -6.5, 42.2])  # east, lowered under the east limb, looking NW-up at the socket
 LOOK_A = np.array([4.0, 4.0, 45.5])
 LIP1 = np.array([1.5, 1.5, 47.6])
 LIP2 = np.array([3.2, 0.2, 47.9])
@@ -112,7 +112,7 @@ def dress(stage):
                                np.array([[0, 1, 2]]), material=kept["mist_mat"])
     kept["mist"].visible_shadow = False
     # Resin patch disc: grows f60-144, clear then amber.
-    patch = stage.shape("s037_patch", np.array([(0.95 * math.cos(a), 0.0, 0.95 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 16)] + [(0, 0, 0)], float),
+    patch = stage.shape("s037_patch", np.array([(0.50 * math.cos(a), 0.0, 0.50 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 16)] + [(0, 0, 0)], float),  # r=0.50: stays inside the pane
                         np.array([[16, j, (j + 1) % 16] for j in range(16)]),
                         material=stage.glow("s037_patchm", "#ffb347", 0.15, lights=False))
     try:  # align the disc flush to the pane basis (T1, OUTV, T2)
@@ -202,7 +202,7 @@ def tick(stage, t):
     lamp_k = fx.smooth(f, 120, 60)
     kept["lamp_lamp"].location = tuple(fl_pos + OUTV * 0.6)
     kept["lamp_lamp"].data.energy = 55.0 * lamp_k
-    stage.glows(kept.get("patch_mat"), 0.15 + 1.1 * fx.smooth(f, 120, 60)) if kept.get("patch_mat") is not None else None
+    stage.glows(kept.get("patch_mat"), 0.35 + 0.75 * fx.smooth(f, 120, 60)) if kept.get("patch_mat") is not None else None  # translucent amber, not opaque disc
     # Kibo spreads (arm working), Frankie steadies the lamp.
     kept["kibo"].tick(t, head_yaw=10.0 * math.sin(f * 0.4) * reach, lean=10.0 * reach - 4.0,
                       bob=0.006 * math.sin(f * 0.5), arm_r_swing=52.0 * reach + 18.0 * math.sin(f * 0.9) * reach,
