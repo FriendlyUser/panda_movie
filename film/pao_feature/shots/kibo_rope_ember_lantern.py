@@ -25,13 +25,13 @@ SET = "ark_yard"
 CUES = {"carabiner_click": 0.5, "kibo_zip": 3.0, "lantern_hung": 6.5, "pao_chase": 9.0}
 STILLS = (0.5, 2.0, 3.0, 4.5, 6.5, 8.0, 9.0, 11.0, 13.0, 13.7)
 
-KIBO_TOP = np.array([-3.4, 5.8, 7.4])
-KIBO_LAND = np.array([1.2, 6.2, 4.6])
-EMBER_AT = (3.4, 6.9, 3.1)
-LANTERN_HOME = np.array([0.4, 6.4, 5.2])
+KIBO_TOP = np.array([-3.0, 5.4, 6.6])
+KIBO_LAND = np.array([-1.1, 5.8, 3.6])
+EMBER_AT = (1.8, 6.8, 3.0)
+LANTERN_HOME = np.array([-0.55, 6.0, 4.5])
 PAO_STAND = np.array([0.2, 4.6, 0.5])
-CAM_A = np.array([-1.5, 0.2, 2.2])
-LOOK_A = np.array([0.2, 5.6, 3.4])
+CAM_A = np.array([-0.8, 0.6, 1.9])
+LOOK_A = np.array([-0.6, 5.7, 3.3])
 
 
 def camera(t):
@@ -58,10 +58,10 @@ def dress(stage):
     stage.paint("ember_iron", "#383534", rough=0.6, metal=0.6)
     stage.glow("ember_lantern", "#ffc259", 2.0, lights=False)
     kibo = keepers.bring(stage, "kibo")
-    kibo.place(at=tuple(KIBO_TOP), heading=205.0)
+    kibo.place(at=tuple(KIBO_TOP), heading=168.0)
     kept["kibo"] = kibo
     ember = keepers.bring(stage, "ember")
-    ember.place(at=EMBER_AT, heading=215.0)
+    ember.place(at=EMBER_AT, heading=168.0)
     kept["ember"] = ember
     # The cargo rope: a long tube from the gantry top down-left across frame.
     rope_mat = stage.paint("s012_rope", "#857052", rough=1.0)
@@ -74,8 +74,7 @@ def dress(stage):
     kept["rope_pts"] = pts
     # The gold lantern (pao prop) hung centre, swinging in tick.
     kept["lantern"] = props._named(stage.bring(sets.made("pao_feature/props/lantern.sculta"), name="s012_lantern")) if hasattr(props, "_named") else None
-    stage.paint("lantern_glass", "#ffb347", rough=0.3)
-    stage.glow("lantern_glass", world.GOLD, 2.5, lights=False)
+    stage.glow("lantern_glass", world.GOLD, 2.5, lights=False)  # glow only: paint() would need a Principled node paint does not create after glow()
     kept["lantern_home"] = tuple(LANTERN_HOME)
     # Warm pool light under the lantern.
     stage.lamp(at=tuple(LANTERN_HOME + np.array([0.0, 0.0, -0.2])), strength=30, colour=world.GOLD, size=0.35, name="s012_pool")
@@ -132,8 +131,8 @@ def tick(stage, t):
     kibo = kept["kibo"]
     zipk = fx.smooth(f, 54, 77)
     pos = KIBO_TOP * (1.0 - zipk) + KIBO_LAND * zipk
-    pos = pos + np.array([0.0, 0.0, -0.5 * math.sin(math.pi * zipk)])
-    kibo.place(at=tuple(pos), heading=205.0 - 20.0 * zipk)
+    pos = pos + np.array([0.0, -0.65 * math.sin(math.pi * zipk), -0.5 * math.sin(math.pi * zipk)])
+    kibo.place(at=tuple(pos), heading=168.0 - 12.0 * zipk)
     kibo.tick(t, head_yaw=-14.0 * zipk, lean=-6.0 * zipk, bob=0.01 * math.sin(2 * math.pi * t / 2.6))
     # Ember: flame flicker (scale via rig bob), reaches to hang the lantern at f156.
     ember = kept["ember"]
@@ -146,8 +145,11 @@ def tick(stage, t):
         root = lantern.get("")
         home = kept["lantern_home"]
         if root is not None:
+            before = root.location.copy()
             root.location = (home[0] + 3.2 * math.sin(swing), home[1], home[2] + 1.1 * (1.0 - math.cos(swing)))
             root.rotation_euler = (0.0, swing, 0.0)
+            if abs(float(root.location.x) - before.x) < 1e-9 and abs(float(root.location.y) - before.y) < 1e-9 and abs(float(root.location.z) - before.z) < 1e-9:
+                root.location = home
     pool = kept.get("pool")
     if pool is not None:
         pool.data.energy = 30.0 * (0.75 + 0.25 * math.sin(swing * 3.0)) * fx.smooth(f, 156, 20)

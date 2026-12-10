@@ -27,10 +27,10 @@ CUES = {"paper_flat": 0.0, "crayon_fan": 1.25, "earth_drawn": 4.0, "sneeze": 8.5
 STILLS = (0.5, 1.25, 3.0, 4.5, 7.0, 8.5, 9.5, 11.0, 12.4)
 
 CRATE_TOP = np.array([-4.0, -1.0, 0.95])
-PEBBLE_AT = (-3.45, -0.55, 0.55)
+PEBBLE_AT = (-3.35, -0.35, 0.55)
 PAO_STAND = np.array([-4.9, -1.35, 0.5])
-CAM_A = CRATE_TOP + np.array([0.9, -2.6, 2.0])
-LOOK_A = CRATE_TOP + np.array([0.0, 0.3, -0.1])
+CAM_A = CRATE_TOP + np.array([0.55, -1.7, 1.35])
+LOOK_A = CRATE_TOP + np.array([-0.05, 0.25, -0.05])
 
 
 def camera(t):
@@ -40,7 +40,7 @@ def camera(t):
     tilt = 0.06 * fx.smooth(t, 9.0, 1.5)
     at = CAM_A + np.array([shake, 0.0, shake * 0.5])
     look = LOOK_A + np.array([0.0, tilt, -tilt])
-    return dict(at=tuple(at), look=tuple(look), lens=50.0, blur=0.5)
+    return dict(at=tuple(at), look=tuple(look), lens=50.0, blur=0.35)
 
 
 def _quad(stage, name, corners, material):
@@ -99,7 +99,7 @@ def dress(stage):
         cr = stage.shape("s013_cray%d" % i, np.array([[0, 0, 0], [0.016, 0, 0], [0.008, 0.17, 0.008], [-0.008, 0.17, 0.008]], float),
                          np.array([[0, 1, 2], [0, 2, 3]]), material=cm)
         cr.location = tuple(CRATE_TOP + np.array([0.62, -0.28 + 0.055 * i, 0.02]))
-        cr.rotation_euler = (math.radians(88.0), 0.0, math.radians(-18.0 + 7.0 * i))
+        cr.rotation_euler = (0.0, 0.0, math.radians(-62.0 + 9.0 * i))
         cr.visible_shadow = False
         kept["crayons"].append(cr)
     # Gold lamp in the corner.
@@ -121,7 +121,7 @@ def dress(stage):
     stage.paint("pebble_steel", "#8c8f94", rough=0.35, metal=0.85)
     stage.paint("pebble_crayon", "#cc4033", rough=0.7)
     pebble = keepers.bring(stage, "pebble")
-    pebble.place(at=PEBBLE_AT, heading=185.0)
+    pebble.place(at=PEBBLE_AT, heading=158.0)
     kept["pebble"] = pebble
 
 

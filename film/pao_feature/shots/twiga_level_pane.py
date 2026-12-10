@@ -26,18 +26,18 @@ SET = "ark_yard"
 CUES = {"level_tremble": 0.25, "bubble_center": 4.0, "moon_glint": 7.0, "pao_looks_up": 9.0}
 STILLS = (0.25, 2.0, 4.0, 7.0, 9.0, 11.0, 12.5, 13.7)
 
-TWIGA_AT = (-6.2, 3.4, 0.5)
-PANE_AT = np.array([-5.2, 3.9, 1.9])
-PAO_SIT = np.array([-5.35, 2.6, 0.5])
-CAM_A = np.array([-4.6, -2.4, 1.1])
-LOOK_A = np.array([-5.6, 3.4, 1.8])
+TWIGA_AT = (-7.3, 2.8, 0.5)
+PANE_AT = np.array([-6.45, 1.65, 1.9])
+PAO_SIT = np.array([-6.4, 0.85, 0.5])
+CAM_A = np.array([-2.9, -2.4, 1.05])
+LOOK_A = np.array([-6.4, 1.9, 1.8])
 
 
 def camera(t):
     """Locked low to f109; then a tilt up of fifteen degrees following her neck as she
     checks the level, ending with the Moon in the pane and her head above it."""
     k = fx.smooth(t, 4.6, 9.0)
-    look = LOOK_A + np.array([0.3 * k, 0.4 * k, 1.6 * k])
+    look = LOOK_A + np.array([0.3 * k, 0.4 * k, 2.0 * k])
     return dict(at=tuple(CAM_A), look=tuple(look), lens=35.0, blur=0.6)
 
 
@@ -48,7 +48,7 @@ def dress(stage):
     stage.paint("twiga_spot", "#734d29", rough=0.9)
     stage.paint("twiga_dark", "#61442a", rough=0.9)
     twiga = keepers.bring(stage, "twiga")
-    twiga.place(at=TWIGA_AT, heading=195.0)
+    twiga.place(at=TWIGA_AT, heading=155.0)
     kept["twiga"] = twiga
     # The triangular pane between her front hooves, and the cyan level on its edge.
     pane_mat = stage.glass("s011_pane", "#cfe6ff", kind="thin")
@@ -80,7 +80,7 @@ def dress(stage):
     _c = [(0.85 * math.cos(a), 0.85 * math.sin(a), 0.0) for a in th]
     moon = stage.shape("s011_moon", np.array(_c + [(0, 0, 0)], float),
                        np.array([[i, (i + 1) % 10, 10] for i in range(10)]), material=moon_mat)
-    moon.location = (PANE_AT[0] + 0.55, PANE_AT[1] + 6.0, PANE_AT[2] + 3.4)
+    moon.location = (PANE_AT[0] + 0.55, PANE_AT[1] + 6.0, PANE_AT[2] + 3.2)
     moon.rotation_euler = (math.radians(75.0), 0.0, 0.0)
     moon.visible_shadow = False
     kept["moon"] = moon
@@ -107,7 +107,7 @@ def act(t):
         pose.update(at=tuple(base), heading=-75.0 + 95.0 * glide)
         return pose
     pose = dict(moves.alive(t, seed=11), **{k: sit[k] for k in ("crouch", "plump", "foot_l", "foot_r")})
-    pose.update(at=tuple(PAO_SIT), heading=20.0)
+    pose.update(at=tuple(PAO_SIT), heading=2.0)
     up = fx.smooth(f, 216, 40)
     pose["head_nod"] = pose.get("head_nod", 0.0) - 26.0 * up
     pose["look"] = (0.0, 2.4 * up)
@@ -126,7 +126,7 @@ def tick(stage, t):
     check = fx.smooth(f, 60, 30) * (1.0 - fx.smooth(f, 160, 20))
     ear_flick = mf.bump(f, 168, 10)
     twiga.tick(t, head_yaw=8.0 * check * math.sin(2 * math.pi * t / 5.0) - 18.0 * fold,
-               lean=-4.0 * fold, bob=0.006 * math.sin(2 * math.pi * t / 4.0))
+               lean=-10.0 * fold, bob=0.006 * math.sin(2 * math.pi * t / 4.0))
     # Bubble: trembles, centres at f96, holds.
     bubble = kept["bubble"]
     tremble = 0.05 * math.sin(2 * math.pi * 6.0 * t) * (1.0 - fx.smooth(f, 80, 16))

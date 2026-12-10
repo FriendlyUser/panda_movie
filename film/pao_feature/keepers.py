@@ -20,7 +20,7 @@ from kit import sets
 from .props import _named
 
 HEAD_PIVOT = {                      # where each rig's head turns, in its own coordinates (metres)
-    "twiga": (0.0, -0.95, 3.30),
+    "twiga": (0.0, -0.78, 3.32),
     "frankie": (0.0, 0.0, 1.95),
     "kibo": (0.0, -0.05, 1.42),
     "ember": (0.0, 0.0, 1.02),
@@ -65,7 +65,7 @@ class Keeper:
                      @ Matrix.Rotation(math.radians(self.head_yaw), 4, "Z")
                      @ Matrix.Translation(-self.pivot))
         for key, thing in self.things.items():
-            head_group = key in ("head", "face", "beak", "eyes", "eye_l", "eye_r", "ossicones", "ears")
+            head_group = key in ("head", "face", "beak", "eyes", "eye_l", "eye_r", "ossicones", "ears", "neck_upper")
             thing.matrix_world = root @ (head_spin @ self.base[key] if head_group else self.base[key])
         return self
 
