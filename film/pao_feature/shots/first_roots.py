@@ -14,7 +14,15 @@ from kit import fx
 from kit.panda import mf
 
 from .. import keepers, moves, props, world
+from ..sets import dome_terrain as terrain
 from .pebble_seed_jars import _box
+
+
+def _g(x, y):
+    return float(terrain.ground(x, y))
+
+
+G0 = _g(0.0, 0.0)  # valley floor at the socket: the terrain mesh stands ~0.3 m above z=0 here
 
 FRAMES = 360
 SET = "dome"
@@ -49,7 +57,7 @@ def camera(t):
     """Locked wide for the seasons; gentle push toward Pao's feet at the river f300+."""
     k = fx.smooth(t, 12.5, 2.4)
     at = CAM_A + np.array([2.0 * k, 3.5 * k, -0.6 * k])
-    look = LOOK_A + np.array([-1.0 * k, 2.0 * k, -1.4 * k])
+    look = LOOK_A + (np.array([0.3, -6.5, 1.0]) - LOOK_A) * k  # ends on Pao splashing at the river's south edge
     return dict(at=tuple(at), look=tuple(look), lens=24.0, blur=0.4)
 
 
@@ -59,6 +67,7 @@ def dress(stage):
     stage.sky("#b8cce8", 1.0)
     stage.sun(at=(0.35, -0.25, 0.85), strength=4.5, colour=world.SUNLIGHT, soft=1.2, name="s026_sun")
     _warmfloor = stage.paint("s026_warmfloor", "#8a7a5c", rough=1.0)
+    kept["floor_mat"] = _warmfloor  # greened by the seasons in tick
     for _o in list(stage.scene.objects):
         if _o.type == "MESH":
             for _si, _m in enumerate(list(_o.data.materials)):
@@ -66,14 +75,16 @@ def dress(stage):
                     _o.data.materials[_si] = _warmfloor
     stage.paint("grove_bone", "#5da34e", rough=0.8)
     stage.paint("grove_grey", "#4c7a3f", rough=0.85)
-    # Hide the set's grown great tree: our sapling grows here from a root ball.
+    # Hide every late-film set piece: our sapling grows here from a root ball, and the ramp,
+    # cabins, bridges, bamboo and lit loft lantern are not built yet in the golden age.
     for o in list(stage.scene.objects):
-        if "great_tree" in o.name or "tree_vines" in o.name:
+        n = o.name.lower()
+        if any(s in n for s in ("great_tree", "tree_vines", "ramp", "spiral", "cabin", "stairs", "bridge", "bamboo", "grove", "hero_stalk", "loft_lantern", "dome_halo")):
             o.hide_render = o.hide_viewport = True
     # Soft soil ring + socket at the centre.
-    _ball(stage, "s026_soil", (0.0, 0.0, 0.10), (2.6, 2.6, 0.35), stage.paint("s026_soilm", "#5d4c36", rough=1.0))
+    _ball(stage, "s026_soil", (0.0, 0.0, G0 + 0.05), (2.6, 2.6, 0.35), stage.paint("s026_soilm", "#5d4c36", rough=1.0))
     # Root ball (lowers f0-59) + trunk + branches + leaf clusters (parented to trunk root).
-    rootball = _ball(stage, "s026_rootball", (0.0, 0.0, 0.9), (0.55, 0.55, 0.45), stage.paint("s026_rootm", "#6b5638", rough=1.0))
+    rootball = _ball(stage, "s026_rootball", (0.0, 0.0, G0 + 0.9), (0.55, 0.55, 0.45), stage.paint("s026_rootm", "#6b5638", rough=1.0))
     kept["rootball"] = rootball
     trunk_mat = stage.paint("s026_trunk", "#6e5a44", rough=0.9)
     _segs = 12
@@ -89,13 +100,13 @@ def dress(stage):
             _a, _b = _j * _segs + _i, _j * _segs + (_i + 1) % _segs
             _tt.append([_a, _b, _b + _segs]); _tt.append([_a, _b + _segs, _a + _segs])
     trunk = stage.shape("s026_trunk", np.array(_tv, float), np.array(_tt), material=trunk_mat)
-    trunk.location = (0.0, 0.0, 0.45)
+    trunk.location = (0.0, 0.0, G0 + 0.45)
     kept["trunk"] = trunk
     leaf_mat = stage.paint("s026_leaf", "#5da34e", rough=0.8)
     kept["leaf_mat"] = leaf_mat
     kept["canopy"] = []
-    for i, p in enumerate(((0.0, 0.0, 2.5), (0.7, 0.3, 2.1), (-0.6, -0.4, 2.2), (0.2, -0.7, 2.0), (-0.3, 0.6, 2.3))):
-        c = _ball(stage, "s026_canopy%d" % i, p, (0.55, 0.55, 0.42), leaf_mat)  # unparented: tick places them in world space
+    for i, p in enumerate(((0.0, 0.0, 1.85), (0.45, 0.25, 1.65), (-0.4, -0.3, 1.7), (0.15, -0.45, 1.55), (-0.25, 0.4, 1.75))):
+        c = _ball(stage, "s026_canopy%d" % i, tuple(np.array(p) + np.array([0.0, 0.0, G0 + 0.45])), (0.85, 0.85, 0.65), leaf_mat)  # anchored on the trunk top (local z 1.8)
         kept["canopy"].append((c, np.array(p, float)))
     # Falling leaves for the autumn beat (cycled in tick).
     kept["falling"] = []
@@ -105,19 +116,19 @@ def dress(stage):
         lf.visible_shadow = False
         kept["falling"].append((lf, i))
     # The river: white rush strip along the stone channel south of the tree.
-    water = stage.shape("s026_river", np.array([[-14.0, -1.3, 0], [14.0, -1.3, 0], [14.0, 1.3, 0], [-14.0, 1.3, 0]], float),
+    water = stage.shape("s026_river", np.array([[-14.0, -0.9, 0], [14.0, -0.9, 0], [14.0, 0.9, 0], [-14.0, 0.9, 0]], float),
                         np.array([[0, 1, 2], [0, 2, 3]]),
-                        material=stage.glow("s026_waterm", "#e8f2ff", 0.8, lights=False))
-    water.location = (0.0, 5.2, 0.06)
+                        material=stage.glow("s026_waterm", "#e8f2ff", 0.55, lights=False))
+    water.location = (0.0, -6.0, _g(0.0, -6.0) + 0.14)  # camera side of the sapling, clear above the terrain mesh
     water.visible_shadow = False
     water.scale = (0.001, 1.0, 1.0)
     kept["river"] = water
-    kept["spray"] = fx.burst(50, 19, (0.0, 5.2, 0.25), speed=0.9, up=0.8, spread=(2.5, 0.5, 0.3),
-                               size=(0.02, 0.06), life=(0.6, 1.4))
+    kept["spray"] = fx.burst(50, 19, (0.0, -6.0, _g(0.0, -6.0) + 0.35), speed=0.9, up=0.8, spread=(2.5, 0.5, 0.3),
+                               size=(0.03, 0.09), life=(0.6, 1.4))
     kept["spray_mat"] = props._chalky(stage.paint("s026_spray", "#eef6ff", rough=1.0), "#eef6ff", see=0.55, soft=True)
     # Watering can Pao staggers under, then drops at the river.
     can_mat = stage.paint("s026_can", "#7a8c9a", rough=0.5, metal=0.6)
-    can = _ball(stage, "s026_can", (2.4, 1.6, 0.3), (0.34, 0.30, 0.30), can_mat)
+    can = _ball(stage, "s026_can", (2.4, 1.6, _g(2.4, 1.6) + 0.3), (0.34, 0.30, 0.30), can_mat)
     kept["can"] = can
     # The five keepers around the socket, lowering together.
     for nm, col in (("twiga_gold", "#d9a84d"), ("twiga_head", "#e0b363"), ("twiga_spot", "#734d29"), ("twiga_dark", "#61442a"),
@@ -130,9 +141,9 @@ def dress(stage):
     stage.glow("ember_flame_tip", "#ffcc4d", 3.5, lights=False)
     stage.glow("pebble_cyan", world.CYAN, 1.6, lights=False)
     kept["crew"] = {}
-    for nm, at, hd in (("twiga", (-1.6, 1.4, 0.0), 130.0), ("frankie", (1.5, 1.2, 0.0), -130.0),
-                       ("kibo", (1.7, -1.3, 0.0), -105.0), ("ember", (-1.7, -1.2, 0.0), 105.0),
-                       ("pebble", (0.2, -1.9, 0.0), 178.0)):
+    for nm, at, hd in (("twiga", (-1.6, 1.4, _g(-1.6, 1.4)), 130.0), ("frankie", (1.5, 1.2, _g(1.5, 1.2)), -130.0),
+                       ("kibo", (1.7, -1.3, _g(1.7, -1.3)), -105.0), ("ember", (-1.7, -1.2, _g(-1.7, -1.2)), 105.0),
+                       ("pebble", (0.2, -1.9, _g(0.2, -1.9)), 178.0)):
         rig = keepers.bring(stage, nm)
         rig.place(at=at, heading=hd)
         kept["crew"][nm] = rig
@@ -143,7 +154,7 @@ def act(t):
     splashes both feet, laughing at the camera."""
     f = t * 24.0
     run = fx.smooth(f, 300, 36)
-    at = np.array([2.4, 1.6, 0.0]) * (1.0 - run) + np.array([0.3, 4.35, 0.02]) * run
+    at = np.array([2.4, 1.6, _g(2.4, 1.6)]) * (1.0 - run) + np.array([0.3, -7.5, _g(0.3, -7.5)]) * run  # south river edge, facing camera
     pose = dict(moves.alive(t, seed=26), at=tuple(at), heading=180.0 - 160.0 * run)
     stagger = (1.0 - run) * fx.smooth(f, 0, 20)
     pose["crouch"] = pose.get("crouch", 0.0) + 8.0 * stagger
@@ -161,9 +172,9 @@ def act(t):
 
 def _season_colour(f):
     """Leaf colour through the seasons: spring green -> summer gold (f132-215) -> pale winter."""
-    spring = (0.30, 0.55, 0.22)
-    gold = (0.72, 0.55, 0.18)
-    winter = (0.30, 0.38, 0.24)
+    spring = (0.08, 0.55, 0.10)
+    gold = (0.90, 0.52, 0.08)
+    winter = (0.42, 0.48, 0.50)
     k1 = fx.smooth(f, 132, 60)
     k2 = fx.smooth(f, 200, 40)
     c = tuple(spring[i] * (1.0 - k1) + gold[i] * k1 for i in range(3))
@@ -180,7 +191,7 @@ def tick(stage, t):
         rig.tick(t, head_yaw=0.0, lean=14.0 * lower, bob=0.005 * math.sin(2 * math.pi * t / 3.4),
                  arm_r_swing=38.0 * lower, arm_l_swing=38.0 * lower)
     rootball = kept["rootball"]
-    rootball.location = (0.0, 0.0, 0.35 + 0.55 * lower)
+    rootball.location = (0.0, 0.0, G0 + 0.30 + 0.55 * lower)
     # Sapling growth: trunk lengthens/thickens, canopy swells through the seasons.
     grow = fx.smooth(f, 40, 180)
     trunk = kept["trunk"]
@@ -189,7 +200,7 @@ def tick(stage, t):
     for c, off in kept["canopy"]:
         s = (0.35 + 0.75 * grow) * (1.0 - 0.45 * fx.smooth(f, 200, 40))  # winter: canopy thins
         c.scale = (s, s, s)
-        c.location = (off[0] * (0.7 + 1.6 * grow), off[1] * (0.7 + 1.6 * grow), 0.45 + off[2] * _sz)
+        c.location = (off[0] * (0.5 + 1.0 * grow), off[1] * (0.5 + 1.0 * grow), G0 + 0.45 + off[2] * _sz)
     # Seasonal leaf colour (Principled base colour lerp).
     lm = kept.get("leaf_mat")
     if lm is not None:
@@ -200,11 +211,23 @@ def tick(stage, t):
                 bsdf.inputs["Base Color"].default_value = (c[0], c[1], c[2], 1.0)
         except Exception:
             pass
+    # Terraces green with spring/summer, pale again in winter.
+    fm = kept.get("floor_mat")
+    if fm is not None:
+        try:
+            fbsdf = fm.node_tree.nodes.get("Principled BSDF")
+            if fbsdf is not None:
+                sc = _season_colour(f)
+                gk = 0.55 * fx.smooth(f, 60, 120) * (1.0 - fx.smooth(f, 216, 60)) + 0.25 * fx.smooth(f, 216, 60)
+                brown = (0.27, 0.19, 0.10)
+                fbsdf.inputs["Base Color"].default_value = tuple(brown[i] * (1.0 - gk) + sc[i] * gk for i in range(3)) + (1.0,)
+        except Exception:
+            pass
     # Falling autumn leaves f132-215 (and a few in winter).
     leaf_on = fx.smooth(f, 132, 30) * (1.0 - fx.smooth(f, 215, 30)) + 0.4 * fx.smooth(f, 216, 30) * (1.0 - fx.smooth(f, 280, 30))
     for lf, i in kept["falling"]:
         cyc = ((f * 0.9 + i * 37.0) % 90.0) / 90.0
-        lf.location = (math.sin(i * 2.4) * (1.2 + cyc), math.cos(i * 1.9) * 1.2, 4.2 * grow * (1.0 - cyc) + 0.3)
+        lf.location = (math.sin(i * 2.4) * (1.2 + cyc), math.cos(i * 1.9) * 1.2, G0 + 4.2 * grow * (1.0 - cyc) + 0.3)
         lf.rotation_euler = (f * 0.1 + i, 0.0, f * 0.07 + i * 2.0)
         lf.scale = (max(0.001, leaf_on),) * 3
     # River rushes f216+, spray hanging in the light.
@@ -212,7 +235,7 @@ def tick(stage, t):
     river.scale = (max(0.001, fx.smooth(f, 216, 40)), 1.0, 1.0)
     dt = t - 216 / 24.0
     if dt > 0:
-        places, there = fx.fly(kept["spray"], dt, pull=fx.EARTH, floor=0.05)
+        places, there = fx.fly(kept["spray"], dt, pull=fx.EARTH, floor=_g(0.0, -6.0) + 0.1)
         if np.any(there):
             thing = props._motes(stage, "s026_spray", places[there], fx.fade(kept["spray"], dt)[there],
                                  material=kept["spray_mat"], round_=True)
@@ -224,5 +247,6 @@ def tick(stage, t):
     # Watering can rides with Pao (set down at the river f300+).
     can = kept["can"]
     run = fx.smooth(f, 300, 36)
-    can.location = (2.4 - 1.9 * run, 1.6 + 2.2 * run, 0.30 - 0.05 * run)
+    _gz0, _gz1 = _g(2.4, 1.6) + 0.3, _g(0.9, -6.6) + 0.28
+    can.location = (2.4 - 1.5 * run, 1.6 - 8.2 * run, _gz0 * (1.0 - run) + _gz1 * run)  # set down at the river edge
     can.rotation_euler = (0.3 * (1.0 - run), 0.0, 0.2 * math.sin(f * 0.4) * (1.0 - run))

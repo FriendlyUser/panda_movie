@@ -13,7 +13,8 @@ import numpy as np
 from kit import fx, sets
 from kit.panda import mf
 
-from .. import keepers, moves, props, world
+from .. import keepers, moves, props, sky, world
+from ..sets import dome_terrain as terrain
 from .pebble_seed_jars import _box
 
 FRAMES = 420
@@ -21,16 +22,16 @@ SET = "dome"
 CUES = {"twilight_crickets": 2.000, "heads_lift": 6.500, "last_dumpling": 11.500, "pao_yawns": 16.500}
 STILLS = (2.00, 6.50, 11.50, 16.50, 17.40)
 
-CAM_A = np.array([-1.0, -24.0, 3.2])  # south in the root gap, clear of ramp band
-LOOK_A = np.array([0.8, -10.0, 2.2])
+CAM_A = np.array([-1.0, -29.0, 4.0])  # pulled back south: silhouettes lower-third, trunk/Earth behind, none cropped
+LOOK_A = np.array([1.0, -12.0, 2.8])  # elevation ~-4 deg: Earth (top) and Pao's belly (lower third) share the frame
 BLANKET = np.array([1.0, -14.0, 0.12])  # south root gap: clear of trunk flare/roots
 
 
 def camera(t):
     """Very slow push in, almost imperceptible, ending on the back of Pao's head."""
     k = fx.smooth(t, 0.0, 17.0)
-    at = CAM_A + np.array([0.8 * k, 3.5 * k, -0.4 * k])
-    look = LOOK_A + np.array([0.0, 0.3 * k, 0.4 * k])
+    at = CAM_A + np.array([0.8 * k, 3.5 * k, -0.5 * k])  # push ending on the back of Pao's head, nothing cropped
+    look = LOOK_A + np.array([0.0, 0.6 * k, -0.2 * k])
     return dict(at=tuple(at), look=tuple(look), lens=35.0, blur=0.45)
 
 
@@ -57,7 +58,7 @@ def _ball(stage, name, centre, radii, material):
 def dress(stage):
     kept = stage.kept
     # Twilight living light (the set is built dead).
-    stage.sky("#5a6d94", 0.85)
+    stage.sky("#16223d", 1.0)  # darker twilight glass so the gold rim and silver river read
     stage.sun(at=(0.3, -0.3, 0.75), strength=2.2, colour="#ffb98a", soft=1.4, name="s032_sun")
     _wf = stage.paint("s032_warmfloor", "#8a7a5c", rough=1.0)
     for _o in list(stage.scene.objects):
@@ -65,22 +66,46 @@ def dress(stage):
             for _si, _m in enumerate(list(_o.data.materials)):
                 if _m is not None and "dome_silt" in _m.name:
                     _o.data.materials[_si] = _wf
-    # River sheet with broken-silver reflection just north of the blanket.
-    river = stage.shape("s032_river", np.array([[-16.0, -1.6, 0], [16.0, -1.6, 0], [16.0, 1.6, 0], [-16.0, 1.6, 0]], float),
-                        np.array([[0, 1, 2], [0, 2, 3]]),
-                        material=stage.glow("s032_riverm", "#bcd2ee", 0.5, lights=False))
-    river.location = (0.6, -8.0, 0.8)  # above the terrain undulation: reads as flowing water  # between blanket and tree, flowing past
+    _bark32 = stage.paint("s032_bark", "#6b4f36", rough=0.95)  # living warm brown, slot-assigned
+    for _o in list(stage.scene.objects):
+        n = _o.name.lower()
+        if any(s in n for s in ("ramp", "spiral")):
+            _o.hide_render = _o.hide_viewport = True  # no ramp band behind the heads
+        if _o.type == "MESH" and _o.data is not None:
+            for _si, _m in enumerate(list(_o.data.materials)):
+                if _m is not None and "tree_bark" in _m.name:
+                    _o.data.materials[_si] = _bark32
+    _gb32 = stage.paint("s032_grovebone", "#5da34e", rough=0.8)
+    _gg32 = stage.paint("s032_grovegrey", "#4c7a3f", rough=0.85)
+    for _o in list(stage.scene.objects):
+        if _o.type == "MESH" and _o.data is not None:
+            for _si, _m in enumerate(list(_o.data.materials)):
+                if _m is not None and "grove_bone" in _m.name:
+                    _o.data.materials[_si] = _gb32
+                elif _m is not None and "grove_grey" in _m.name:
+                    _o.data.materials[_si] = _gg32
+    # River north of the blanket, built grid-by-grid hugging the terrain (no floating plank).
+    _xs = np.linspace(-8.0, 10.0, 19)
+    _verts = []
+    for _y in (-9.3, -6.7):
+        for _x in _xs:
+            _verts.append((float(_x), _y, float(terrain.ground(_x, _y)) + 0.16))
+    _tris = []
+    for _i in range(len(_xs) - 1):
+        _tris.append([_i, _i + 1, _i + 19]); _tris.append([_i + 1, _i + 20, _i + 19])
+    river = stage.shape("s032_river", np.array(_verts, float), np.array(_tris, int),
+                        material=stage.glow("s032_riverm", "#7d9cc4", 0.25, lights=False))
     river.visible_shadow = False
     kept["river"] = river
     # Blanket + basket + cups + dumplings.
     _box(stage, "s032_blanket", BLANKET + np.array([0.0, 0.0, -0.02]), (3.6, 1.7, 0.1),
          stage.paint("s032_blanketm", "#a86a4a", rough=1.0))
-    _box(stage, "s032_basket", BLANKET + np.array([0.15, 0.35, 0.18]), (0.55, 0.4, 0.3),
+    _box(stage, "s032_basket", BLANKET + np.array([-0.4, 0.3, 0.18]), (0.55, 0.4, 0.3),
          stage.paint("s032_basketm", "#8c6842", rough=0.9))
     kept["dumplings"] = []
     for i, off in enumerate(((-0.12, 0.05), (0.1, -0.08), (0.0, 0.14))):
         kept["dumplings"].append(_ball(stage, "s032_dumpling%d" % i,
-                                       tuple(BLANKET + np.array([0.15 + off[0], 0.35 + off[1], 0.38])),
+                                       tuple(BLANKET + np.array([-0.4 + off[0], 0.3 + off[1], 0.38])),
                                        (0.11, 0.11, 0.09), stage.paint("s032_dumplingm", "#e8dcc0", rough=0.8)))
     cup_mat = stage.paint("s032_cup", "#d8d2c4", rough=0.6)
     kept["cups"] = []
@@ -102,22 +127,39 @@ def dress(stage):
     stage.glow("ember_flame", "#ff8524", 3.0, lights=False)
     stage.glow("ember_flame_tip", "#ffcc4d", 3.5, lights=False)
     stage.glow("pebble_cyan", world.CYAN, 1.6, lights=False)
-    for nm, at, hd in (("twiga", (-0.6, -13.8, -0.55), 182.0),
-                       ("kibo", (0.9, -14.1, -0.2), 184.0), ("ember", (1.55, -13.8, -0.45), 178.0),
-                       ("frankie", (-0.35, -14.2, -0.35), 176.0),
-                       ("pebble", (-0.45, -13.6, -0.15), 180.0)):
+    for nm, at, hd in (("twiga", (-0.55, -13.8, -0.55), 182.0),
+                       ("frankie", (0.05, -14.1, -0.35), 176.0),
+                       ("pebble", (0.65, -14.5, -0.20), 180.0),
+                       ("kibo", (1.85, -14.0, -0.20), 184.0), ("ember", (2.45, -13.8, -0.45), 178.0)):
         rig = keepers.bring(stage, nm)
         rig.place(at=at, heading=hd)
         kept["crew"][nm] = rig
-    # The gold lantern between them (bulb only, swung gently in tick).
-    _raw = stage.bring(sets.made("pao_feature/props/lantern.sculta"), name="s032_lantern",
-                       at=tuple(BLANKET + np.array([0.3, 0.15, 0.05])))
+    # The gold lantern ON the blanket between them: the rig origin sits ~2 m below its body,
+    # so place it low; bracket and chain are hidden (it stands, not hangs).
+    _box(stage, "s032_log", np.array([0.95, -13.5, 0.33]), (0.45, 0.4, 0.66), stage.paint("s032_logm", "#7a5c3e", rough=0.95))
+    _raw = stage.bring(sets.made("pao_feature/props/lantern.sculta"), name="s032_lantern", at=(0.05, -13.5, -1.03))  # body on the stump, in the Pebble/Pao gap, glowing above their shoulders
+    for _k, _o in _raw.items():
+        if any(s in _k.lower() for s in ("bracket", "chain")):
+            _o.hide_render = _o.hide_viewport = True
     kept["lantern_raw"] = _raw
     kept["lantern_mat"] = stage.glow("s032_lanternm", "#ffc259", 2.2, lights=False)
-    # Earth above through the glass, north-east high.
-    earth = _ball(stage, "s032_earth", (16.0, 42.0, 20.0), (5.5, 5.5, 5.5),
-                  stage.glow("s032_earthm", "#4a86e8", 0.4, lights=False))
-    kept["earth"] = earth
+    for _o in _raw.values():
+        if _o.type == "MESH" and _o.data is not None:
+            for _si, _m in enumerate(list(_o.data.materials)):
+                if _m is not None and ("lantern_flame" in _m.name or "lantern_glass" in _m.name):
+                    _o.data.materials[_si] = kept["lantern_mat"]
+    stage.lamp(at=(0.95, -13.5, 0.95), strength=7, colour=world.GOLD, size=0.35, name="s032_lanternlamp")
+    # Earth above through the glass: the dome set's own textured globe, framed cleanly
+    # north-east of the trunk (own small blue sphere removed).
+    try:
+        _globe = stage.kept["set"]["globe"]
+        stage.hide(_globe, False)
+        _globe.location = tuple(np.array(sky.way(14.0, 4.0)) * 3600.0)
+        _globe.scale = (0.6, 0.6, 0.6)
+        kept["earth"] = _globe
+    except Exception:
+        kept["earth"] = _ball(stage, "s032_earth", (16.0, 42.0, 20.0), (5.5, 5.5, 5.5),
+                              stage.glow("s032_earthm", "#4a86e8", 0.4, lights=False))
 
 
 def act(t):
@@ -128,7 +170,7 @@ def act(t):
     sit = dict(mf.sitting(), yaw=0.0)
     for kk in ("crouch", "plump", "foot_l", "foot_r"):
         base[kk] = sit[kk]
-    pose = dict(base, at=(0.55, -14.3, 0.02), heading=180.0)  # clear of Frankie's silhouette: head/ears read over the blanket
+    pose = dict(base, at=(1.25, -14.2, 0.02), heading=180.0)  # centre of the spread six: head/ears clear between Pebble and Kibo
     eat = mf.bump(f, 264, 18) + mf.bump(f, 288, 18)
     if eat > 0.01:
         pose["arm_r"] = mf.arm(48.0 * eat + 8.0, 36.0 * eat + 10.0, 18.0, 14.0)

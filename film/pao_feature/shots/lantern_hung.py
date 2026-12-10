@@ -20,9 +20,9 @@ SET = "loft"
 CUES = {"ladder_creak": 1.500, "band_blinks": 4.500, "lantern_set": 5.500, "lantern_lit": 7.000, "light_steadies": 12.500}
 STILLS = (1.50, 4.50, 7.00, 12.50, 13.70)
 
-EMBER_AT = (0.1, -3.55, 1.55)
-CAM_A = np.array([0.3, 0.8, 1.9])  # window + bracket lantern span both framed at 50 mm
-LOOK_A = np.array([0.05, -3.1, 1.95])
+EMBER_AT = (-0.55, -4.0, -0.35)  # beside the lantern, outside the glass; climbs to z=0.38 in tick
+CAM_A = np.array([0.3, 0.8, 1.5])  # window centre height, from inside the loft
+LOOK_A = np.array([-0.1, -3.2, 1.45])
 
 
 def camera(t):
@@ -39,10 +39,18 @@ def dress(stage):
     stage.glow("ember_flame_tip", "#ffcc4d", 3.5, lights=False)
     stage.glow("ember_lantern", "#ffc259", 2.0, lights=False)
     ember = keepers.bring(stage, "ember")
-    ember.place(at=(EMBER_AT[0], EMBER_AT[1], 0.55), heading=4.0)
+    ember.place(at=EMBER_AT, heading=172.0)  # facing the window/loft (+y): her face to the camera inside
     kept["ember"] = ember
     kept["lantern_lamp"] = stage.lamp(at=(-0.6, -1.6, 2.2), strength=0, colour=world.GOLD, size=0.5, name="s029_pool")
-    kept["wrist_lamp"] = stage.lamp(at=(0.45, -3.3, 2.0), strength=14, colour="#ffd9a0", size=0.25, name="s029_wrist")
+    kept["wrist_lamp"] = stage.lamp(at=(-0.2, -3.8, 1.2), strength=14, colour="#ffd9a0", size=0.25, name="s029_wrist")
+    # The lantern's cyan sensor band: a glowing collar on its cap, blinking at f108.
+    _band = stage.glow("s029_band", world.CYAN, 0.25, lights=False)
+    _ring = [(0.16 * math.cos(a), -3.6 + 0.16 * math.sin(a), 1.82) for a in np.linspace(0, 2 * math.pi, 17)]
+    _cs, _ts = props._tube(_ring, 0.022, around=6)
+    _collar = stage.shape("s029_collar", _cs, _ts, material=_band)
+    _collar.visible_shadow = False
+    kept["band_mat"] = _band
+    kept["band_lamp"] = stage.lamp(at=(0.0, -3.5, 1.8), strength=0, colour=world.CYAN, size=0.3, name="s029_bandlamp")
     stage.lamp(at=(0.0, -1.2, 2.3), strength=12, colour="#ffe9c4", size=0.5, name="s029_fill")  # dim interior before the wake
     # Dust motes turning in the gold pool.
     kept["motes"] = fx.burst(40, 17, (0.0, -2.2, 2.0), speed=0.12, up=0.05, spread=(0.9, 0.5, 0.5),
@@ -60,7 +68,7 @@ def tick(stage, t):
     settle = fx.smooth(f, 54, 40) * (1.0 - fx.smooth(f, 150, 30))
     swing = fx.smooth(f, 150, 40)
     pat = mf.bump(f, 240, 12) + mf.bump(f, 272, 12)
-    ember.place(at=(0.0, EMBER_AT[1], 0.55 + 0.75 * climb), heading=4.0)
+    ember.place(at=(EMBER_AT[0] + 0.06 * swing * math.sin(2 * math.pi * t / 4.8), EMBER_AT[1], EMBER_AT[2] + 0.73 * climb + 0.05 * swing * math.sin(2 * math.pi * t / 4.8 + 1.0)), heading=172.0)
     ember.tick(t, head_yaw=-10.0 * settle + 8.0 * pat, lean=10.0 * settle - 8.0 * swing * math.sin(2 * math.pi * t / 4.8),
                bob=0.008 * math.sin(2 * math.pi * 3.0 * t),
                arm_r_swing=46.0 * settle + 30.0 * pat, arm_l_swing=20.0 * settle)
@@ -79,7 +87,12 @@ def tick(stage, t):
     band = mf.bump(f, 108, 8)
     wake = fx.smooth(f, 138, 60)
     steady = fx.smooth(f, 260, 40)
-    k = 0.12 + (0.35 + 0.65 * wake) * (0.75 + 0.25 * steady) + 0.5 * band * wake
+    k = 0.0 if f < 132 else (0.25 + 0.75 * fx.smooth(f, 132, 60)) * (0.75 + 0.25 * steady)  # dark until she sets it (f132)
+    if kept.get("band_mat") is not None:
+        stage.glows(kept["band_mat"], 0.25 + 3.0 * band + 0.9 * wake)
+    _bl = kept.get("band_lamp")
+    if _bl is not None:
+        _bl.data.energy = 36.0 * band + 3.0 * wake
     try:
         loftset.lantern(stage, min(1.4, k), swing=7.0 * swing * math.sin(2 * math.pi * t / 4.8))
     except Exception:

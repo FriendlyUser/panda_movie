@@ -12,17 +12,25 @@ from kit import fx
 from kit.panda import mf
 
 from .. import keepers, moves, props, world
+from ..sets import dome_terrain as terrain
 from .pebble_seed_jars import _box
+
+
+def _g(x, y):
+    return float(terrain.ground(x, y))
+
+
+CX, CY = terrain.CLEARING  # staged in the grove clearing: real (repainted) stalks behind Pao
+GZ = _g(CX, CY)
 
 FRAMES = 360
 SET = "dome"
 CUES = {"grove_sighs": 2.000, "juggle_peaks": 6.250, "silent_clap": 9.500, "bonk": 14.500}
 STILLS = (2.00, 6.25, 9.50, 13.00, 14.50)
 
-PAO_AT = (0.0, 0.0, 0.0)
-CAM_A = np.array([1.2, -5.2, 2.4])  # full Pao + bench behind, ramp/tree hidden in dress
-LOOK_A = np.array([0.0, 0.8, 1.2])
-LOOK_A = np.array([0.0, 0.8, 1.2])
+PAO_AT = (CX, CY, GZ)
+CAM_A = np.array([CX + 1.2, CY - 5.2, GZ + 2.4])  # full Pao + bench behind, ramp/tree hidden in dress
+LOOK_A = np.array([CX, CY + 0.8, GZ + 1.2])
 
 
 def _stalk(stage, name, centre, length, material, r=0.045):
@@ -31,7 +39,7 @@ def _stalk(stage, name, centre, length, material, r=0.045):
     for j in range(6):
         for i in range(segs):
             a = 2 * math.pi * i / segs
-            verts.append((r * math.cos(a), r * math.sin(a), length * j / 5.0))
+            verts.append((r * math.cos(a), r * math.sin(a), length * j / 5.0 - length / 2.0))  # centred: centre is the pivot
     tris = []
     for j in range(5):
         for i in range(segs):
@@ -54,7 +62,7 @@ def dress(stage):
     kept = stage.kept
     for o in list(stage.scene.objects):
         n = o.name.lower()
-        if any(s in n for s in ("ramp", "great_tree", "tree_vines", "spiral")):
+        if any(s in n for s in ("ramp", "great_tree", "tree_vines", "spiral", "cabin", "bridge", "stairs", "loft_lantern", "dome_halo", "hero_stalk")):
             o.hide_render = o.hide_viewport = True  # grove shot: no ramp band / trunk blocking the camera
     # Living light + green repaint of the dead grove.
     stage.sky("#b8cce8", 1.0)
@@ -68,7 +76,7 @@ def dress(stage):
                     _o.data.materials[_si] = _gb
                 elif _m is not None and "grove_grey" in _m.name:
                     _o.data.materials[_si] = _gg
-    _wf = stage.paint("s027_warmfloor", "#8a7a5c", rough=1.0)
+    _wf = stage.paint("s027_warmfloor", "#6f7a48", rough=1.0)  # mossy green floor in the grove
     for _o in list(stage.scene.objects):
         if _o.type == "MESH" and _o.data is not None:
             for _si, _m in enumerate(list(_o.data.materials)):
@@ -79,33 +87,33 @@ def dress(stage):
     leaf_mat = stage.paint("s027_leaf", "#57a84b", rough=0.85)
     kept["curtain"] = []
     rng = np.random.default_rng(27)
-    for i, x in enumerate((-2.6, -2.1, 2.3, 2.8, -3.1, 3.4)):
-        s = _stalk(stage, "s027_curtain%d" % i, (x, 1.8 + 0.4 * rng.random(), 0.0), 5.5, stalk_mat)
+    for i, x in enumerate((CX - 2.6, CX - 2.1, CX + 2.3, CX + 2.8, CX - 3.1, CX + 3.4)):
+        s = _stalk(stage, "s027_curtain%d" % i, (x, CY + 1.8 + 0.4 * rng.random(), GZ + 2.75), 5.5, stalk_mat)
         kept["curtain"].append(s)
         tuft = stage.shape("s027_tuft%d" % i, np.array([[0, 0, 0], [0.5, 0.1, 0.7], [0.1, 0.15, 1.1], [-0.45, 0.05, 0.6]], float),
                            np.array([[0, 1, 2], [0, 2, 3]]), material=leaf_mat)
-        tuft.location = (x, 1.8, 4.6)
+        tuft.location = (0.0, 0.0, 2.55)  # LOCAL to the (centred) stalk: near its top
         tuft.parent = s
         tuft.visible_shadow = False
     # Stone bench mid-background with Ember + Frankie (silent clap).
-    _box(stage, "s027_bench", np.array([-0.4, 3.4, 0.30]), (2.4, 0.55, 0.6), stage.paint("s027_stone", "#8a857a", rough=0.95))
+    _box(stage, "s027_bench", np.array([CX - 0.4, CY + 3.4, GZ + 0.30]), (2.4, 0.55, 0.6), stage.paint("s027_stone", "#8a857a", rough=0.95))
     for nm, col in (("ember_terra", "#cc6b33"), ("ember_dark", "#804226"), ("ember_iron", "#383534"), ("ember_eye", "#141212"),
                     ("frankie_sage", "#7a8c6a"), ("frankie_head", "#8c9a7a"), ("frankie_steel", "#8c8f94"), ("frankie_dark", "#403e38"), ("frankie_wood", "#8c6842")):
         stage.paint(nm, col, rough=0.85)
     stage.glow("ember_flame", "#ff8524", 3.0, lights=False)
     stage.glow("ember_flame_tip", "#ffcc4d", 3.5, lights=False)
     ember = keepers.bring(stage, "ember")
-    ember.place(at=(-1.15, 3.35, 0.35), heading=2.0)  # facing south: Pao + camera  # seated on the bench (legs sunk into it)
+    ember.place(at=(CX - 1.15, CY + 3.35, GZ + 0.35), heading=2.0)  # facing south: Pao + camera  # seated on the bench (legs sunk into it)
     kept["ember"] = ember
     frankie = keepers.bring(stage, "frankie")
-    frankie.place(at=(0.35, 3.35, -0.1), heading=356.0)
+    frankie.place(at=(CX + 0.35, CY + 3.35, GZ - 0.1), heading=356.0)
     kept["frankie"] = frankie
     # Three juggle stalks (arc in tick).
-    kept["stalks"] = [_stalk(stage, "s027_juggle%d" % i, (0.0, 0.0, 1.0), 1.5, stalk_mat, r=0.028) for i in range(3)]
+    kept["stalks"] = [_stalk(stage, "s027_juggle%d" % i, (CX, CY, GZ + 1.0), 1.5, stalk_mat, r=0.028) for i in range(3)]
     for s in kept["stalks"]:
         s.visible_shadow = False
     # Bonk puff.
-    kept["bonk"] = fx.burst(24, 33, (0.0, 0.0, 1.55), speed=0.5, up=0.3, spread=0.25,
+    kept["bonk"] = fx.burst(24, 33, (CX, CY, GZ + 1.55), speed=0.5, up=0.3, spread=0.25,
                              size=(0.02, 0.06), life=(0.5, 1.2))
     kept["bonk_mat"] = props._chalky(stage.paint("s027_bonkm", "#d8cbb0", rough=1.0), "#d8cbb0", see=0.5, soft=True)
     # Drifting leaves.
@@ -166,17 +174,17 @@ def tick(stage, t):
         air = fx.smooth(f, 96, 20) * (1.0 - fx.smooth(f, 264, 24))
         bx = math.sin(2 * math.pi * ph) * 0.55
         bz = 1.15 + 1.5 * 4.0 * ph * (1.0 - ph) * air + 0.25 * (1.0 - air)
-        home = np.array([-0.35 + 0.35 * i, -0.30, 1.05])
-        pos = np.array([bx, -0.35, bz]) * air + home * (1.0 - air)
+        home = np.array([CX - 0.35 + 0.35 * i, CY - 0.30, GZ + 1.05])
+        pos = np.array([CX + bx, CY - 0.35, GZ + bz]) * air + home * (1.0 - air)
         if i == 2 and f > 336:  # the bonk stalk drops onto his crown
             k = fx.smooth(f, 336, 12)
-            pos = pos * (1.0 - k) + np.array([0.05, -0.05, 1.42]) * k
-        s.location = tuple(pos + np.array([0.0, 0.0, -0.75]))
+            pos = pos * (1.0 - k) + np.array([CX + 0.05, CY - 0.05, GZ + 1.42]) * k
+        s.location = tuple(pos)  # stalk verts are centred: no offset hack
         s.rotation_euler = (math.radians(70.0) * (1.0 - air) + f * 0.22 * air, 0.0, math.radians(50.0) * (1.0 - air))
-    # Bonk dust puff at f348.
+    # Bonk dust puff at f348 (dt >= 0 so it renders on the bonk frame itself).
     dt = t - 348 / 24.0
-    if dt > 0:
-        places, there = fx.fly(kept["bonk"], dt, pull=fx.EARTH, floor=1.2)
+    if dt >= 0:
+        places, there = fx.fly(kept["bonk"], dt, pull=fx.EARTH, floor=GZ + 1.2)
         if np.any(there):
             thing = props._motes(stage, "s027_bonk", places[there], fx.fade(kept["bonk"], dt)[there],
                                  material=kept["bonk_mat"], round_=True)
@@ -188,5 +196,5 @@ def tick(stage, t):
     # Drifting leaves.
     for lf, i in kept["leaves"]:
         cyc = ((f * 0.5 + i * 47.0) % 240.0) / 240.0
-        lf.location = (math.sin(i * 2.1) * (1.5 + cyc) + 0.4 * math.sin(f * 0.05 + i), 1.2 + 0.8 * math.cos(i * 1.7), 3.4 * (1.0 - cyc) + 0.4)
+        lf.location = (CX + math.sin(i * 2.1) * (1.5 + cyc) + 0.4 * math.sin(f * 0.05 + i), CY + 1.2 + 0.8 * math.cos(i * 1.7), GZ + 3.4 * (1.0 - cyc) + 0.4)
         lf.rotation_euler = (f * 0.08 + i, 0.0, f * 0.05 + i * 2.0)

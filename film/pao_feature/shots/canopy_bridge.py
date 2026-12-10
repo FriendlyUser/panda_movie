@@ -26,6 +26,26 @@ FAR = np.array([17.0, 1.5, 33.0])
 CAM_A = np.array([5.0, -8.0, 33.0])  # close on the bridge span: Pao large, Kibo at far anchor in frame
 LOOK_A = np.array([12.0, 1.0, 31.0])
 
+def _ball(stage, name, centre, radii, material):
+    rings, segs = 8, 16
+    verts = []
+    for j in range(rings + 1):
+        phi = math.pi * j / rings
+        for i in range(segs):
+            th = 2 * math.pi * i / segs
+            verts.append((radii[0] * math.sin(phi) * math.cos(th), radii[1] * math.sin(phi) * math.sin(th), radii[2] * math.cos(phi)))
+    tris = []
+    for j in range(rings):
+        for i in range(segs):
+            a = j * segs + i
+            b = j * segs + (i + 1) % segs
+            tris.append([a, b, b + segs]); tris.append([a, b + segs, a + segs])
+    obj = stage.shape(name, np.array(verts, float), np.array(tris), material=material)
+    obj.location = centre
+    obj.visible_shadow = False
+    return obj
+
+
 
 def _bridge_pt(u):
     p = NEAR * (1.0 - u) + FAR * u
@@ -39,7 +59,7 @@ def camera(t):
     f = t * 24.0
     dip = fx.smooth(f, 180, 24) * (1.0 - fx.smooth(f, 250, 30))
     at = CAM_A + np.array([0.18 * math.sin(t * 0.6), 0.10 * math.sin(t * 0.8 + 1.0), 0.10 * math.sin(t * 0.5)])
-    look = LOOK_A + np.array([0.0, 0.0, -1.5 * dip])
+    look = LOOK_A + np.array([0.0, 0.0, -2.5 * dip])  # tilt down to the chasm as the plank plunges
     return dict(at=tuple(at), look=tuple(look), lens=28.0, blur=0.45)
 
 
@@ -47,7 +67,12 @@ def dress(stage):
     kept = stage.kept
     stage.sky("#b8cce8", 1.0)
     stage.sun(at=(0.35, -0.25, 0.85), strength=4.0, colour=world.SUNLIGHT, soft=1.2, name="s028_sun")
-    stage.paint("tree_bark", "#7a6248", rough=0.95)
+    _bark = stage.paint("s028_bark", "#6b4f36", rough=0.95)  # living warm bark, slot-assigned (paint-by-name is a no-op here)
+    for _o in list(stage.scene.objects):
+        if _o.type == "MESH" and _o.data is not None:
+            for _si, _m in enumerate(list(_o.data.materials)):
+                if _m is not None and "tree_bark" in _m.name:
+                    _o.data.materials[_si] = _bark
     # Near platform: deck planks + rope coils + a wrench, foreground bottom.
     plank_mat = stage.paint("s028_plank", "#9a7a52", rough=0.9)
     for i in range(5):
@@ -58,6 +83,16 @@ def dress(stage):
         stage.shape("s028_coil%d" % i, _cs, _ts, material=rope_mat)
     _box(stage, "s028_wrench", np.array([5.1, -2.0, 29.68]), (0.3, 0.07, 0.04),
          stage.paint("s028_wrenchm", "#9a9da2", rough=0.35, metal=0.85))
+    # Anchor platforms under both bridge ends: timber decks on posts, braced toward the trunk.
+    _box(stage, "s028_pnear", NEAR + np.array([0.0, 0.0, -0.35]), (3.2, 2.6, 0.3), plank_mat)
+    _box(stage, "s028_pfar", FAR + np.array([0.3, 0.0, -0.35]), (3.4, 2.8, 0.3), plank_mat)
+    for _pi, (_pc, _px) in enumerate(((NEAR, 0.0), (FAR + np.array([0.3, 0.0, 0.0]), 0.3))):
+        for _ci, (_ox, _oy) in enumerate(((-1.4, -1.1), (1.4, -1.1), (-1.4, 1.1), (1.4, 1.1))):
+            _box(stage, "s028_post%d_%s" % (_pi, _ci), _pc + np.array([_ox, _oy, -2.4]), (0.18, 0.18, 4.2), plank_mat)
+    for _bi, (_a, _b, _c) in enumerate(((NEAR + np.array([0.0, 0.0, -0.5]), np.array([3.5, -0.5, 27.0]), np.array([1.5, -0.5, 24.5])),
+                                       (FAR + np.array([0.3, 0.0, -0.5]), np.array([14.5, 0.5, 30.0]), np.array([12.5, 0.5, 26.5])))):
+        _cs, _ts = props._tube([tuple(_a), tuple(_b), tuple(_c)], 0.14, around=8)
+        stage.shape("s028_brace%d" % _bi, _cs, _ts, material=plank_mat)
     # Bridge ropes (two sagging hand lines) + planks along the sag curve.
     for side in (-0.55, 0.55):
         pts = [tuple(_bridge_pt(u / 12.0) + np.array([0.0, side, 0.95])) for u in range(13)]
@@ -69,30 +104,34 @@ def dress(stage):
     kept["planks"] = []
     for i in range(11):
         u = 0.06 + 0.088 * i
-        pl = _box(stage, "s028_plank%d" % i, (0.0, 0.0, 0.0), (0.62, 1.25, 0.09), plank_mat) if False else None
-        # _box bakes centre: build at origin then place via location (no double translation)
+        # Build at origin then place via location (no double translation)
         pl = stage.shape("s028_plank%d" % i, np.array([[-0.31, -0.62, -0.045], [0.31, -0.62, -0.045], [0.31, 0.62, -0.045], [-0.31, 0.62, -0.045], [-0.31, -0.62, 0.045], [0.31, -0.62, 0.045], [0.31, 0.62, 0.045], [-0.31, 0.62, 0.045]], float),
                          np.array([[0, 1, 2], [0, 2, 3], [4, 6, 5], [4, 7, 6], [0, 4, 5], [0, 5, 1], [1, 5, 6], [1, 6, 2], [2, 6, 7], [2, 7, 3], [3, 7, 4], [3, 0, 4]]), material=plank_mat)
         p = _bridge_pt(u)
         pl.location = tuple(p)
-        pl.rotation_euler = (0.0, math.atan2(FAR[2] - NEAR[2], FAR[0] - NEAR[0]) - 0.55 * math.cos(math.pi * u), 0.0)
+        pl.rotation_euler = (0.0, -math.atan2(3.0 - 2.83 * math.cos(math.pi * u), 11.0), 0.0)  # lie along the sag curve slope
         pl.visible_shadow = False
         kept["planks"].append((pl, u, tuple(p), pl.rotation_euler.y))
     # Kibo crouched at the far anchor.
     for nm, col in (("kibo_charcoal", "#33353a"), ("kibo_pale", "#b8b4a8"), ("kibo_harness", "#bf7333"), ("kibo_steel", "#8c8f94")):
         stage.paint(nm, col, rough=0.85)
     kibo = keepers.bring(stage, "kibo")
-    kibo.place(at=(17.3, 1.2, 32.6), heading=-80.0)
+    kibo.place(at=(17.3, 1.2, 32.8), heading=-80.0)  # standing on the far anchor platform
     kept["kibo"] = kibo
-    # Canopy tops far below (dark green masses in the chasm).
+    # Canopy tops far below: closed green sphere masses so the chasm reads lush.
     leaf_mat = stage.paint("s028_canopy", "#4c7a3f", rough=1.0)
     kept["canopy"] = []
-    for i, p in enumerate(((12.0, -4.0, 18.0), (8.0, 5.0, 16.0), (18.0, -3.0, 20.0))):
-        c = stage.shape("s028_canopy%d" % i, np.array([(3.5 * math.cos(a), 3.0 * math.sin(a) * math.sin(ph), 2.2 * math.cos(ph)) for ph in (0.5, 1.2, 1.9) for a in np.linspace(0, 2 * math.pi, 10, endpoint=False)], float),
-                        np.array([[0, 1, 2]]), material=leaf_mat)
-        c.location = p
-        c.visible_shadow = False
+    for i, (p, r) in enumerate((((24.0, 14.0, 16.0), (4.0, 3.4, 2.4)), ((30.0, 4.0, 18.0), (3.6, 3.0, 2.2)),
+                                ((18.0, 22.0, 15.0), (3.8, 3.2, 2.4)), ((28.0, 20.0, 17.0), (3.4, 3.0, 2.2)),
+                                ((12.0, 12.0, 14.0), (3.2, 2.8, 2.0)))):  # far side below the bridge line: in the lower frame
+        c = _ball(stage, "s028_canopy%d" % i, p, r, leaf_mat)
+        c.rotation_euler = (0.9 * i + 0.7, 0.5 * i, 0.3 * i)  # pole shading sideways, not on top
         kept["canopy"].append(c)
+    # Limbs running out to the canopy masses so they read as foliage, not floating balls.
+    for _li, _pts in enumerate(([(1.0, 0.0, 30.0), (10.0, 4.0, 24.0), (24.0, 14.0, 17.0)],
+                                [(1.0, 1.0, 28.0), (12.0, 6.0, 21.0), (18.0, 22.0, 16.0)])):
+        _cs, _ts = props._tube(_pts, 0.45, around=8)
+        stage.shape("s028_limb%d" % _li, _cs, _ts, material=_bark)
 
 
 def act(t):
@@ -130,9 +169,9 @@ def tick(stage, t):
     # Planks ride the sway; #5 is unlashed and plunges at f204.
     sway = 0.10 * math.sin(2 * math.pi * t / 2.6)
     for i, (pl, u, home, ry) in enumerate(kept["planks"]):
-        if i == 5 and f > 204:
-            k = (f - 204) / 70.0
-            pl.location = (home[0] + 0.8 * k, home[1] + 0.4 * k, home[2] - 16.0 * k * k)
+        if i == 5 and f >= 196:  # slips from f196 (tilting by the f204 cue), then plunges
+            k = min(1.0, (f - 196) / 62.0)
+            pl.location = (home[0] + 0.8 * k * k, home[1] + 0.4 * k, home[2] - 0.35 * k - 15.0 * k * k)
             pl.rotation_euler = (k * 2.2, ry + k * 1.4, k * 0.8)
         else:
             pl.location = (home[0], home[1], home[2] + sway * math.sin(math.pi * u))
