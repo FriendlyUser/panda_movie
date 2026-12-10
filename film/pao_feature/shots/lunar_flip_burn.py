@@ -1,17 +1,172 @@
-"""S023 lunar_flip_burn - stub generated from the act file; real performance to be authored in its sequence pass.
+"""The destination revealed: bone-grey, cratered, already being built.
 
-Act file: act1_earth_and_ark.md. Set tag moon_approach (set module moon), palette bone, starlight, cyan, black. Transition: ['dissolve', 0.5, 'S024'].
+S023. 22 mm exterior wide: the Ark in profile right third, the Moon filling the lower
+two-thirds, terminator soft, silver mare horizon ahead. The Ark drifts in engine-dark,
+flips nose right-to-left on attitude-jet puffs, lights the pale blue-white braking
+burn, and settles nose-up over the mare as four cyan beacons blink on in a wide arc.
 """
+import math
+
+import numpy as np
+
+from kit import fx
+from kit.panda import mf
+
+from .. import props, world
 
 FRAMES = 420
 SET = "moon"
 CUES = {"moon_fill": 0.000, "flip_jets": 3.000, "brake_burn": 6.250, "beacons_on": 13.000}
-STILLS = (0.00, 3.00, 6.25, 13.00,)
+STILLS = (0.00, 3.00, 6.25, 9.50, 13.00, 17.40)
+
+CAM_A = np.array([28.0, -12.0, 16.0])
+LOOK_A = np.array([8.0, 20.0, 4.0])
+
+
+def _tube_mesh(centre, r, h, segs=18):
+    verts = []
+    for j in range(2):
+        for i in range(segs):
+            a = 2 * math.pi * i / segs
+            verts.append((centre[0] + r * math.cos(a), centre[1] + r * math.sin(a), centre[2] + h * j))
+    tris = []
+    for i in range(segs):
+        a, b = i, (i + 1) % segs
+        tris.append([a, b, b + segs]); tris.append([a, b + segs, a + segs])
+    return np.array(verts, float), np.array(tris)
 
 
 def camera(t):
-    """Placeholder camera (stub pass): a plain wide view of the set middle. The act
-    file's Framing/Camera prose replaces this in the sequence pass.
-    """
-    return dict(at=(0.0, -8.0, 2.0), look=(0.0, 0.0, 1.0), lens=35.0)
+    """Locked on the flip to f139; from f140 a slow drift down toward the surface."""
+    k = fx.smooth(t, 5.83, 11.67)
+    at = CAM_A + np.array([0.0, 1.5 * k, -4.0 * k])
+    look = LOOK_A + np.array([0.0, 1.0 * k, -3.0 * k])
+    return dict(at=tuple(at), look=tuple(look), lens=22.0, blur=0.4)
 
+
+def dress(stage):
+    kept = stage.kept
+    # The destination plain is ours here: hide the late-film dome-crown set dressing.
+    for o in list(stage.scene.objects):
+        n = o.name.lower()
+        if any(s in n for s in ("top_", "rib", "glass_up", "glass_dn", "pane", "crown", "shard", "vap", "pipe", "iris", "pod", "mast", "cabinet", "dish", "plume")):
+            o.hide_render = o.hide_viewport = True  # late-film dome crown dressing; Act 1 lands on the open mare
+    # Mare surface patch + craters (the set plain runs to the horizon; we dress the near field).
+    grey = stage.paint("s023_mare", "#9a968c", rough=1.0)
+    stage.mottle(grey, "#7d7970", scale=3.0, detail=5, bump=0.2, sharp=0.4)
+    _cv, _ct = _tube_mesh((0.0, 0.0, -1.2), 55.0, 1.2, segs=36)
+    mare = stage.shape("s023_mare", _cv, _ct, material=grey)
+    mare.location = (10.0, 22.0, -1.2)
+    rng = np.random.default_rng(23)
+    dark = stage.paint("s023_crater", "#6e6a62", rough=1.0)
+    for i in range(9):
+        r = rng.uniform(1.2, 3.8)
+        c = stage.shape("s023_crater%d" % i,
+                        np.array([(r * math.cos(a), r * math.sin(a), 0.0) for a in np.linspace(0, 2 * math.pi, 14, endpoint=False)] + [(0, 0, -0.25)], float),
+                        np.array([[j, (j + 1) % 14, 14] for j in range(14)]), material=dark)
+        c.location = (rng.uniform(-25, 35), rng.uniform(2, 45), 0.02)
+        c.visible_shadow = False
+    # The Ark: shape-built rocket (body, nose, bell, fins) parented to the body.
+    hull = stage.paint("s023_hull", "#d2d3d5", rough=0.4, metal=0.35)
+    bv, bt = _tube_mesh((0.0, 0.0, 0.0), 1.7, 9.0)
+    body = stage.shape("s023_body", bv, bt, material=hull)
+    body.location = (14.0, 10.0, 9.0)
+    body.rotation_euler = (0.0, math.radians(90.0), 0.0)  # nose toward +x (frame right) at entry
+    nv = []
+    for i in range(16):
+        a = 2 * math.pi * i / 16
+        nv.append((1.7 * math.cos(a), 1.7 * math.sin(a), 0.0))
+    nv.append((0.0, 0.0, 3.2))
+    nose = stage.shape("s023_nose", np.array(nv, float), np.array([[i, (i + 1) % 16, 16] for i in range(16)]), material=hull)
+    nose.location = (0.0, 0.0, 9.0)
+    nose.parent = body
+    bell = stage.shape("s023_bell", np.array([(0.55 * math.cos(a), 0.55 * math.sin(a), 0.0) for a in np.linspace(0, 2 * math.pi, 14, endpoint=False)]
+                                             + [(0.95 * math.cos(a), 0.95 * math.sin(a), -0.9) for a in np.linspace(0, 2 * math.pi, 14, endpoint=False)], float),
+                       np.array([[j, (j + 1) % 14, 14 + j] for j in range(14)] + [[j, 14 + j, 14 + (j + 1) % 14] for j in range(14)]),
+                       material=stage.paint("s023_bellm", "#3c3f44", rough=0.5, metal=0.7))
+    bell.location = (0.0, 0.0, 0.2)
+    bell.parent = body
+    _cap = stage.shape("s023_cap", np.array([(1.7 * math.cos(a), 1.7 * math.sin(a), 0.02) for a in np.linspace(0, 2 * math.pi, 18, endpoint=False)] + [(0, 0, 0.02)], float),
+                       np.array([[i, 18, (i + 1) % 18] for i in range(18)]), material=hull)
+    _cap.location = (0.0, 0.0, 0.0)
+    _cap.parent = body
+    kept["ark"] = body
+    # Braking plume (pale blue-white cone under the bell, parented to the body).
+    pv = [(0.0, 0.0, 0.0)] + [(1.5 * math.cos(a), 1.5 * math.sin(a), -6.5) for a in np.linspace(0, 2 * math.pi, 12, endpoint=False)]
+    plume = stage.shape("s023_plume", np.array(pv, float),
+                        np.array([[0, 1 + i, 1 + (i + 1) % 12] for i in range(12)]),
+                        material=stage.glow("s023_plumem", "#bfe0ff", 0.0, lights=False))
+    plume.location = (0.0, 0.0, -0.6)
+    plume.parent = body
+    plume.visible_shadow = False
+    kept["plume"] = plume
+    kept["plume_mat"] = plume.data.materials[0] if plume.data.materials else None
+    # Attitude jet puffs at nose and tail.
+    puff_mat = props._chalky(stage.paint("s023_puff", "#f4f8ff", rough=1.0), "#f4f8ff", see=0.5, soft=True)
+    kept["puff_mat"] = puff_mat
+    kept["puffs"] = []
+    for i, (seg, base) in enumerate((((0.0, 0.0, 11.5), (0.0, 0.0, 12.0)), ((0.0, 0.0, 0.4), (0.0, 0.0, -0.4)))):
+        o = stage.shape("s023_puff%d" % i, np.array([[0, 0, 0], [0.1, 0, 0], [0, 0.1, 0]], float),
+                        np.array([[0, 1, 2]]), material=puff_mat)
+        o.parent = body
+        o.location = base
+        o.scale = (0.001, 0.001, 0.001)
+        kept["puffs"].append(o)
+    kept["puff_burst"] = fx.burst(50, 31, (0.0, 0.0, 0.0), speed=1.2, up=0.2, spread=0.5, size=(0.05, 0.16), life=(0.5, 1.4))
+    # Four cyan beacons across the mare (Domes 01-04), blinking on in an arc.
+    kept["beacons"] = []
+    for i, p in enumerate(((-6.0, 20.0, 0.4), (6.0, 26.0, 0.4), (18.0, 24.0, 0.4), (29.0, 17.0, 0.4))):
+        m = stage.glow("s023_beacon%d" % i, world.CYAN, 0.0, lights=False)
+        kept["beacons"].append(m)
+        _ball(stage, "s023_beaconb%d" % i, p, (0.32, 0.32, 0.32), m)
+
+
+def _ball(stage, name, centre, radii, material):
+    rings, segs = 6, 12
+    verts = []
+    for j in range(rings + 1):
+        phi = math.pi * j / rings
+        for i in range(segs):
+            th = 2 * math.pi * i / segs
+            verts.append((radii[0] * math.sin(phi) * math.cos(th), radii[1] * math.sin(phi) * math.sin(th), radii[2] * math.cos(phi)))
+    tris = []
+    for j in range(rings):
+        for i in range(segs):
+            a = j * segs + i
+            b = j * segs + (i + 1) % segs
+            tris.append([a, b, b + segs]); tris.append([a, b + segs, a + segs])
+    obj = stage.shape(name, np.array(verts, float), np.array(tris), material=material)
+    obj.location = centre
+    obj.visible_shadow = False
+    return obj
+
+
+def act(t):
+    return {}
+
+
+def tick(stage, t):
+    kept = stage.kept
+    f = t * 24.0
+    ark = kept["ark"]
+    # Drift in from frame right (engine dark), flip nose right-to-left f70-149,
+    # braking burn f150-229, settle nose-up over the field.
+    entry = fx.smooth(f, 0, 70)
+    ark.location = (14.0 - 4.0 * entry, 10.0, 9.0 + 1.5 * fx.smooth(f, 150, 80))
+    flip = fx.smooth(f, 70, 79)
+    ark.rotation_euler = (0.0, math.radians(90.0 - 90.0 * flip), 0.0)
+    burn = fx.smooth(f, 150, 16) * (1.0 - fx.smooth(f, 210, 30))
+    plume = kept["plume"]
+    plume.scale = (0.2 + 0.9 * burn, 0.2 + 0.9 * burn, max(0.001, burn))
+    if kept.get("plume_mat") is not None:
+        stage.glows(kept["plume_mat"], 2.2 * burn)
+    # Attitude puffs alternate at nose/tail during the flip.
+    for i, o in enumerate(kept["puffs"]):
+        on = mf.bump(f, 76 + i * 26, 10) + mf.bump(f, 96 + i * 26, 10)
+        s = max(0.001, min(1.0, on) * 6.0)
+        o.scale = (s, s, s)
+    # Beacons blink on in sequence f312+, pulsing on the 30-frame grid.
+    for i, m in enumerate(kept["beacons"]):
+        on = fx.smooth(f, 312 + 16 * i, 8)
+        pulse = 0.7 + 0.6 * math.exp(-3.0 * (((f + 30 * i) % 30) / 30.0))
+        stage.glows(m, 2.4 * on * pulse)
