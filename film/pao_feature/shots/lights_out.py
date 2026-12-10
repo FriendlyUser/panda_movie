@@ -128,7 +128,7 @@ def dress(stage):
         _ball(stage, "s047_chainbead%d" % i, (lx + 0.32, -9.3, 2.42), (0.035, 0.035, 0.05), rodm)
         kept["lamps"].append((em, lamp))
     # The lantern's standby spark, far above the east end.
-    _ball(stage, "s047_spark", (12.5, -9.5, 2.6), (0.09, 0.09, 0.09), stage.glow("s047_sparkm", "#ffc259", 3.2, lights=False))
+    _ball(stage, "s047_spark", (13.2, -8.8, 2.75), (0.09, 0.09, 0.09), stage.glow("s047_sparkm", "#ffc259", 3.2, lights=False))  # clear of lamp 5's rod sightline
     # The five keepers at the door.
     for nm, col in (("twiga_gold", "#d9a84d"), ("twiga_head", "#e0b363"), ("twiga_spot", "#734d29"), ("twiga_dark", "#61442a"),
                     ("frankie_sage", "#7a8c6a"), ("frankie_head", "#8c9a7a"), ("frankie_steel", "#8c8f94"), ("frankie_dark", "#403e38"), ("frankie_wood", "#8c6842"),
@@ -174,12 +174,10 @@ def tick(stage, t):
                  arm_l_swing=44.0 * haul - 30.0 * walk * math.sin(f * 0.6 + idx))
         if nm == "ember":
             flick = 1.0 + 0.15 * math.sin(2 * math.pi * 3.0 * t)
-            for _fn in ("flame_core", "flame_tip"):
-                th = rig.things.get(_fn)
-                if th is not None:
-                    th.scale = (flick, flick, flick)
+            stage.glows("ember_flame", 3.0 * flick)  # glow modulation: cone stays attached
+            stage.glows("ember_flame_tip", 3.5 * flick)
     # Lamp by lamp goes out behind them as they pass.
     for i, (em, lamp) in enumerate(kept["lamps"]):
         on = 1.0 - fx.smooth(f, LAMP_OFF[i] - 4, 8)
-        stage.glows(em, 2.0 * on + 0.04)
+        stage.glows(em, 2.0 * on)  # fully dark when off (no grey disc)
         lamp.data.energy = 35.0 * on

@@ -70,7 +70,7 @@ def dress(stage):
     # Locker with the brown sheet on top + handle at the frame edge.
     _box(stage, "s044_locker", np.array([0.8, 0.35, 0.52]), (1.5, 1.1, 1.04), stage.paint("s044_lockerm", "#5d646c", rough=0.55, metal=0.7))
     _box(stage, "s044_paper", PAPER_C - np.array([0.0, 0.0, 0.006]), (0.92, 0.66, 0.012), stage.paint("s044_paperm", "#c8a476", rough=0.95))  # brighter paper
-    handle_pts = [(0.8 + 0.14 * math.cos(a), -0.28, 0.78 + 0.10 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 13)]  # centred on the locker (x=0.8)
+    handle_pts = [(0.8 + 0.14 * math.cos(a), -0.02 + 0.10 * math.sin(a), 1.07) for a in np.linspace(0, 2 * math.pi, 13)]  # flat pull on the locker top, frame bottom edge  # centred on the locker (x=0.8)
     cs, ts = props._tube(handle_pts, 0.02, around=6)
     stage.shape("s044_handle", cs, ts, material=steel)
     ink = stage.paint("s044_inkm", "#2c3e6e", rough=0.8)
@@ -79,14 +79,14 @@ def dress(stage):
     kept["stages"] = []  # (objects, start_frame, dur)
     # 1. The panda's round helmet.
     circ = [(0.13 * math.cos(a), 0.13 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 17)]
-    o = _stroke(stage, "s044_helmet", circ, (-0.22, 0.12), ink)
+    o = _stroke(stage, "s044_helmet", circ, (-0.24, 0.16), ink)
     kept["stages"].append(([o], 10, 61))
     # 2. The panda's body angled gently forward (mid-leap), head circle + ears.
     body = [(0.17 * math.cos(a), 0.11 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 17)]
-    ob = _stroke(stage, "s044_body", body, (-0.20, -0.09), ink)
+    ob = _stroke(stage, "s044_body", body, (-0.20, -0.14), ink)
     ob.rotation_euler = (0.0, 0.0, -0.35)
     head = [(0.085 * math.cos(a), 0.085 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 15)]
-    oh = _stroke(stage, "s044_head", head, (-0.33, 0.03), ink)
+    oh = _stroke(stage, "s044_head", head, (-0.24, 0.13), ink)  # face inside the helmet ring
     ears = [_ball(stage, "s044_ear%d" % i, tuple(PAPER_C + np.array([ex, ey, 0.012])), (0.032, 0.032, 0.014), ink) for i, (ex, ey) in enumerate(((-0.31, 0.20), (-0.17, 0.20)))]  # at the head's top corners, inside the helmet
     for e in ears:
         e.scale = (0.001, 0.001, 1.0)
@@ -136,7 +136,7 @@ def dress(stage):
     # Pebble's hand (mitten blob) + blue crayon at frame right, following the drawing.
     kept["hand"] = _ball(stage, "s044_hand", (1.35, -0.05, 1.12), (0.07, 0.09, 0.035), stage.paint("s044_handm", "#3a4a68", rough=0.85))
     crayon = stage.shape("s044_crayon", np.array([(0.02 * math.cos(a), 0.02 * math.sin(a), z) for z in (0.0, 0.24) for a in np.linspace(0, 2 * math.pi, 8, endpoint=False)], float),
-                         np.array([[i, (i + 1) % 8, i + 8] for i in range(8)] + [[i, i + 8, (i + 1) % 8 + 8] for i in range(8)]),
+                         np.array([[i, (i + 1) % 8, i + 8] for i in range(8)] + [[(i + 1) % 8, (i + 1) % 8 + 8, i + 8] for i in range(8)]),
                          material=stage.paint("s044_crayonm", "#3a78ff", rough=0.7))
     crayon.visible_shadow = False
     kept["crayon"] = crayon

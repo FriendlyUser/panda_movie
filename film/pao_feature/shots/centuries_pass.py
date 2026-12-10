@@ -130,7 +130,7 @@ def dress(stage):
         cs, ts = props._tube([tuple(base), tuple(base + dirv * reach)], 0.016, around=5)
         h = stage.shape("s048_hair%d" % i, cs, ts, material=kept["hair_mat"])
         h.visible_shadow = False
-    patch = stage.shape("s048_patch", np.array([(0.50 * math.cos(a), 0.0, 0.50 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 16)] + [(0, 0, 0)], float),
+    patch = stage.shape("s048_patch", np.array([(0.85 * math.cos(a), 0.0, 0.85 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 16)] + [(0, 0, 0)], float),  # r=0.85 reads at drift distance
                         np.array([[16, j, (j + 1) % 16] for j in range(16)]),
                         material=stage.glow("s048_patchm", "#d88f2e", 0.55, lights=False))
     try:
@@ -149,7 +149,7 @@ def dress(stage):
     for i in range(6):
         ang = i * 1.05 + 0.4
         dirv = T1 * math.cos(ang) + T2 * math.sin(ang)
-        sh = _ball(stage, "s048_shard%d" % i, tuple(IMPACT + dirv * 0.35 - OUTV * 0.32), (0.09, 0.11, 0.03), shard_mat)
+        sh = _ball(stage, "s048_shard%d" % i, tuple(IMPACT + dirv * 0.5 - OUTV * 0.32), (0.14, 0.17, 0.05), shard_mat)
         sh.scale = (0.001, 0.001, 0.001)
         kept["shards"].append((sh, dirv))
     kept["mist_mat"] = stage.glow("s048_mistm", "#dfeaf6", 0.5, lights=False)
@@ -184,17 +184,17 @@ def dress(stage):
     except Exception:
         kept["years"] = None
     try:
-        stage.words("s048_yearssmall", "YEARS ASLEEP", at=(SCREEN_AT[0], SCREEN_AT[1], SCREEN_AT[2] - 0.22), size=0.045, material=kept["years_mat"], turn=(90.0, 0.0, 0.0), font="mono")
+        stage.words("s048_yearssmall", "YEARS ASLEEP", at=(SCREEN_AT[0] - 0.18, SCREEN_AT[1] - 0.10, SCREEN_AT[2] - 0.22), size=0.045, material=kept["years_mat"], turn=(90.0, 0.0, 0.0), font="mono")  # shifted west/south clear of the pod dome
     except Exception:
         pass
     kept["frosts"] = []
     frost_mat = props._chalky(stage.paint("s048_frostm", "#eef6ff", rough=1.0), "#eef6ff", see=0.45, soft=True)
-    for i, (px, py, pz) in enumerate(((0.75, -2.85, -13.95), (1.65, -2.85, -13.50), (0.85, -2.4, -13.45), (1.55, -2.45, -13.98))):
-        fb = _ball(stage, "s048_vfrost%d" % i, (px, py, pz), (0.20, 0.14, 0.10), frost_mat)
+    for i, (px, py, pz) in enumerate(((0.95, -2.78, -13.45), (1.45, -2.78, -13.45), (0.95, -2.72, -13.85), (1.45, -2.72, -13.85))):
+        fb = _ball(stage, "s048_vfrost%d" % i, (px, py, pz), (0.12, 0.09, 0.04), frost_mat)  # on the readout screen corners
         fb.scale = (0.001, 0.001, 0.001)
         kept["frosts"].append(fb)
     stage.lamp(at=(0.7, -5.0, -13.4), strength=6, colour=world.CYAN, size=0.5, name="s048_podlamp")
-    stage.lamp(at=(0.0, -3.2, -13.15), strength=9, colour="#cfe8ff", size=0.4, name="s048_paolamp")  # soft light inside the pod: Pao reads through the lid glass
+    stage.lamp(at=(0.0, -2.6, -13.2), strength=16, colour="#cfe8ff", size=0.4, name="s048_paolamp")  # soft light inside the pod at his face: Pao reads through the lid glass
 
 
 def act(t):
@@ -266,7 +266,7 @@ def tick(stage, t):
             u = j / 12.0 * fk
             wob = 0.10 * math.sin(f * 0.35 + u * 9.0) * u
             pts.append(tuple(base - OUTV * (1.7 * u) + T1 * (wob + 0.35 * u * u) + T2 * (0.12 * math.cos(u * 7.0) * u)))
-        cs, ts = props._tube(pts, 0.035, around=5)
+        cs, ts = props._tube(pts, 0.06, around=5)
         stage.shape("s048_mist", cs, ts, material=kept["mist_mat"])
     # Vault span: frost thickens on the readout as the digits climb 4,993...4,996.
     if f >= 348:

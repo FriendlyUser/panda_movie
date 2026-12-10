@@ -53,8 +53,8 @@ def camera(t):
     f = t * 24.0
     k = fx.smooth(f, 0, 389)
     ang = math.radians(200.0 - 62.0 * k)
-    off = np.array([12.0 * math.sin(ang), 12.0 * math.cos(ang), 4.2])
-    at = POD_AT + off + np.array([0.0, 0.0, 1.8])
+    off = np.array([9.5 * math.sin(ang), 9.5 * math.cos(ang), 2.4])
+    at = POD_AT + off + np.array([0.0, 0.0, 1.0])
     look = POD_AT + np.array([0.0, 0.0, 1.6])
     return dict(at=tuple(at), look=tuple(look), lens=24.0, blur=0.35)
 
@@ -86,7 +86,7 @@ def dress(stage):
     _off = stage.paint("s045_beaconoff", "#15181a", rough=0.6)
     hatch = None
     for k, o in pod.items():
-        if "hatch" in k.lower():
+        if k.endswith("pod_hatch") and "gasket" not in k.lower():
             hatch = o
         if o.type == "MESH" and o.data is not None:
             for si, m in enumerate(list(o.data.materials)):
@@ -99,14 +99,14 @@ def dress(stage):
     # Cyan interior glow spilling from the open hatch.
     kept["inner_lamp"] = stage.lamp(at=tuple(POD_AT + np.array([-1.5, -1.0, 2.2])), strength=0, colour=world.CYAN, size=0.8, name="s045_inner")
     kept["inner_disc_mat"] = stage.glow("s045_innerm", world.CYAN, 0.0, lights=False)
-    disc = _ball(stage, "s045_innerdisc", tuple(POD_AT + np.array([-0.4, -0.3, 1.9])), (0.35, 0.25, 0.6), kept["inner_disc_mat"])  # inside the hull, seen through the hatch
+    disc = _ball(stage, "s045_innerdisc", (17.5, 14.96, -45.3), (0.45, 0.45, 0.55), kept["inner_disc_mat"])  # doorway glow panel on the hull at the hatch opening  # inside the hull, seen through the hatch
     disc.visible_shadow = False
     # Gold beacon lamp on its roof mount (prop travels from Kibo's hand to the mount f174-210).
     beacon = _ball(stage, "s045_beacon", tuple(POD_AT + np.array([0.3, 0.3, 3.6])), (0.16, 0.16, 0.20),
                    stage.glow("s045_beaconm", "#ffc259", 0.0, lights=False))
     kept["beacon"] = beacon
     kept["beacon_mat"] = beacon.data.materials[0]
-    kept["beacon_mount"] = POD_AT + np.array([0.3, 0.3, 3.6])
+    kept["beacon_mount"] = np.array([18.2, 15.9, -43.0])  # rotated mast top (pod local (0.22,0,4.26) under turn -25)
     kept["beacon_lamp"] = stage.lamp(at=tuple(POD_AT + np.array([0.3, 0.3, 3.9])), strength=0, colour="#ffc259", size=0.5, name="s045_beaconlamp")
     # Kibo in her full lunar pressure suit + bubble helmet.
     for nm, col in (("kibo_charcoal", "#33353a"), ("kibo_pale", "#b8b4a8"), ("kibo_harness", "#bf7333"), ("kibo_steel", "#8c8f94")):
@@ -125,7 +125,7 @@ def dress(stage):
     _head = kibo.things.get("head")
     if _head is not None:
         helmet.parent = _head
-        helmet.location = (0.0, -1.02, 3.42)
+        helmet.location = (0.0, 0.0, 1.52)  # Kibo's own head-local frame (Twiga's 3.42 floats hers)
         helmet.visible_shadow = False
     kept["helmet"] = helmet
     # Tiny visor telemetry dots (flash during the cuff checklist f120-170).

@@ -27,8 +27,8 @@ POD_C = np.array([0.0, -3.0, 0.0])
 PAO_BED = (0.0, -3.07, 0.40)
 CREW = (
     ("twiga", (0.3, -1.1, 0.0), 185.0),
-    ("ember", (1.7, -3.2, 0.0), 262.0),
-    ("frankie", (1.9, -2.0, 0.0), 250.0),
+    ("ember", (2.3, -4.0, 0.0), 245.0),
+    ("frankie", (2.2, -1.6, 0.0), 255.0),
     ("kibo", (-1.6, -2.4, 0.0), 95.0),
     ("pebble", (-1.4, -4.1, 0.0), 75.0),
 )
@@ -98,15 +98,15 @@ def dress(stage):
     # Five handprints on the warming glass (scale in staggered as the lid lowers).
     kept["prints"] = []
     print_mat = props._chalky(stage.paint("s046_printm", "#eef4fa", rough=1.0), "#eef4fa", see=0.5, soft=True)
-    for i, (px, py) in enumerate(((-0.5, -2.2), (0.45, -2.5), (-0.55, -3.4), (0.5, -3.8), (0.0, -4.25))):
-        pr = _ball(stage, "s046_print%d" % i, (px, py, 1.30), (0.13, 0.13, 0.025), print_mat)
+    for i, (px, py, pz) in enumerate(((-0.5, -2.2, 1.12), (0.45, -2.5, 1.15), (-0.55, -3.4, 1.10), (0.5, -3.8, 1.08), (0.0, -4.25, 1.18))):
+        pr = _ball(stage, "s046_print%d" % i, (px, py, pz), (0.13, 0.13, 0.025), print_mat)
         pr.scale = (0.001, 0.001, 0.001)
         kept["prints"].append(pr)
     # Frost creeping in from the lid corners.
     kept["frosts"] = []
     frost_mat = props._chalky(stage.paint("s046_frostm", "#eef6ff", rough=1.0), "#eef6ff", see=0.45, soft=True)
     for i, (px, py) in enumerate(((-0.62, -2.05), (0.62, -2.05), (-0.62, -4.05), (0.62, -4.05))):
-        fb = _ball(stage, "s046_frost%d" % i, (px, py, 1.32), (0.30, 0.26, 0.05), frost_mat)
+        fb = _ball(stage, "s046_frost%d" % i, (px, py, 1.02), (0.30, 0.26, 0.05), frost_mat)
         fb.scale = (0.001, 0.001, 0.001)
         kept["frosts"].append(fb)
     # Pebble's worn blue crayon stub, tucked beside his blanket at the last hug.
@@ -175,10 +175,8 @@ def tick(stage, t):
                  neck_fold=20.0 * hug)
         if nm == "ember":
             flick = 1.0 + 0.15 * math.sin(2 * math.pi * 3.0 * t)
-            for _fn in ("flame_core", "flame_tip"):
-                th = rig.things.get(_fn)
-                if th is not None:
-                    th.scale = (flick, flick, flick)
+            stage.glows("ember_flame", 3.0 * flick)  # glow modulation: cone stays attached to her head
+            stage.glows("ember_flame_tip", 3.5 * flick)
     # Pebble's crayon stub appears beside the blanket at her hug.
     ss = max(0.001, fx.smooth(f, 252, 14))
     kept["stub"].scale = (ss, ss, ss)
@@ -186,7 +184,7 @@ def tick(stage, t):
     lk = fx.smooth(f, 282, 89)
     try:
         vaultset.lid(stage, 1.0 - lk)
-        vaultset.power(stage, 0.15 + 0.85 * fx.smooth(f, 330, 60))
+        vaultset.power(stage, 0.12 + 0.88 * fx.smooth(f, 372, 40))  # readout dark until the counter wakes
     except Exception:
         pass
     for i, pr in enumerate(kept["prints"]):
