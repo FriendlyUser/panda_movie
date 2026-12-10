@@ -20,7 +20,7 @@ STILLS = (2.25, 6.75, 8.50, 12.00,)
 
 EMBER_AT = np.array([-6.38, 0.9, 1.25])
 PATH1 = [(-4.6, -3.2, 0.0), (-5.15, -0.6, 0.0)]
-PATH2 = [(-5.15, -0.6, 0.0), (-2.2, 2.2, 0.0), (-0.2, 4.35, 0.15)]
+PATH2 = [(-5.15, -0.6, 0.0), (-3.4, -1.9, 0.0), (-1.2, 1.0, 0.0), (-0.2, 4.35, 0.15)]  # south of DEAD[2] tub then east aisle: never through the tub
 
 
 def _ball(stage, name, centre, radii, material):
@@ -47,9 +47,9 @@ def camera(t):
     """Push from the alcove mouth to the dying cell, then tilt up to the door line."""
     f = t * 24.0
     k = fx.smooth(f, 0, 180)
-    at = np.array([3.6, -4.6, 1.7]) * (1.0 - k) + np.array([-4.8, -2.9, 1.5]) * k  # push ends south of Pao at the cell: he stays in frame through the tilt
+    at = np.array([1.8, -5.5, 1.7]) * (1.0 - k) + np.array([-4.8, -2.9, 1.5]) * k  # start SW clear of own readout fragment; push ends south of Pao
     lk = fx.smooth(f, 181, 60)
-    look = EMBER_AT * (1.0 - lk) + np.array([0.0, 5.9, 1.7]) * lk
+    look = EMBER_AT * (1.0 - lk) + np.array([1.2, 5.9, 1.4]) * lk  # aim east of door centre: Pao walking + door both in 28mm frame
     return dict(at=tuple(at), look=tuple(look), lens=28.0, blur=0.5)
 
 
@@ -87,7 +87,7 @@ def act(t):
             pose["head_yaw"] = 16.0 * math.sin((f - 181) * 0.3) * fx.smooth(f, 181, 12) * (1.0 - fx.smooth(f, 216, 14))  # eyes adjust, finds the line
         return pose
     alive0 = dict(moves.alive(t, seed=54), at=tuple(PATH2[0]), heading=180.0)
-    pose = moves.walk(PATH2, t, starts=221 / 24.0, speed=0.85)
+    pose = moves.walk(PATH2, t, starts=221 / 24.0, speed=1.0)
     pose.pop("far", None)
     pose.pop("walking", None)
     return acting.blend(alive0, pose, fx.smooth(f, 221, 14))
@@ -96,12 +96,12 @@ def act(t):
 def tick(stage, t):
     kept = stage.kept
     f = t * 24.0
-    pulse = (0.75 + 0.25 * math.sin(2 * math.pi * t / 1.8)) * (1.0 - fx.smooth(f, 151, 29))  # breathes, gutters, dies
+    pulse = (0.75 + 0.25 * math.sin(2 * math.pi * t / 1.8)) * (1.0 - fx.smooth(f, 146, 20))  # breathes, gutters, dies (dim by the f162 cue)
     stage.glows(kept["ember_mat"], 3.2 * pulse)
     kept["ember_lamp"].data.energy = 26.0 * pulse
     vaultset.lid(stage, 1.0)
     vaultset.frost(stage, 0.1)
     vaultset.power(stage, 0.02)
-    vaultset.door(stage, 0.008)  # the thin cold grey line far off
+    vaultset.door(stage, 0.03)  # wider seam: grey Earthlight line reads from the west camera
     vaultset.lamp(stage, 0.0)
     vaultset.dust(stage, t)

@@ -27,13 +27,13 @@ def camera(t):
     wp = moves.walk(PATH, t, starts=0.0, speed=0.5)
     pao = np.array(wp["at"], float)
     k = fx.smooth(f, 260, 60)
-    off = np.array([3.0, -2.6, 1.3]) * (1.0 - k) + np.array([1.4, -3.4, 1.35]) * k  # wide east track; settle SW of own pod lid arc (f84 crosses briefly behind pod1 screen)
+    off = np.array([3.0, -2.6, 1.3]) * (1.0 - k) + np.array([0.2, -3.8, 1.45]) * k  # east track, settling due south: head-turn chirp reads in profile
     return dict(at=tuple(pao + off), look=tuple(pao + np.array([-0.2, 0.35, 0.8])), lens=32.0, blur=0.45)
 
 
 def dress(stage):
     kept = stage.kept
-    kept["dustdrift"] = fx.burst(20, 52, (-3.3, 0.0, 0.7), speed=0.08, up=-0.05, spread=(0.5, 0.5, 0.4), life=(4.0, 6.0))
+    kept["dustdrift"] = fx.burst(20, 52, (-3.3, 0.0, 0.7), speed=0.08, up=-0.05, spread=(0.5, 0.5, 0.4), life=(4.0, 6.0), size=(0.02, 0.045))
     kept["dust_mat"] = props._chalky(stage.paint("s052_dustm", "#cfd8e2", rough=1.0), "#cfd8e2", see=0.5, soft=True)
     stage.lamp(at=(1.5, -4.5, 2.0), strength=5, colour="#9fc4e8", size=0.5, name="s052_fill")
 
@@ -46,14 +46,15 @@ def act(t):
     walking = pose.pop("walking", 0.0)
     tap1 = mf.bump(f, 48, 14)
     tap2 = mf.bump(f, 183, 14)
-    pose["arm_r"] = mf.arm(55.0 * tap1 + 50.0 * tap2, 25.0 * (tap1 + tap2), 12.0, 14.0)
+    pose["arm_l"] = mf.arm(55.0 * tap1 + 50.0 * tap2, 25.0 * (tap1 + tap2), 12.0, 14.0)  # pods are on his left: LEFT paw taps (NEON)
     pose["head_nod"] = pose.get("head_nod", 0.0) + 16.0 * mf.bump(f, 140, 40) - 12.0 * mf.bump(f, 235, 30)
     pose["crouch"] = pose.get("crouch", 0.0) + 8.0 * mf.bump(f, 140, 40)
     pose["mouth"] = 0.5 * mf.bump(f, 270, 14)  # small chirp
     hk = mf.bump(f, 330, 34)  # shoulders sink, hugs himself
     pose["crouch"] = pose.get("crouch", 0.0) + 8.0 * hk
     pose["arm_l"] = mf.arm(28.0 * hk + 8.0, 58.0 * hk, 20.0, 14.0)
-    pose["arm_r"] = mf.arm(28.0 * hk + 8.0, 58.0 * hk, 20.0, 14.0) if tap2 < 0.05 else pose["arm_r"]
+    pose["arm_l"] = mf.arm(55.0 * tap1 + 50.0 * tap2 + 28.0 * hk, 25.0 * (tap1 + tap2) + 58.0 * hk, 16.0, 14.0)
+    pose["arm_r"] = mf.arm(28.0 * hk + 8.0, 58.0 * hk, 20.0, 14.0)
     if walking < 1.0 and t > 0.5:
         end_heading = pose.get("heading", 180.0)
         arrived = dict(moves.alive(t, seed=52), at=tuple(END_AT),
@@ -64,8 +65,8 @@ def act(t):
         pose["crouch"] = pose.get("crouch", 0.0) + 8.0 * hk
         hk_arm = mf.arm(28.0 * hk + 8.0, 58.0 * hk, 20.0, 14.0)
         pose["arm_l"] = hk_arm
-        if tap2 < 0.05:
-            pose["arm_r"] = hk_arm
+        pose["arm_r"] = hk_arm
+        pose["head_yaw"] = -60.0 * mf.bump(f, 263, 14)  # chirp: opposite turn sign proved correct in stills review
     return pose
 
 
