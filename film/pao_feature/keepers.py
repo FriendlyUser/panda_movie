@@ -42,7 +42,7 @@ class Keeper:
         self.at, self.heading, self.head_yaw, self.lean, self.bob = (0.0, 0.0, 0.0), 0.0, 0.0, 0.0, 0.0
         self.place()
 
-    def place(self, at=None, heading=None, head_yaw=None, lean=None, bob=None):
+    def place(self, at=None, heading=None, head_yaw=None, lean=None, bob=None, arm_swing=0.0, neck_fold=0.0):
         """Put the rig at `at` (metres, z up), facing `heading` degrees (0 towards -y, as
         Pao's), with its head turned `head_yaw` degrees in its own frame, leaning `lean`
         degrees forwards, and bobbing `bob` metres. Unnamed values keep their last ones."""
@@ -64,16 +64,33 @@ class Keeper:
         head_spin = (Matrix.Translation(self.pivot)
                      @ Matrix.Rotation(math.radians(self.head_yaw), 4, "Z")
                      @ Matrix.Translation(-self.pivot))
+        fold_spin = (Matrix.Translation(self.pivot)
+                     @ Matrix.Rotation(math.radians(neck_fold), 4, "X")
+                     @ Matrix.Translation(-self.pivot))
+        arm_pivots = {
+            "frankie": {"arm_r": (0.64, -0.05, 1.72), "arm_l": (-0.64, -0.05, 1.72), "wrench": (0.64, -0.05, 1.72), "brush": (-0.64, -0.05, 1.72)},
+            "kibo": {"arm_r": (0.37, -0.03, 1.28), "arm_l": (-0.37, -0.03, 1.28)},
+            "ember": {"arm_r": (0.44, -0.04, 0.90), "arm_l": (-0.44, -0.04, 0.90)},
+            "pebble": {"flip_r": (0.39, 0.02, 0.88), "flip_l": (-0.39, 0.02, 0.88), "tweezers": (0.39, 0.02, 0.88), "crayon": (-0.39, 0.02, 0.88)},
+            "twiga": {"arm_r": (0.44, -0.12, 2.30), "arm_l": (-0.44, -0.12, 2.30)},
+        }.get(self.name, {})
         for key, thing in self.things.items():
-            head_group = key in ("head", "face", "beak", "eyes", "eye_l", "eye_r", "ossicones", "ears", "neck_upper")
-            thing.matrix_world = root @ (head_spin @ self.base[key] if head_group else self.base[key])
+            head_group = key in ("head", "face", "beak", "eyes", "eye_l", "eye_r", "ossicones", "ears", "neck_upper", "bolts", "flame_core", "flame_tip")
+            m = head_spin @ fold_spin @ self.base[key] if head_group else self.base[key]
+            piv = arm_pivots.get(key)
+            if piv is not None and arm_swing:
+                pv = Vector(piv)
+                m = (Matrix.Translation(pv) @ Matrix.Rotation(math.radians(arm_swing), 4, "X")
+                     @ Matrix.Translation(-pv) @ m)
+            thing.matrix_world = root @ m
         return self
 
-    def tick(self, t, head_yaw=0.0, lean=0.0, bob=0.0, breath=2.0):
-        """Pose for time t: the breathing bob of `breath` metres (0 for stillness) under the
-        given head turn and lean. Call from a shot's tick(), with the place() values kept."""
+    def tick(self, t, head_yaw=0.0, lean=0.0, bob=0.0, breath=2.0, arm_swing=0.0, neck_fold=0.0):
+        """Pose for time t: breathing bob (absolute, frame-order independent), head turn,
+        lean, optional rigid arm swing (degrees about shoulder pivots) and Twiga neck fold."""
         return self.place(head_yaw=head_yaw, lean=lean,
-                          bob=self.bob + bob * math.sin(2 * math.pi * t / 3.4) if breath else bob)
+                          bob=bob * math.sin(2 * math.pi * t / 3.4) if breath else bob,
+                          arm_swing=arm_swing, neck_fold=neck_fold)
 
 
 def bring(stage, name):

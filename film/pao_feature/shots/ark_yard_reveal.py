@@ -24,16 +24,17 @@ SET = "ark_yard"
 CUES = {"yard_beacon": 0.0, "crawler_enters": 3.75, "rocket_frost": 9.0, "crown_04": 10.5}
 STILLS = (0.0, 3.75, 9.0, 10.5, 14.0, 18.5)
 
-CAM_A = np.array([-14.0, -17.0, 1.4])
-LOOK_A = np.array([2.0, 4.0, 4.5])
+CAM_A = np.array([-8.0, -20.0, 1.3])
+LOOK_A = np.array([2.0, 4.0, 5.0])
+CRAWL_DIR = np.array([0.94, 0.34])
 
 
 def camera(t):
     """Locked at ground level to f149; then a crane up of eight metres with a ten-degree
     tilt up, revealing the rocket's height rib by rib; the top is lost in the dust."""
-    k = fx.smooth(t, 6.25, 12.5)
-    at = CAM_A + np.array([0.0, 1.2 * k, 8.0 * k])
-    look = LOOK_A + np.array([0.0, 1.0 * k, 6.5 * k])
+    k = fx.smooth(t, 6.25, 11.25)
+    at = CAM_A + np.array([1.5 * k, 1.0 * k, 8.0 * k])
+    look = LOOK_A + np.array([2.0 * k, 1.0 * k, 10.0 * k])
     return dict(at=tuple(at), look=tuple(look), lens=18.0, blur=0.4)
 
 
@@ -48,8 +49,8 @@ def dress(stage):
     plate_mat = stage.paint("s009_plate", "#c8ccd2", rough=0.4, metal=0.6)
     plate = stage.shape("s009_plate", np.array([[-0.7, 0, 0], [0.7, 0, 0], [0.7, 0, 0.8], [-0.7, 0, 0.8]], float),
                         np.array([[0, 1, 2], [0, 2, 3]]), material=plate_mat)
-    plate.location = (10.5, -4.75, 1.1)
-    plate.rotation_euler = (0.0, 0.0, math.radians(-115.0))
+    plate.location = (10.5, -5.73, 0.95)
+    plate.rotation_euler = (0.0, 0.0, 0.0)
     plate.visible_shadow = False
     kept["plate"] = plate
     # Crawler with crate cart at lower left, entering at f90.
@@ -117,22 +118,26 @@ def tick(stage, t):
     for i, (obj, home, sx) in enumerate(kept["clouds"]):
         obj.location = (home[0] + 0.35 * t + 0.4 * math.sin(2 * math.pi * t / 9.0 + i),
                         home[1] + 0.15 * t, home[2] + 0.25 * math.sin(2 * math.pi * t / 7.0 + i * 1.7))
-    # Gantry lamps blink along the scaffolding.
+    # Gantry lamps blink on the 30-frame beat (yard_lamp is emissive in the set build).
     blink = 0.55 + 0.45 * math.sin(2 * math.pi * (f / 30.0))
-    for name in ("yard_lamp",):
-        m = stage.scene.objects.get("gantry_lamp_0")
-    # The crawler noses in at lower left from f90, hauling its cart.
-    enter = fx.smooth(f, 90, 90)
+    if kept.get("yard_lamp_mat") is None:
+        kept["yard_lamp_mat"] = stage.glow("yard_lamp", "#ffb347", 1.2, lights=False)
+    stage.glows(kept["yard_lamp_mat"], 0.8 + 1.6 * blink)
+    # The crawler noses in from off-frame lower-left from f90 (front -x along travel).
+    enter = fx.smooth(f, 90, 160)
     crawler = kept["crawler"]
     root = crawler.get("")
     if root is not None:
-        x = -13.0 + 7.0 * enter
-        y = -6.0 - 1.5 * enter
+        yaw = math.degrees(math.atan2(CRAWL_DIR[1], CRAWL_DIR[0])) + 180.0
+        x = -21.0 + 11.0 * enter * CRAWL_DIR[0]
+        y = -13.0 + 11.0 * enter * CRAWL_DIR[1]
         root.location = (x, y, 0.55)
-        root.rotation_euler = (0.0, 0.0, math.radians(38.0))
+        root.rotation_euler = (0.0, 0.0, math.radians(yaw))
+        root.scale = (0.60, 0.60, 0.60)
         cart = kept["cart"]
-        cart.location = (x - 3.1, y - 1.6, 0.55)
-        cart.rotation_euler = (0.0, 0.0, math.radians(38.0))
+        cart.location = (x - CRAWL_DIR[0] * 3.4, y - CRAWL_DIR[1] * 3.4, 0.55)
+        cart.rotation_euler = (0.0, 0.0, math.radians(yaw))
+        cart.scale = (0.60, 0.60, 0.60)
     # The beacon sweeps once across the haze in the last ninety frames.
     sweep = fx.smooth(f, 360, 12) * (1.0 - fx.smooth(f, 438, 12))
     lamp = kept["beacon_lamp"]

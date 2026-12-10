@@ -25,10 +25,10 @@ CUES = {"wrench_arc": 0.5, "mock_nod": 4.0, "lid_peek": 10.0, "two_pats": 13.0}
 STILLS = (0.5, 3.0, 4.0, 6.0, 8.0, 10.0, 12.0, 13.0, 14.5)
 
 POD = np.array([-4.45, 2.5, 0.55])
-FRANKIE_AT = (-3.1, 1.55, 0.0)
+FRANKIE_AT = (-3.05, 1.35, 0.5)
 PAO_STAND = np.array([-5.6, 1.15, 0.5])
 CRATE_AT = (-5.15, 1.5, 0.5)
-CAM_A = np.array([-5.2, -2.6, 1.5])
+CAM_A = np.array([-5.6, -4.8, 2.0])
 LOOK_A = POD + np.array([0.0, 0.0, 0.9])
 
 
@@ -65,7 +65,7 @@ def dress(stage):
     stage.paint("frankie_wood", "#8c6842", rough=0.9)
     stage.glow("yard_cyan", world.CYAN, 1.8, lights=False)
     frankie = keepers.bring(stage, "frankie")
-    frankie.place(at=FRANKIE_AT, heading=205.0, lean=10.0)
+    frankie.place(at=FRANKIE_AT, heading=-55.0, lean=6.0)
     kept["frankie"] = frankie
     # The crate Pao peeks around, and the wrench prop (real one, offered at f144).
     wood = stage.paint("s010_wood", "#7a5c3d", rough=0.9)
@@ -77,15 +77,37 @@ def dress(stage):
                          np.array([[0, 1, 2], [0, 2, 3]]), material=steel)
     wrench.visible_shadow = False
     kept["wrench"] = wrench
+    # Segmented cyan window lights along the pod frame, lighting f0-f71 with the wrench beats.
+    kept["pod_segs"] = []
+    for i in range(4):
+        seg_mat = stage.glow("s010_podseg%d" % i, world.CYAN, 0.0, lights=False)
+        seg = _box(stage, "s010_podseg%d" % i, POD + np.array([-0.85 + 0.57 * i, -0.52, 1.05]), (0.42, 0.05, 0.12), seg_mat)
+        seg.visible_shadow = False
+        kept["pod_segs"].append(seg_mat)
+    # Hide the set's solid pod drum in this bay view; the articulated cryopod below reads instead.
+    for _o in list(stage.scene.objects):
+        if "pod_lid" in _o.name or "pod_cradle" in _o.name or "pod_strip" in _o.name:
+            _o.hide_render = _o.hide_viewport = True
+    pod = stage.bring(sets.made("pao_feature/props/cryopod.sculta"), name="s010_pod", at=tuple(POD + np.array([0.0, 0.0, -0.05])), turn=90.0)
+    kept["pod"] = pod
+    if isinstance(pod, dict):
+        for _k, _o in pod.items():
+            if "frost" in _k or "crust" in _k or "snow" in _k:
+                _o.hide_render = _o.hide_viewport = True  # this pod is un-frosted, lid open
+    if isinstance(pod, dict):
+        from mathutils import Euler, Matrix
+        for _k, _o in pod.items():
+            if "lid" in _k:  # glTF imports use quaternion mode: Euler pokes are ignored, compose instead
+                _o.matrix_basis = Matrix.Translation(_o.location.copy()) @ Euler((math.radians(-72.0), 0.0, 0.0)).to_matrix().to_4x4()
     # The pod's soft interior light (after lid_peek the hum rises; visually a warm fill).
-    stage.lamp(at=tuple(POD + np.array([0.0, 0.0, 1.3])), strength=10, colour="#ffe9c4", size=0.3, name="s010_podlight")
+    stage.lamp(at=tuple(POD + np.array([0.0, 0.0, 1.9])), strength=3.5, colour="#ffe9c4", size=0.18, name="s010_podlight")
 
 
 def act(t):
     """Peeking from behind the crate; imaginary-wrench nod in Frankie's rhythm; receives
     the real wrench two-pawed, one solemn tap; tiptoe peek into the pod; one echo pat."""
     f = t * 24.0
-    pose = dict(moves.alive(t, seed=10), at=tuple(PAO_STAND), heading=68.0)
+    pose = dict(moves.alive(t, seed=10), at=tuple(PAO_STAND), heading=100.0)
     peek = fx.smooth(f, 40, 24) * (1.0 - fx.smooth(f, 144, 20))
     pose = moves.look_at(pose, tuple(POD + np.array([0.0, 0.0, 1.0])), head=0.5)
     pose["head_nod"] = pose.get("head_nod", 0.0) + 10.0 * peek
@@ -134,14 +156,16 @@ def tick(stage, t):
     work = 1.0 - fx.smooth(f, 140, 10) + fx.smooth(f, 216, 12)
     arc = math.sin(2 * math.pi * (f - 12) / 22.0) * work
     grin = fx.smooth(f, 144, 14) * (1.0 - fx.smooth(f, 216, 16))
-    frankie.tick(t, head_yaw=6.0 * arc - 20.0 * grin, lean=10.0 + 6.0 * arc - 5.0 * grin,
-                 bob=0.006 * math.sin(2 * math.pi * t / 2.9))
-    # The real wrench: Frankie's paw until f144, then in Pao's two paws for the tap.
+    pat = mf.bump(f, 288, 12) + mf.bump(f, 300, 12)
+    frankie.tick(t, head_yaw=6.0 * arc - 20.0 * grin, lean=6.0 + 5.0 * arc - 4.0 * grin - 3.0 * pat,
+                 bob=0.006 * math.sin(2 * math.pi * t / 2.9), arm_swing=16.0 * arc + 22.0 * pat)
+    # The real wrench: Frankie's rig wrench part until f144 (hidden then), then Pao's tap wrench.
     wrench = kept["wrench"]
+    rig_wrench = frankie.things.get("wrench")
+    if rig_wrench is not None:
+        rig_wrench.hide_render = rig_wrench.hide_viewport = f >= 144
     if f < 144:
-        base = np.array(FRANKIE_AT) + np.array([-0.55, -0.35, 0.95 + 0.18 * arc])
-        wrench.location = tuple(base)
-        wrench.rotation_euler = (0.4 * arc, 0.0, math.radians(-60.0))
+        wrench.scale = (0.001, 0.001, 0.001)  # Frankie's rig wrench reads in his paw until the offer
     elif f < 220:
         if stage.pao is not None:
             a = props._np(stage.socket("palm_l"))[:3, 3]
@@ -150,4 +174,4 @@ def tick(stage, t):
     else:
         wrench.scale = (0.001, 0.001, 0.001)
         return
-    wrench.scale = (1.0, 1.0, 1.0)
+    wrench.scale = (1.0, 1.0, 1.0) if f >= 144 else (0.001, 0.001, 0.001)

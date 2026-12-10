@@ -25,22 +25,22 @@ SET = "ark_yard"
 CUES = {"carabiner_click": 0.5, "kibo_zip": 3.0, "lantern_hung": 6.5, "pao_chase": 9.0}
 STILLS = (0.5, 2.0, 3.0, 4.5, 6.5, 8.0, 9.0, 11.0, 13.0, 13.7)
 
-KIBO_TOP = np.array([-3.0, 5.4, 6.6])
-KIBO_LAND = np.array([-1.1, 5.8, 3.6])
-EMBER_AT = (1.8, 6.8, 3.0)
-LANTERN_HOME = np.array([-0.55, 6.0, 4.5])
+KIBO_TOP = np.array([-1.9, 6.35, 7.4])
+KIBO_LAND = np.array([3.55, 6.75, 4.05])
+EMBER_AT = (1.15, 6.75, 3.14)
+LANTERN_HOME = np.array([1.35, 6.35, 4.35])
 PAO_STAND = np.array([0.2, 4.6, 0.5])
-CAM_A = np.array([-0.8, 0.6, 1.9])
-LOOK_A = np.array([-0.6, 5.7, 3.3])
+CAM_A = np.array([-1.4, -2.6, 2.2])
+LOOK_A = np.array([-0.4, 6.2, 3.4])
 
 
 def camera(t):
     """Locked to f99; tilt down following Kibo's zip (f100-f219); then track left two
     metres with Pao as he chases the beam."""
-    zipk = fx.smooth(t, 4.2, 3.8)
+    zipk = fx.smooth(t, 4.2, 5.0)
     chase = fx.smooth(t, 9.2, 2.6)
-    at = CAM_A + np.array([-1.8 * chase, 0.4 * chase, -0.5 * zipk - 0.3 * chase])
-    look = LOOK_A + np.array([-2.0 * chase, 0.0, -2.2 * zipk - 0.6 * chase])
+    at = CAM_A + np.array([-0.9 * chase, 0.3 * chase, -0.4 * chase])
+    look = LOOK_A + np.array([-0.2 * chase, -0.6 * chase, -1.3 * zipk - 0.6 * chase])
     return dict(at=tuple(at), look=tuple(look), lens=28.0, blur=0.6)
 
 
@@ -58,20 +58,26 @@ def dress(stage):
     stage.paint("ember_iron", "#383534", rough=0.6, metal=0.6)
     stage.glow("ember_lantern", "#ffc259", 2.0, lights=False)
     kibo = keepers.bring(stage, "kibo")
-    kibo.place(at=tuple(KIBO_TOP), heading=168.0)
+    kibo.place(at=tuple(KIBO_TOP + np.array([0.0, 0.0, -0.95])), heading=95.0)
     kept["kibo"] = kibo
     ember = keepers.bring(stage, "ember")
-    ember.place(at=EMBER_AT, heading=168.0)
+    ember.place(at=EMBER_AT, heading=10.0)
     kept["ember"] = ember
     # The cargo rope: a long tube from the gantry top down-left across frame.
     rope_mat = stage.paint("s012_rope", "#857052", rough=1.0)
-    a = KIBO_TOP + np.array([0.0, 0.3, 1.2])
-    b = np.array([4.4, 6.6, 3.2])
+    a = KIBO_TOP.copy()
+    b = KIBO_LAND.copy()
     mid = (a + b) / 2 + np.array([0.0, 0.0, -0.7])
     pts = [tuple(a + (b - a) * (i / 10.0) + np.array([0.0, 0.0, -0.7 * math.sin(math.pi * i / 10.0)])) for i in range(11)]
-    rope = stage.shape("s012_rope", np.zeros((3, 3)), np.array([[0, 1, 2]]), material=rope_mat)
-    stage.hide(rope, True)
+    _rcs, _rts = props._tube(pts, 0.045, around=8)
+    rope = stage.shape("s012_rope", _rcs, _rts, material=rope_mat)
     kept["rope_pts"] = pts
+    kept["rope"] = rope
+    # Lantern strap from the rope down to the lantern hook.
+    _sa = np.array([1.5, 6.55, 5.75])
+    _sb = np.array([1.35, 6.35, 4.7])
+    _scs, _sts = props._tube([tuple(_sa), tuple((_sa + _sb) / 2), tuple(_sb)], 0.02, around=6)
+    stage.shape("s012_lanstrap", _scs, _sts, material=rope_mat)
     # The gold lantern (pao prop) hung centre, swinging in tick.
     kept["lantern"] = props._named(stage.bring(sets.made("pao_feature/props/lantern.sculta"), name="s012_lantern")) if hasattr(props, "_named") else None
     stage.glow("lantern_glass", world.GOLD, 2.5, lights=False)  # glow only: paint() would need a Principled node paint does not create after glow()
@@ -115,6 +121,7 @@ def act(t):
         pose["breath"] = 0.5 + 0.5 * math.sin(2 * math.pi * t / 1.0)
         pose["mouth"] = 0.35
         pose["head_nod"] = pose.get("head_nod", 0.0) + 8.0 * sit
+        pose["heading"] = 185.0 - 175.0 * sit  # turns to face us as he settles in the warm pool
     return pose
 
 
@@ -131,25 +138,28 @@ def tick(stage, t):
     kibo = kept["kibo"]
     zipk = fx.smooth(f, 54, 77)
     pos = KIBO_TOP * (1.0 - zipk) + KIBO_LAND * zipk
-    pos = pos + np.array([0.0, -0.65 * math.sin(math.pi * zipk), -0.5 * math.sin(math.pi * zipk)])
-    kibo.place(at=tuple(pos), heading=168.0 - 12.0 * zipk)
+    pos = pos + np.array([0.0, -0.35 * math.sin(math.pi * zipk), -0.5 * math.sin(math.pi * zipk)])
+    kibo.place(at=tuple(pos + np.array([0.0, 0.0, -0.95 + 0.55 * zipk])), heading=95.0 - 10.0 * zipk)
     kibo.tick(t, head_yaw=-14.0 * zipk, lean=-6.0 * zipk, bob=0.01 * math.sin(2 * math.pi * t / 2.6))
-    # Ember: flame flicker (scale via rig bob), reaches to hang the lantern at f156.
+    # Ember: flame flicker, reaches to hang the lantern at f156.
     ember = kept["ember"]
     hang = fx.smooth(f, 132, 24)
     ember.tick(t, head_yaw=-18.0 * hang, lean=6.0 * hang, bob=0.008 * math.sin(2 * math.pi * 3.0 * t))
+    flick = 1.0 + 0.18 * math.sin(2 * math.pi * 3.0 * t) + 0.08 * math.sin(2 * math.pi * 7.3 * t)
+    for fname in ("flame_core", "flame_tip"):
+        thing = ember.things.get(fname)
+        if thing is not None:
+            thing.scale = (flick, flick, flick)
     # The lantern swings from above centre, settling by f276.
     swing = math.radians(14.0) * math.exp(-0.25 * max(0.0, t - 6.5)) * math.sin(2 * math.pi * (t - 6.5) / 2.4) if t > 6.5 else 0.0
     lantern = kept.get("lantern")
     if lantern:
-        root = lantern.get("")
+        bulb = lantern.get("lantern")
         home = kept["lantern_home"]
-        if root is not None:
-            before = root.location.copy()
-            root.location = (home[0] + 3.2 * math.sin(swing), home[1], home[2] + 1.1 * (1.0 - math.cos(swing)))
-            root.rotation_euler = (0.0, swing, 0.0)
-            if abs(float(root.location.x) - before.x) < 1e-9 and abs(float(root.location.y) - before.y) < 1e-9 and abs(float(root.location.z) - before.z) < 1e-9:
-                root.location = home
+        if bulb is not None:
+            # lantern.sculta offsets the bulb at +z inside its rig; place the bulb object itself.
+            bulb.location = (home[0] + 1.3 * math.sin(swing), home[1], home[2] + 0.18 * (1.0 - math.cos(swing)))
+            bulb.rotation_euler = (0.0, swing, 0.0)
     pool = kept.get("pool")
     if pool is not None:
         pool.data.energy = 30.0 * (0.75 + 0.25 * math.sin(swing * 3.0)) * fx.smooth(f, 156, 20)
