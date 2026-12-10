@@ -1,17 +1,228 @@
-"""S026 first_roots - stub generated from the act file; real performance to be authored in its sequence pass.
+"""The sapling goes in at the exact middle of the dome, and seasons race past.
 
-Act file: act2_sanctuary_and_farewell.md. Set tag dome (set module dome), palette green, gold, warm_cream. Transition: ['dissolve', 0.75, 'S027'].
+S026. 24 mm wide from the first terrace at 1.5 m across the valley's middle: the young
+seed-tree at (0,0,0) in a ring of soft soil, the 96 m shell behind, stone riverbeds
+carving grey ribbons through the floor. The five keepers lower the root ball; seasons
+sweep (green, gold summer/autumn, winter pale); the river cracks open in a white rush;
+Pao runs to the edge and splashes both feet, laughing.
 """
+import math
+
+import numpy as np
+
+from kit import fx
+from kit.panda import mf
+
+from .. import keepers, moves, props, world
+from .pebble_seed_jars import _box
 
 FRAMES = 360
 SET = "dome"
 CUES = {"sapling_planted": 1.500, "roots_grip": 5.000, "river_rush": 9.000, "pao_splashes": 14.000}
-STILLS = (1.50, 5.00, 9.00, 14.00,)
+STILLS = (1.50, 5.00, 9.00, 13.00, 14.90)
+
+CAM_A = np.array([-4.5, -16.0, 2.6])
+LOOK_A = np.array([1.0, 3.0, 2.4])
+
+
+def _ball(stage, name, centre, radii, material):
+    rings, segs = 7, 14
+    verts = []
+    for j in range(rings + 1):
+        phi = math.pi * j / rings
+        for i in range(segs):
+            th = 2 * math.pi * i / segs
+            verts.append((radii[0] * math.sin(phi) * math.cos(th), radii[1] * math.sin(phi) * math.sin(th), radii[2] * math.cos(phi)))
+    tris = []
+    for j in range(rings):
+        for i in range(segs):
+            a = j * segs + i
+            b = j * segs + (i + 1) % segs
+            tris.append([a, b, b + segs]); tris.append([a, b + segs, a + segs])
+    obj = stage.shape(name, np.array(verts, float), np.array(tris), material=material)
+    obj.location = centre
+    obj.visible_shadow = False
+    return obj
 
 
 def camera(t):
-    """Placeholder camera (stub pass): a plain wide view of the set middle. The act
-    file's Framing/Camera prose replaces this in the sequence pass.
-    """
-    return dict(at=(0.0, -8.0, 2.0), look=(0.0, 0.0, 1.0), lens=35.0)
+    """Locked wide for the seasons; gentle push toward Pao's feet at the river f300+."""
+    k = fx.smooth(t, 12.5, 2.4)
+    at = CAM_A + np.array([2.0 * k, 3.5 * k, -0.6 * k])
+    look = LOOK_A + np.array([-1.0 * k, 2.0 * k, -1.4 * k])
+    return dict(at=tuple(at), look=tuple(look), lens=24.0, blur=0.4)
 
+
+def dress(stage):
+    kept = stage.kept
+    # Living light for the golden age (the set is built in its dead palette).
+    stage.sky("#b8cce8", 1.0)
+    stage.sun(at=(0.35, -0.25, 0.85), strength=4.5, colour=world.SUNLIGHT, soft=1.2, name="s026_sun")
+    _warmfloor = stage.paint("s026_warmfloor", "#8a7a5c", rough=1.0)
+    for _o in list(stage.scene.objects):
+        if _o.type == "MESH":
+            for _si, _m in enumerate(list(_o.data.materials)):
+                if _m is not None and "dome_silt" in _m.name:
+                    _o.data.materials[_si] = _warmfloor
+    stage.paint("grove_bone", "#5da34e", rough=0.8)
+    stage.paint("grove_grey", "#4c7a3f", rough=0.85)
+    # Hide the set's grown great tree: our sapling grows here from a root ball.
+    for o in list(stage.scene.objects):
+        if "great_tree" in o.name or "tree_vines" in o.name:
+            o.hide_render = o.hide_viewport = True
+    # Soft soil ring + socket at the centre.
+    _ball(stage, "s026_soil", (0.0, 0.0, 0.10), (2.6, 2.6, 0.35), stage.paint("s026_soilm", "#5d4c36", rough=1.0))
+    # Root ball (lowers f0-59) + trunk + branches + leaf clusters (parented to trunk root).
+    rootball = _ball(stage, "s026_rootball", (0.0, 0.0, 0.9), (0.55, 0.55, 0.45), stage.paint("s026_rootm", "#6b5638", rough=1.0))
+    kept["rootball"] = rootball
+    trunk_mat = stage.paint("s026_trunk", "#6e5a44", rough=0.9)
+    _segs = 12
+    _tv = []
+    for _j in range(5):
+        _r = 0.16 - 0.02 * _j
+        for _i in range(_segs):
+            _a = 2 * math.pi * _i / _segs
+            _tv.append((_r * math.cos(_a), _r * math.sin(_a), 0.45 * _j))
+    _tt = []
+    for _j in range(4):
+        for _i in range(_segs):
+            _a, _b = _j * _segs + _i, _j * _segs + (_i + 1) % _segs
+            _tt.append([_a, _b, _b + _segs]); _tt.append([_a, _b + _segs, _a + _segs])
+    trunk = stage.shape("s026_trunk", np.array(_tv, float), np.array(_tt), material=trunk_mat)
+    trunk.location = (0.0, 0.0, 0.45)
+    kept["trunk"] = trunk
+    leaf_mat = stage.paint("s026_leaf", "#5da34e", rough=0.8)
+    kept["leaf_mat"] = leaf_mat
+    kept["canopy"] = []
+    for i, p in enumerate(((0.0, 0.0, 2.5), (0.7, 0.3, 2.1), (-0.6, -0.4, 2.2), (0.2, -0.7, 2.0), (-0.3, 0.6, 2.3))):
+        c = _ball(stage, "s026_canopy%d" % i, p, (0.55, 0.55, 0.42), leaf_mat)  # unparented: tick places them in world space
+        kept["canopy"].append((c, np.array(p, float)))
+    # Falling leaves for the autumn beat (cycled in tick).
+    kept["falling"] = []
+    for i in range(10):
+        lf = stage.shape("s026_fall%d" % i, np.array([[0, 0, 0], [0.09, 0.01, 0.12], [0.02, 0.02, 0.22], [-0.07, 0.01, 0.08]], float),
+                         np.array([[0, 1, 2], [0, 2, 3]]), material=leaf_mat)
+        lf.visible_shadow = False
+        kept["falling"].append((lf, i))
+    # The river: white rush strip along the stone channel south of the tree.
+    water = stage.shape("s026_river", np.array([[-14.0, -1.3, 0], [14.0, -1.3, 0], [14.0, 1.3, 0], [-14.0, 1.3, 0]], float),
+                        np.array([[0, 1, 2], [0, 2, 3]]),
+                        material=stage.glow("s026_waterm", "#e8f2ff", 0.8, lights=False))
+    water.location = (0.0, 5.2, 0.06)
+    water.visible_shadow = False
+    water.scale = (0.001, 1.0, 1.0)
+    kept["river"] = water
+    kept["spray"] = fx.burst(50, 19, (0.0, 5.2, 0.25), speed=0.9, up=0.8, spread=(2.5, 0.5, 0.3),
+                               size=(0.02, 0.06), life=(0.6, 1.4))
+    kept["spray_mat"] = props._chalky(stage.paint("s026_spray", "#eef6ff", rough=1.0), "#eef6ff", see=0.55, soft=True)
+    # Watering can Pao staggers under, then drops at the river.
+    can_mat = stage.paint("s026_can", "#7a8c9a", rough=0.5, metal=0.6)
+    can = _ball(stage, "s026_can", (2.4, 1.6, 0.3), (0.34, 0.30, 0.30), can_mat)
+    kept["can"] = can
+    # The five keepers around the socket, lowering together.
+    for nm, col in (("twiga_gold", "#d9a84d"), ("twiga_head", "#e0b363"), ("twiga_spot", "#734d29"), ("twiga_dark", "#61442a"),
+                    ("frankie_sage", "#7a8c6a"), ("frankie_head", "#8c9a7a"), ("frankie_steel", "#8c8f94"), ("frankie_dark", "#403e38"), ("frankie_wood", "#8c6842"),
+                    ("kibo_charcoal", "#33353a"), ("kibo_pale", "#b8b4a8"), ("kibo_harness", "#bf7333"), ("kibo_steel", "#8c8f94"),
+                    ("ember_terra", "#cc6b33"), ("ember_dark", "#804226"), ("ember_iron", "#383534"), ("ember_eye", "#141212"),
+                    ("pebble_navy", "#22304f"), ("pebble_white", "#eceae4"), ("pebble_orange", "#f2a633"), ("pebble_steel", "#8c8f94"), ("pebble_crayon", "#3a78ff"), ("pebble_eye", "#0d0d0f")):
+        stage.paint(nm, col, rough=0.85)
+    stage.glow("ember_flame", "#ff8524", 3.0, lights=False)
+    stage.glow("ember_flame_tip", "#ffcc4d", 3.5, lights=False)
+    stage.glow("pebble_cyan", world.CYAN, 1.6, lights=False)
+    kept["crew"] = {}
+    for nm, at, hd in (("twiga", (-1.6, 1.4, 0.0), 130.0), ("frankie", (1.5, 1.2, 0.0), -130.0),
+                       ("kibo", (1.7, -1.3, 0.0), -105.0), ("ember", (-1.7, -1.2, 0.0), 105.0),
+                       ("pebble", (0.2, -1.9, 0.0), 178.0)):
+        rig = keepers.bring(stage, nm)
+        rig.place(at=at, heading=hd)
+        kept["crew"][nm] = rig
+
+
+def act(t):
+    """Staggers in with the watering can, watches the seasons, runs to the river and
+    splashes both feet, laughing at the camera."""
+    f = t * 24.0
+    run = fx.smooth(f, 300, 36)
+    at = np.array([2.4, 1.6, 0.0]) * (1.0 - run) + np.array([0.3, 4.35, 0.02]) * run
+    pose = dict(moves.alive(t, seed=26), at=tuple(at), heading=180.0 - 160.0 * run)
+    stagger = (1.0 - run) * fx.smooth(f, 0, 20)
+    pose["crouch"] = pose.get("crouch", 0.0) + 8.0 * stagger
+    pose["arm_l"] = mf.arm(30.0 * stagger + 8.0, 34.0 * stagger + 20.0, 16.0, 14.0)
+    pose["arm_r"] = mf.arm(30.0 * stagger + 8.0, 34.0 * stagger + 20.0, 16.0, 14.0)
+    splash = fx.smooth(f, 336, 14)
+    if splash > 0.01:
+        pose["arm_l"] = mf.arm(45.0 * splash, 30.0 * splash + 8.0, 30.0, 14.0)
+        pose["arm_r"] = mf.arm(45.0 * splash, 30.0 * splash + 8.0, 30.0, 14.0)
+        pose["mouth"] = 0.7 * splash
+        pose["head_nod"] = pose.get("head_nod", 0.0) - 10.0 * splash
+    pose = moves.face(pose, "wonder", 0.4 * fx.smooth(f, 100, 40))
+    return pose
+
+
+def _season_colour(f):
+    """Leaf colour through the seasons: spring green -> summer gold (f132-215) -> pale winter."""
+    spring = (0.30, 0.55, 0.22)
+    gold = (0.72, 0.55, 0.18)
+    winter = (0.30, 0.38, 0.24)
+    k1 = fx.smooth(f, 132, 60)
+    k2 = fx.smooth(f, 200, 40)
+    c = tuple(spring[i] * (1.0 - k1) + gold[i] * k1 for i in range(3))
+    c = tuple(c[i] * (1.0 - k2) + winter[i] * k2 for i in range(3))
+    return c
+
+
+def tick(stage, t):
+    kept = stage.kept
+    f = t * 24.0
+    # Keepers lower the root ball f0-59, then straighten to watch.
+    lower = 1.0 - fx.smooth(f, 0, 59)
+    for nm, rig in kept["crew"].items():
+        rig.tick(t, head_yaw=0.0, lean=14.0 * lower, bob=0.005 * math.sin(2 * math.pi * t / 3.4),
+                 arm_r_swing=38.0 * lower, arm_l_swing=38.0 * lower)
+    rootball = kept["rootball"]
+    rootball.location = (0.0, 0.0, 0.35 + 0.55 * lower)
+    # Sapling growth: trunk lengthens/thickens, canopy swells through the seasons.
+    grow = fx.smooth(f, 40, 180)
+    trunk = kept["trunk"]
+    trunk.scale = (0.7 + 1.6 * grow, 0.7 + 1.6 * grow, 0.45 + 2.6 * grow)
+    _sz = 0.45 + 2.6 * grow
+    for c, off in kept["canopy"]:
+        s = (0.35 + 0.75 * grow) * (1.0 - 0.45 * fx.smooth(f, 200, 40))  # winter: canopy thins
+        c.scale = (s, s, s)
+        c.location = (off[0] * (0.7 + 1.6 * grow), off[1] * (0.7 + 1.6 * grow), 0.45 + off[2] * _sz)
+    # Seasonal leaf colour (Principled base colour lerp).
+    lm = kept.get("leaf_mat")
+    if lm is not None:
+        try:
+            bsdf = lm.node_tree.nodes.get("Principled BSDF")
+            if bsdf is not None:
+                c = _season_colour(f)
+                bsdf.inputs["Base Color"].default_value = (c[0], c[1], c[2], 1.0)
+        except Exception:
+            pass
+    # Falling autumn leaves f132-215 (and a few in winter).
+    leaf_on = fx.smooth(f, 132, 30) * (1.0 - fx.smooth(f, 215, 30)) + 0.4 * fx.smooth(f, 216, 30) * (1.0 - fx.smooth(f, 280, 30))
+    for lf, i in kept["falling"]:
+        cyc = ((f * 0.9 + i * 37.0) % 90.0) / 90.0
+        lf.location = (math.sin(i * 2.4) * (1.2 + cyc), math.cos(i * 1.9) * 1.2, 4.2 * grow * (1.0 - cyc) + 0.3)
+        lf.rotation_euler = (f * 0.1 + i, 0.0, f * 0.07 + i * 2.0)
+        lf.scale = (max(0.001, leaf_on),) * 3
+    # River rushes f216+, spray hanging in the light.
+    river = kept["river"]
+    river.scale = (max(0.001, fx.smooth(f, 216, 40)), 1.0, 1.0)
+    dt = t - 216 / 24.0
+    if dt > 0:
+        places, there = fx.fly(kept["spray"], dt, pull=fx.EARTH, floor=0.05)
+        if np.any(there):
+            thing = props._motes(stage, "s026_spray", places[there], fx.fade(kept["spray"], dt)[there],
+                                 material=kept["spray_mat"], round_=True)
+            stage.hide(thing, False)
+        else:
+            thing = stage.shape("s026_spray", np.zeros((3, 3)) + np.array([0.0, 0.0, -60.0]),
+                                np.array([[0, 1, 2]]), material=kept["spray_mat"])
+            stage.hide(thing, True)
+    # Watering can rides with Pao (set down at the river f300+).
+    can = kept["can"]
+    run = fx.smooth(f, 300, 36)
+    can.location = (2.4 - 1.9 * run, 1.6 + 2.2 * run, 0.30 - 0.05 * run)
+    can.rotation_euler = (0.3 * (1.0 - run), 0.0, 0.2 * math.sin(f * 0.4) * (1.0 - run))
