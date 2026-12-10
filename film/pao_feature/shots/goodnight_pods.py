@@ -27,7 +27,7 @@ POD_C = np.array([0.0, -3.0, 0.0])
 PAO_BED = (0.0, -3.07, 0.40)
 CREW = (
     ("twiga", (0.3, -1.1, 0.0), 185.0),
-    ("ember", (2.3, -4.0, 0.0), 245.0),
+    ("ember", (2.8, -4.6, 0.0), 250.0),  # SE corner tuck: clear of camera->Pebble hug ray at f252
     ("frankie", (2.2, -1.6, 0.0), 255.0),
     ("kibo", (-1.6, -2.4, 0.0), 95.0),
     ("pebble", (1.85, -3.6, 0.0), 270.0),  # east rim: hug reads from the SE orbit at f252
@@ -98,19 +98,19 @@ def dress(stage):
     # Five handprints on the warming glass (scale in staggered as the lid lowers).
     kept["prints"] = []
     print_mat = props._chalky(stage.paint("s046_printm", "#eef4fa", rough=1.0), "#eef4fa", see=0.5, soft=True)
-    for i, (px, py, pz) in enumerate(((-0.32, -2.3, 1.26), (0.30, -2.6, 1.28), (-0.35, -3.4, 1.24), (0.32, -3.7, 1.22), (0.0, -4.1, 1.20))):
-        pr = _ball(stage, "s046_print%d" % i, (px, py, pz), (0.11, 0.11, 0.02), print_mat)  # on the curved lid surface, inside its rim
+    for i, (px, py, pz) in enumerate(((-0.28, -2.65, 1.24), (0.28, -2.85, 1.28), (-0.30, -3.25, 1.27), (0.30, -3.45, 1.22), (0.0, -3.55, 1.20))):
+        pr = _ball(stage, "s046_print%d" % i, (px, py, pz), (0.10, 0.10, 0.015), print_mat)  # unparented on closed dome surface (parenting used stale matrix_world)
         pr.scale = (0.001, 0.001, 0.001)
         kept["prints"].append(pr)
     # Frost creeping in from the lid corners.
     kept["frosts"] = []
     frost_mat = props._chalky(stage.paint("s046_frostm", "#eef6ff", rough=1.0), "#eef6ff", see=0.45, soft=True)
-    for i, (px, py) in enumerate(((-0.42, -2.2), (0.42, -2.2), (-0.42, -3.95), (0.42, -3.95))):
-        fb = _ball(stage, "s046_frost%d" % i, (px, py, 0.98), (0.16, 0.13, 0.03), frost_mat)
+    for i, (px, py, pz) in enumerate(((-0.36, -2.72, 1.12), (0.36, -2.72, 1.12), (-0.36, -3.42, 1.08), (0.36, -3.42, 1.08))):
+        fb = _ball(stage, "s046_frost%d" % i, (px, py, pz), (0.13, 0.11, 0.02), frost_mat)  # on closed dome, inside rim
         fb.scale = (0.001, 0.001, 0.001)
         kept["frosts"].append(fb)
     # Pebble's worn blue crayon stub, tucked beside his blanket at the last hug.
-    stub = _ball(stage, "s046_stub", (0.52, -3.55, 1.02), (0.035, 0.035, 0.09), stage.paint("s046_stubm", "#3a78ff", rough=0.8))  # on the blanket edge east of Pao
+    stub = _ball(stage, "s046_stub", (0.48, -3.95, 1.08), (0.05, 0.05, 0.12), stage.glow("s046_stubm", "#3a78ff", 1.0, lights=False))  # on blanket rim NE corner: inside frame from the SE orbit at f252
     stub.scale = (0.001, 0.001, 0.001)
     kept["stub"] = stub
     # The five keepers ring the open rim.
@@ -178,7 +178,7 @@ def tick(stage, t):
             stage.glows("ember_flame", 3.0 * flick)  # glow modulation: cone stays attached to her head
             stage.glows("ember_flame_tip", 3.5 * flick)
     # Pebble's crayon stub appears beside the blanket at her hug.
-    ss = max(0.001, fx.smooth(f, 244, 14))  # stub already tucked beside the blanket at the f252 cue
+    ss = max(0.001, fx.smooth(f, 236, 12))  # stub fully tucked on the rim by the f252 hug
     kept["stub"].scale = (ss, ss, ss)
     # The curved lid lowers f282-371 with its gentle hiss; the seal ring wakes; handprints bloom.
     lk = fx.smooth(f, 282, 89)

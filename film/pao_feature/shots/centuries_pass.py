@@ -70,9 +70,9 @@ def camera(t):
     lk = fx.smooth(f, 240, 36)  # aimed at the pane by f276 (resin_flakes cue)
     look = np.array([0.0, 0.0, 14.0]) * (1.0 - lk) + (SOCKET + np.array([0.0, 0.0, -1.0])) * lk
     vb = fx.smooth(f, 348, 45)  # soft cut to the vault
-    at = at * (1.0 - vb) + np.array([-0.4, -5.6, -13.65]) * vb  # clean soft cut down to the sunk vault
-    look = look * (1.0 - vb) + np.array([0.6, -2.8, -13.8]) * vb  # holds Pao (left) + readout (right) in the 50mm end frame
-    lens = 20.0 * (1.0 - vb) + 50.0 * vb
+    at = at * (1.0 - vb) + np.array([-1.1, -5.9, -12.9]) * vb  # above lid height: soft cut down, looking through top glass
+    look = look * (1.0 - vb) + np.array([0.3, -2.95, -13.95]) * vb  # Pao through top glass (left) + readout (right)
+    lens = 20.0 * (1.0 - vb) + 42.0 * vb
     return dict(at=tuple(at), look=tuple(look), lens=lens, blur=0.4)
 
 
@@ -130,7 +130,7 @@ def dress(stage):
         cs, ts = props._tube([tuple(base), tuple(base + dirv * reach)], 0.016, around=5)
         h = stage.shape("s048_hair%d" % i, cs, ts, material=kept["hair_mat"])
         h.visible_shadow = False
-    patch = stage.shape("s048_patch", np.array([(0.85 * math.cos(a), 0.0, 0.85 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 16)] + [(0, 0, 0)], float),  # r=0.85 reads at drift distance
+    patch = stage.shape("s048_patch", np.array([(1.1 * math.cos(a), 0.0, 1.1 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 16)] + [(0, 0, 0)], float),  # r=1.1 reads at drift distance
                         np.array([[16, j, (j + 1) % 16] for j in range(16)]),
                         material=stage.glow("s048_patchm", "#d88f2e", 0.55, lights=False))
     try:
@@ -149,10 +149,10 @@ def dress(stage):
     for i in range(6):
         ang = i * 1.05 + 0.4
         dirv = T1 * math.cos(ang) + T2 * math.sin(ang)
-        sh = _ball(stage, "s048_shard%d" % i, tuple(IMPACT + dirv * 0.5 - OUTV * 0.32), (0.14, 0.17, 0.05), shard_mat)
+        sh = _ball(stage, "s048_shard%d" % i, tuple(IMPACT + dirv * 0.5 - OUTV * 0.32), (0.22, 0.26, 0.07), shard_mat)
         sh.scale = (0.001, 0.001, 0.001)
         kept["shards"].append((sh, dirv))
-    kept["mist_mat"] = stage.glow("s048_mistm", "#dfeaf6", 0.5, lights=False)
+    kept["mist_mat"] = stage.glow("s048_mistm", "#dfeaf6", 1.4, lights=False)
     kept["mist"] = stage.shape("s048_mist", np.array([[0, 0, 0], [0.05, 0, 0], [0, 0.05, 0]], float),
                                np.array([[0, 1, 2]]), material=kept["mist_mat"])
     kept["mist"].visible_shadow = False
@@ -180,8 +180,8 @@ def dress(stage):
             _o.hide_render = _o.hide_viewport = True
         if _o.type == "MESH" and _o.data is not None:
             for _si, _m in enumerate(list(_o.data.materials)):
-                if _m is not None and "glass" in _m.name.lower():
-                    _o.data.materials[_si] = stage.glass("s048_lidglass", "#cfe6ff", kind="thin")
+                if _m is not None and ("glass" in _m.name.lower() or ("lid" in _k.lower() and any(w in _m.name.lower() for w in ("rime", "frost", "liner")))):  # clear every lid shell layer
+                    _o.data.materials[_si] = stage.glass("s048_lidglass", "#cfe6ff", kind="thin", bend=1.05)  # IOR~1: fresnel mirror ~0, interior reads clear
     kept["years_mat"] = stage.glow("s048_yearsm", world.CYAN, 1.8, lights=False)
     try:
         kept["years"] = stage.words("s048_years", "4,993", at=tuple(SCREEN_AT), size=0.13, material=kept["years_mat"], turn=(90.0, 0.0, 0.0), font="mono")
@@ -192,13 +192,13 @@ def dress(stage):
     except Exception:
         pass
     kept["frosts"] = []
-    frost_mat = props._chalky(stage.paint("s048_frostm", "#eef6ff", rough=1.0), "#eef6ff", see=0.45, soft=True)
-    for i, (px, py, pz) in enumerate(((1.02, -2.76, -13.52), (1.36, -2.76, -13.52), (1.02, -2.74, -13.76), (1.36, -2.74, -13.76))):
-        fb = _ball(stage, "s048_vfrost%d" % i, (px, py, pz), (0.09, 0.07, 0.03), frost_mat)  # flush on the readout screen corners  # on the readout screen corners
-        fb.scale = (0.001, 0.001, 0.001)
-        kept["frosts"].append(fb)
+    # readout-corner frost balls dropped: they floated off the tilted screen; dome frost carries the cue
     stage.lamp(at=(0.7, -5.0, -13.4), strength=6, colour=world.CYAN, size=0.5, name="s048_podlamp")
-    stage.lamp(at=(0.0, -3.8, -13.3), strength=14, colour="#cfe8ff", size=0.4, name="s048_paolamp")  # south of Pao inside the pod: lights his camera side through the glass
+    _pl = stage.lamp(at=(0.0, -3.5, -13.35), strength=45, colour="#cfe8ff", size=0.08, name="s048_paolamp")  # tiny bulb above his face inside the lid: lit Pao reads through clear glass
+    try:
+        _pl.visible_glossy = False  # no giant specular disc on the lid glass
+    except Exception:
+        pass
 
 
 def act(t):
@@ -255,22 +255,22 @@ def tick(stage, t):
     except Exception:
         pass
     # Final century: the resin patch cracks and flakes loose; the mist thread and whistle return.
-    fk = fx.smooth(f, 264, 83)
-    kept["patch"].scale = (max(0.05, 1.0 - 0.45 * fk), 1.0, max(0.05, 1.0 - 0.45 * fk))
-    stage.glows(kept["patch_mat"], 0.55 * (1.0 - 0.8 * fk))
+    fk = fx.smooth(f, 264, 36)  # ~0.74 by f288 resin_flakes still: patch cracked, shards out
+    kept["patch"].scale = (max(0.05, 1.0 - 0.25 * fk), 1.0, max(0.05, 1.0 - 0.25 * fk))  # cracked patch still reads, shards carry the flaking
+    stage.glows(kept["patch_mat"], 0.9 * (1.0 - 0.5 * fk))
     stage.glows(kept["hair_mat"], 0.5 + 1.3 * fx.smooth(f, 300, 47))
     for i, (sh, dirv) in enumerate(kept["shards"]):
-        sk = fx.smooth(f, 264 + 9 * i, 40)
+        sk = fx.smooth(f, 256 + 5 * i, 26)  # shards spawned and outside r=0.85 by f288
         sh.scale = (max(0.001, sk),) * 3
-        sh.location = tuple(IMPACT + dirv * (0.35 + 0.5 * sk) - OUTV * (0.32 + 0.9 * sk * sk) + np.array([0.0, 0.0, -0.5 * sk]))
+        sh.location = tuple(IMPACT + dirv * (0.55 + 0.75 * sk) - OUTV * (0.32 + 0.9 * sk * sk) + np.array([0.0, 0.0, -0.5 * sk]))
     if fk > 0.02:
         base = IMPACT - OUTV * 0.32
         pts = []
         for j in range(13):
             u = j / 12.0 * fk
             wob = 0.10 * math.sin(f * 0.35 + u * 9.0) * u
-            pts.append(tuple(base - OUTV * (1.7 * u) + T1 * (wob + 0.35 * u * u) + T2 * (0.12 * math.cos(u * 7.0) * u)))
-        cs, ts = props._tube(pts, 0.06, around=5)
+            pts.append(tuple(base - OUTV * (2.6 * u) + T1 * (wob + 0.35 * u * u) + T2 * (0.12 * math.cos(u * 7.0) * u)))  # longer mist thread reads at drift distance
+        cs, ts = props._tube(pts, 0.085, around=5)
         stage.shape("s048_mist", cs, ts, material=kept["mist_mat"])
     # Vault span: frost thickens on the readout as the digits climb 4,993...4,996.
     if f >= 348:

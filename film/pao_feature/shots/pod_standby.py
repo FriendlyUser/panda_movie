@@ -99,7 +99,7 @@ def dress(stage):
     # Cyan interior glow spilling from the open hatch.
     kept["inner_lamp"] = stage.lamp(at=tuple(POD_AT + np.array([-1.5, -1.0, 2.2])), strength=0, colour=world.CYAN, size=0.8, name="s045_inner")
     kept["inner_disc_mat"] = stage.glow("s045_innerm", world.CYAN, 0.0, lights=False)
-    disc = _ball(stage, "s045_innerdisc", (18.35, 14.4, -45.05), (0.26, 0.26, 0.36), kept["inner_disc_mat"])  # deep inside hull: glow only through the opening  # doorway glow panel on the hull at the hatch opening  # inside the hull, seen through the hatch
+    disc = _ball(stage, "s045_innerdisc", tuple(POD_AT + np.array([0.0, 0.0, 2.0])), (0.24, 0.24, 0.32), kept["inner_disc_mat"])  # on pod axis inside cavity: glow through hatch, silhouette never protrudes
     disc.visible_shadow = False
     # Gold beacon lamp on its roof mount (prop travels from Kibo's hand to the mount f174-210).
     beacon = _ball(stage, "s045_beacon", tuple(POD_AT + np.array([0.3, 0.3, 3.6])), (0.16, 0.16, 0.20),

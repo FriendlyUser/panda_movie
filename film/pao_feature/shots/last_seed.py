@@ -23,8 +23,8 @@ SET = "loft"
 CUES = {"rack_dark": 1.000, "seed_lifted": 4.500, "lid_sealed": 8.500, "readout_5000": 12.000}
 STILLS = (1.00, 4.50, 8.50, 12.00)
 
-CAM_A = np.array([0.9, -2.75, 1.65])
-LOOK_A = np.array([1.2, 0.9, 1.3])
+CAM_A = np.array([0.9, -2.85, 1.30])  # due south of Pebble, lower: profile, vial and centre shelf in frame
+LOOK_A = np.array([1.15, 0.2, 1.0])  # aimed at Pebble face/table height (~1.0), not over her head
 PEBBLE_AT = (0.9, -0.7, 0.0)
 RACK_C = np.array([1.6, 0.8, 0.75])
 VIAL_AT = np.array([1.30, 0.15, 0.78])  # vial base sits on the table (top z=0.755)
@@ -64,8 +64,8 @@ def _cyl(stage, name, centre, r, h, material, axis="z"):
 def camera(t):
     """Slow push in on the seed in her palm."""
     k = fx.smooth(t, 0.0, 12.0)
-    at = CAM_A + np.array([0.2 * k, 0.8 * k, -0.15 * k])  # push in on the seed; Pebble exits left as the capsule fills frame
-    return dict(at=tuple(at), look=tuple(LOOK_A), lens=50.0, blur=0.4)  # 50mm (spec 60): holds profile + rack + seed in one frame
+    at = CAM_A + np.array([0.15 * k, 0.55 * k, -0.05 * k])  # gentle push in on the seed; Pebble stays in frame
+    return dict(at=tuple(at), look=tuple(LOOK_A), lens=38.0, blur=0.4)  # 38mm: profile + vial + capsule + rack in one frame
 
 
 def dress(stage):
@@ -127,7 +127,7 @@ def dress(stage):
     stage.glow("pebble_cyan", world.CYAN, 1.6, lights=False)
     stage.paint("pebble_crayon", "#3a78ff", rough=0.7)
     pebble = keepers.bring(stage, "pebble")
-    pebble.place(at=PEBBLE_AT, heading=95.0)  # facing east to the rack: true profile to the south camera
+    pebble.place(at=PEBBLE_AT, heading=95.0)  # facing east to rack: profile (beak+cheek) to south camera
     kept["pebble"] = pebble
     for _k, _o in pebble.things.items():
         if _k.split(".")[0] == "tweezers":
@@ -143,7 +143,7 @@ def tick(stage, t):
     hover = 1.0 - fx.smooth(f, 64, 14)
     hold = fx.smooth(f, 156, 30) * (1.0 - fx.smooth(f, 240, 24))
     tremble = 0.05 * math.sin(f * 0.9) * hover
-    pebble.tick(t, head_yaw=10.0 * math.sin(f * 0.22), lean=14.0 * hover + 8.0 * hold,
+    pebble.tick(t, head_yaw=4.0 * math.sin(f * 0.22), lean=14.0 * hover + 8.0 * hold,  # small yaw: face/eye stay to camera
                 bob=0.005 * math.sin(2 * math.pi * t / 3.6),
                 arm_r_swing=44.0 * hover + tremble * 30.0 + 30.0 * hold,
                 arm_l_swing=18.0 * hold + 8.0 * hover)
@@ -161,7 +161,7 @@ def tick(stage, t):
     pos = kept["seed_home"] * (1.0 - k1) + palm * k1
     pos = pos * (1.0 - k2) + (CENTRE + np.array([0.0, 0.0, 0.02])) * k2
     pos = pos * (1.0 - fx.smooth(f, 212, 20) * 0.0)
-    hug = fx.smooth(f, 212, 20) * (1.0 - fx.smooth(f, 280, 16))
+    hug = fx.smooth(f, 212, 20) * (1.0 - fx.smooth(f, 276, 12))  # fully back in cradle by f288: capsule never hovers mid-air in a still
     pos = pos * (1.0 - hug) + chest * hug
     seed.location = tuple(pos)
     # The WHOLE sealed capsule (base+lid+readout) lifts to her chest with the seed, then back.
