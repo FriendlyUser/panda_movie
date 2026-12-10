@@ -19,7 +19,7 @@ SET = "dome"
 CUES = {"trunk_tilt": 0.000, "dark_loft": 6.250, "hopeless_sigh": 12.000}
 STILLS = (0.00, 6.25, 12.00,)
 
-PAO_AT = (0.5, -34.5, terrain.ground(0.5, -34.5))  # doorway threshold (S057 spot)
+PAO_AT = (1.8, -7.5, terrain.ground(1.8, -7.5))  # SE of trunk base (continuous north from S061 bank)
 
 
 def camera(t):
@@ -27,8 +27,8 @@ def camera(t):
     f = t * 24.0
     k = fx.smooth(f, 0, 320)
     at = np.array([0.8, -40.3, 2.4]) + np.array([0.0, 0.3, 1.0]) * k  # S057 doorway vantage, small crane (axis-distance safe)
-    look = np.array([2.0, -13.0, 9.0]) * (1.0 - k) + np.array([0.0, -2.0, 44.0]) * k  # tilt from valley view to dark loft
-    return dict(at=tuple(at), look=tuple(look), lens=15.0, blur=0.35)  # 15mm (spec 24): S057-proven doorway framing; tilt carries shot to loft
+    look = np.array([0.0, 0.0, 1.2]) * (1.0 - k) + np.array([0.0, -2.0, 44.0]) * k  # tilt along trunk axis from base to dark loft
+    return dict(at=(4.5, -12.0, terrain.ground(4.5, -12.0) + 1.3), look=tuple(look), lens=24.0, blur=0.35)  # spec 24mm low SE: face at base, tilt up axis to loft
 
 
 def dress(stage):
@@ -38,7 +38,7 @@ def dress(stage):
 def act(t):
     """Face at the base looking up, eyes search the dark loft, mouth opens, sighs and lowers his head."""
     f = t * 24.0
-    pose = dict(moves.alive(t, seed=62), at=PAO_AT, heading=183.0, yaw=0.0)  # facing north up the trunk (face profile from SE camera)
+    pose = dict(moves.alive(t, seed=62), at=PAO_AT, heading=193.0, yaw=0.0)  # facing NW up the trunk (3/4 profile from SE camera)
     pose["head_nod"] = pose.get("head_nod", 0.0) - 26.0 * fx.smooth(f, 0, 50) + 20.0 * fx.smooth(f, 271, 50)
     search = fx.smooth(f, 191, 15) * (1.0 - fx.smooth(f, 262, 15))
     pose["head_yaw"] = 20.0 * math.sin((f - 191) * 0.3) * search

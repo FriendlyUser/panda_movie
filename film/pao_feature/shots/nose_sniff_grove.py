@@ -18,7 +18,7 @@ SET = "dome"
 CUES = {"sniff_one": 1.750, "sniff_two": 3.500, "sniff_three": 5.250, "grove_focus": 8.500}
 STILLS = (1.75, 3.50, 5.25, 8.50,)
 
-PAO_AT = np.array([-5.5, -15.5, terrain.ground(-5.5, -15.5)])
+PAO_AT = np.array([-1.5, -14.5, terrain.ground(-1.5, -14.5)])  # open bank EAST of grove (9.5m from centre, outside GROVE_WIDE)
 GROVE_PT = np.array([-10.5, -17.5, terrain.ground(-10.5, -17.5) + 1.5])
 
 
@@ -28,7 +28,7 @@ def camera(t):
     k = fx.smooth(f, 191, 60)
     head_pt = PAO_AT + np.array([0.0, 0.0, 0.8])  # look at mid-body: checker middle in frame at 65mm; nose rides upper frame
     focus = head_pt * (1.0 - k) + GROVE_PT * k
-    return dict(at=tuple(PAO_AT + np.array([3.4, -3.2, 1.5])), look=tuple(head_pt), lens=65.0, focus=tuple(focus), blur=0.9 - 0.55 * k)  # ESE telephoto: body SSE, head turns west to grove (profile)
+    return dict(at=tuple(PAO_AT + np.array([2.2, -1.8, 1.45])), look=tuple(head_pt), lens=65.0, focus=tuple(focus), blur=0.9 - 0.55 * k)  # ESE telephoto: body SSE, head turns west to grove (profile)
 
 
 def dress(stage):
@@ -50,7 +50,7 @@ def act(t):
     pose["head_yaw"] = pose.get("head_yaw", 0.0) + 4.0 * math.sin(t * 14.0) * min(1.0, sniff) - 55.0 * fx.smooth(f, 111, 40)  # nose twitch; turns toward grove (west) by sniff three
     earlift = fx.smooth(f, 84, 24)
     pose["ears"] = ((-10.0 * earlift, 8.0 * earlift), (-10.0 * earlift, 8.0 * earlift))  # ears lift after sniff two
-    pose["pupil"] = 1.3 * fx.smooth(f, 231, 20)  # eyes widen at the grove
+    pose["pupil"] = 1.0 + 0.3 * fx.smooth(f, 231, 20)  # baseline 1.0 (NEON: 0.0 = zombie eyes), widen at grove
     pose["mouth"] = 0.3 * mf.bump(f, 238, 20)  # small hungry sound
     lean = fx.smooth(f, 266, 30)
     pose["bow"] = pose.get("bow", 0.0) + 12.0 * lean

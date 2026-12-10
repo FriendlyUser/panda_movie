@@ -11,6 +11,7 @@ from kit.panda import mf
 from .. import moves, props
 from ..sets import dome as domeset
 from ..sets import dome_terrain as terrain
+from ..sets.moon import _pane as _socket_pane
 from .pebble_seed_jars import _box
 
 FRAMES = 360
@@ -21,7 +22,7 @@ STILLS = (2.00, 3.25, 4.50, 11.75,)
 BANK = np.array([9.0, -29.5])
 BG = terrain.ground(BANK[0], BANK[1])
 POST = np.array([9.0, -29.5, BG])
-PAO_AT = np.array([8.35, -30.2, BG])
+PAO_AT = np.array([8.8, -29.9, terrain.ground(8.8, -29.9)])  # within arm reach of the bell (NEON)
 
 
 def _ball(stage, name, centre, radii, material):
@@ -48,8 +49,8 @@ def camera(t):
     """Lock-off on the bell, slow tilt to his waiting ear."""
     f = t * 24.0
     k = fx.smooth(f, 140, 80)
-    look = np.array([9.3, -29.5, BG + 1.35]) * (1.0 - k) + np.array([8.5, -30.1, BG + 1.25]) * k
-    return dict(at=(11.3, -32.6, BG + 1.7), look=tuple(look), lens=45.0, blur=0.5)
+    look = np.array([9.45, -29.5, BG + 1.35]) * (1.0 - k) + np.array([8.85, -29.85, BG + 1.25]) * k
+    return dict(at=(11.0, -32.4, BG + 1.8), look=tuple(look), lens=45.0, blur=0.5)
 
 
 def dress(stage):
@@ -67,17 +68,29 @@ def dress(stage):
     _box(stage, "s061_post", POST + np.array([0.0, 0.0, 0.85]), (0.13, 0.13, 1.7), rustm)
     _box(stage, "s061_arm", POST + np.array([0.18, 0.0, 1.56]), (0.72, 0.09, 0.09), rustm)
     hub = _ball(stage, "s061_bellhub", POST + np.array([0.48, 0.0, 1.52]), (0.045, 0.045, 0.045), rustm)
-    bell = _ball(stage, "s061_bell", POST + np.array([0.48, 0.0, 1.36]), (0.17, 0.17, 0.16), brassm)
+    prof = [(0.02, 0.17), (0.085, 0.13), (0.125, 0.05), (0.16, -0.04), (0.20, -0.13), (0.215, -0.17)]  # flared bell (shared S060 shape)
+    verts = [(rr * math.cos(a), rr * math.sin(a), zz) for (rr, zz) in prof for a in np.linspace(0, 2 * math.pi, 14, endpoint=False)]
+    tris = []
+    for j in range(len(prof) - 1):
+        for i in range(14):
+            a0 = j * 14 + i; b0 = j * 14 + (i + 1) % 14
+            tris.append([a0, b0, b0 + 14]); tris.append([a0, b0 + 14, a0 + 14])
+    bell = stage.shape("s061_bell", np.array(verts, float), np.array(tris), material=brassm)
     bell.parent = hub
     bell.location = (0.0, 0.0, -0.16)
-    rim_pts = [(0.17 * math.cos(a), 0.17 * math.sin(a), 0.0) for a in np.linspace(0, 2 * math.pi, 17)]
-    cs, ts = props._tube(rim_pts, 0.025, around=6)
-    rim = stage.shape("s061_bellrim", cs, ts, material=brassm)
-    rim.parent = hub
-    rim.location = (0.0, 0.0, -0.30)
     kept["bell_hub"] = hub
     bone_mat = stage.paint("s061_bonem", "#ddd6c4", rough=0.95)
     _ball(stage, "s061_knot", tuple(POST + np.array([0.07, 0.0, 1.32])), (0.055, 0.045, 0.04), bone_mat)  # ribbon still knotted below the bell
+    _corners, _mid, _out = _socket_pane()
+    _impact = np.array(_mid) + np.array([0.0, 0.0, 48.0]) + (np.array(_corners[0]) - np.array(_mid) + np.array(_corners[1]) - np.array(_mid) + np.array(_corners[2]) - np.array(_mid)) / 3.0
+    _knot = POST + np.array([0.07, 0.0, 1.32])
+    _pdir = _impact - _knot; _pdir = _pdir / np.linalg.norm(_pdir)
+    _ctrl = _knot + np.array([0.48, 0.3, 0.18])
+    _end = _knot + _pdir * 2.2
+    _rpts = [tuple(_knot * (1 - u) * (1 - u) + _ctrl * (2 * (1 - u) * u) + _end * (u * u)) for u in np.linspace(0, 1, 9)]
+    _cs, _ts = props._tube(_rpts, 0.018, around=6)
+    _rib = stage.shape("s061_ribbon", _cs, _ts, material=bone_mat)  # streaming ribbon carried over the S060 dissolve
+    _rib.visible_shadow = False
 
 
 def act(t):
@@ -85,15 +98,15 @@ def act(t):
     f = t * 24.0
     pose = dict(moves.alive(t, seed=61), at=tuple(PAO_AT), heading=150.0, yaw=0.0)
     nudge = mf.bump(f, 14, 24)
-    pose["arm_r"] = mf.mix(pose.get("arm_r", mf.arm(8, 10, 0, 10)), mf.arm(48, 42, 14, 18), nudge)  # nudges the rusted bell
+    pose["arm_r"] = mf.mix(pose.get("arm_r", mf.arm(8, 10, 0, 10)), mf.arm(55, 48, 16, 20), nudge)  # nudges the rusted bell (contact range)
     pose["head_nod"] = pose.get("head_nod", 0.0) + 10.0 * nudge
-    cup = fx.smooth(f, 101, 20) * (1.0 - fx.smooth(f, 235, 25))  # cups a round ear, waiting
+    cup = mf.bump(f, 88, 40)  # ear-cup peaks ON the f108 cue still
     pose["arm_l"] = mf.mix(pose.get("arm_l", mf.arm(8, 10, 0, 10)), mf.arm(62, 18, 34, 28), cup)  # bent<=30: model elbow limit
     pose["head_tilt"] = 12.0 * cup
     west = fx.smooth(f, 181, 15) * (1.0 - fx.smooth(f, 215, 15))  # ear swivels toward where Twiga might be
     east = fx.smooth(f, 221, 15) * (1.0 - fx.smooth(f, 256, 15))  # then toward Frankie
     pose["head_yaw"] = 38.0 * west - 40.0 * east
-    pose["mouth"] = 0.5 * mf.bump(f, 265, 16)  # soft chirp for Kibo, Ember, Pebble (peak f273... cue f282: bump(274,16) peaks 282)
+    pose["mouth"] = 0.4 * mf.bump(f, 274, 16)  # soft chirp peaking on f282 cue  # soft chirp for Kibo, Ember, Pebble (peak f273... cue f282: bump(274,16) peaks 282)
     pose["mouth"] = 0.5 * mf.bump(f, 274, 16)
     droop = fx.smooth(f, 301, 40)
     pose["ears"] = ((-8.0 * droop, -10.0 * droop), (-8.0 * droop, -10.0 * droop)) if droop > 0.01 else pose.get("ears", ((0.0, 0.0), (0.0, 0.0)))

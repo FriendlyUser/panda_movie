@@ -24,7 +24,7 @@ LOCAL = [tuple(np.array(c) - np.array(MID_MOON)) for c in CORNERS]
 T1 = np.array([-0.7071, 0.7071, 0.0])
 T2 = np.cross(OUTV, T1); T2 = T2 / np.linalg.norm(T2)
 IMPACT = SOCKET + (np.array(LOCAL[0]) + np.array(LOCAL[1]) + np.array(LOCAL[2])) / 3.0
-CAM0 = IMPACT - OUTV * 12.0 - T1 * 6.0  # close under the pane east of the crown: limb-free telephoto
+CAM0 = IMPACT - OUTV * 12.0 - T1 * 3.0  # close under pane, shifted to sit between dome ribs
 
 
 def _ball(stage, name, centre, radii, material):
@@ -73,21 +73,20 @@ def dress(stage):
         h.visible_shadow = False
     # Frost crystal ring around the star
     frost_mat = props._chalky(stage.paint("s058_frostm", "#eef6ff", rough=1.0), "#eef6ff", see=0.45, soft=True)
-    kept["ring"] = []
-    for i in range(14):
-        ang = i * 2 * math.pi / 14.0 + 0.2
-        dirv = T1 * math.cos(ang) + T2 * math.sin(ang)
-        fb = _ball(stage, "s058_ring%d" % i, tuple(IMPACT + dirv * (0.78 + 0.06 * (i % 3)) - OUTV * 0.34), (0.07, 0.07, 0.035), frost_mat)
-        kept["ring"].append(fb)
+    ring_pts = [tuple(IMPACT - OUTV * 0.34 + (T1 * math.cos(a) + T2 * math.sin(a)) * (0.62 * (1.0 + 0.08 * math.sin(a * 3 + 1.3)))) for a in np.linspace(0, 2 * math.pi, 25)]  # S037 frost tube ring, not polka balls
+    cs_r, ts_r = props._tube(ring_pts, 0.045, around=5)
+    ring = stage.shape("s058_ring", cs_r, ts_r, material=frost_mat)
+    ring.visible_shadow = False
+    kept["ring"] = [ring]
     # Resin patch remnant + trembling scraps + the flake that peels away
-    patch = stage.shape("s058_patch", np.array([(0.34 * math.cos(a), 0.0, 0.34 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 16)] + [(0, 0, 0)], float),  # remnant chunk BESIDE the star, not covering it
+    patch = stage.shape("s058_patch", np.array([(0.50 * math.cos(a), 0.0, 0.50 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 16)] + [(0, 0, 0)], float),  # S037 remnant disc r0.50 under star (star tubes at -0.32 read over it)
                         np.array([[16, j, (j + 1) % 16] for j in range(16)]),
-                        material=stage.glow("s058_patchm", "#b57a28", 0.35, lights=False))
+                        material=stage.glow("s058_patchm", "#ffb347", 0.15, lights=False))
     try:
         from mathutils import Matrix
         _pm = Matrix.Identity(4)
         _pm.col[0][:3] = tuple(T1); _pm.col[1][:3] = tuple(OUTV); _pm.col[2][:3] = tuple(T2)
-        _pm.translation = tuple(IMPACT + T1 * 0.42 + T2 * 0.18 - OUTV * 0.30)
+        _pm.translation = tuple(IMPACT - OUTV * 0.30)
         patch.matrix_world = _pm
     except Exception:
         patch.location = tuple(IMPACT - OUTV * 0.30)
@@ -99,9 +98,15 @@ def dress(stage):
         dirv = T1 * math.cos(ang) + T2 * math.sin(ang)
         sc = _ball(stage, "s058_scrap%d" % i, tuple(IMPACT + dirv * 1.05 - OUTV * 0.34), (0.11, 0.09, 0.025), scrap_mat)
         kept["scraps"].append((sc, dirv, i))
-    kept["flake"] = _ball(stage, "s058_flake", tuple(IMPACT + T1 * 0.8 - OUTV * 0.34), (0.13, 0.11, 0.025), scrap_mat)
+    kept["flake"] = _ball(stage, "s058_flake", tuple(IMPACT + T1 * 0.8 - OUTV * 0.34), (0.20, 0.16, 0.03), stage.glow("s058_flakem", "#c47f2e", 0.8, lights=False))  # glow-wired flake: readable peel at f180
     kept["plume_mat"] = props._chalky(stage.paint("s058_plumem", "#eef4fa", rough=1.0), "#eef4fa", see=0.35, soft=True)
     kept["plume_glow"] = stage.glow("s058_plumeg", "#dfeaf6", 0.7, lights=False)
+    # Layered plume cones (soft volumes; glow cone wired as the core)
+    for cname, clen, crad, cmat in (("s058_cone_out", 12.0, 2.4, kept["plume_mat"]), ("s058_cone_in", 7.0, 1.15, kept["plume_glow"])):
+        cverts = [tuple(IMPACT)] + [tuple(IMPACT + OUTV * clen + (T1 * math.cos(a) + T2 * math.sin(a)) * crad) for a in np.linspace(0, 2 * math.pi, 12, endpoint=False)]
+        ctris = [[0, 1 + i, 1 + (i + 1) % 12] for i in range(12)]
+        cone = stage.shape(cname, np.array(cverts, float), np.array(ctris), material=cmat)
+        cone.visible_shadow = False
 
 
 def tick(stage, t):
@@ -112,9 +117,7 @@ def tick(stage, t):
     except Exception:
         pass
     shiver = 1.0 + 0.006 * math.sin(f * 1.7) * fx.smooth(f, 281, 20)  # pane shivers at the whistle lift
-    for fb in kept["ring"]:
-        s = 1.0 + 0.16 * fx.smooth(f, 241, 79)  # frost crystals grow a hair along the star
-        fb.scale = (s * shiver, s * shiver, s)
+    # frost ring tube is built in world coords (no object scaling); growth reads via the live plume/glow instead
     for sc, dirv, i in kept["scraps"]:  # resin scraps tremble in the draft
         sc.rotation_euler = (0.12 * math.sin(f * 0.9 + i * 2.1), 0.1 * math.sin(f * 0.7 + i), 0.0)
     pk = fx.smooth(f, 161, 79)  # one flake peels back and spins away into the plume
@@ -133,5 +136,5 @@ def tick(stage, t):
         wob = 1.1 * u
         places.append(IMPACT + OUTV * (u * 15.0) + T1 * (wob * math.sin(u * 8.0 + i) + bend * u * 2.2) + T2 * (wob * math.cos(u * 6.0 + i * 1.7) + bend * u * 1.2))
         sizes.append(0.3 + 1.7 * u)
-    stage.motes("s058_plume", np.array(places), np.array(sizes), material=kept["plume_mat"])
+    _pm2 = props._motes(stage, "s058_plume", np.array(places), np.array(sizes) * 0.35, material=kept["plume_mat"], round_=True)  # soft round motes, not faceted discs
     stage.glows(kept["plume_glow"], 0.55 + 0.3 * math.sin(f * 0.22))  # Earthlight catches the mist edges

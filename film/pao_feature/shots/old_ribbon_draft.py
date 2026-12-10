@@ -62,14 +62,16 @@ def _bell_post(stage, prefix):
     _box(stage, prefix + "_post", POST + np.array([0.0, 0.0, 0.85]), (0.13, 0.13, 1.7), rustm)
     _box(stage, prefix + "_arm", POST + np.array([0.18, 0.0, 1.56]), (0.72, 0.09, 0.09), rustm)
     hub = _ball(stage, prefix + "_bellhub", POST + np.array([0.48, 0.0, 1.52]), (0.045, 0.045, 0.045), rustm)
-    bell = _ball(stage, prefix + "_bell", POST + np.array([0.48, 0.0, 1.36]), (0.17, 0.17, 0.16), brassm)
+    prof = [(0.02, 0.17), (0.085, 0.13), (0.125, 0.05), (0.16, -0.04), (0.20, -0.13), (0.215, -0.17)]  # flared bell profile (NEON: not a mushroom ball)
+    verts = [(rr * math.cos(a), rr * math.sin(a), zz) for (rr, zz) in prof for a in np.linspace(0, 2 * math.pi, 14, endpoint=False)]
+    tris = []
+    for j in range(len(prof) - 1):
+        for i in range(14):
+            a0 = j * 14 + i; b0 = j * 14 + (i + 1) % 14
+            tris.append([a0, b0, b0 + 14]); tris.append([a0, b0 + 14, a0 + 14])
+    bell = stage.shape(prefix + "_bell", np.array(verts, float), np.array(tris), material=brassm)
     bell.parent = hub
     bell.location = (0.0, 0.0, -0.16)
-    rim_pts = [(0.17 * math.cos(a), 0.17 * math.sin(a), 0.0) for a in np.linspace(0, 2 * math.pi, 17)]
-    cs, ts = props._tube(rim_pts, 0.025, around=6)
-    rim = stage.shape(prefix + "_bellrim", cs, ts, material=brassm)
-    rim.parent = hub
-    rim.location = (0.0, 0.0, -0.30)
     return hub
 
 
@@ -80,7 +82,7 @@ def camera(t):
     at = np.array([12.2, -33.8, BG + 1.6]) * (1.0 - k) + np.array([12.6, -30.8, BG + 1.7]) * k
     lk = fx.smooth(f, 240, 120)
     bank3 = np.array([8.9, -31.0, BG + 0.8])  # includes Pao approach in frame at ribbon_found
-    look = bank3 * (1.0 - lk) + (bank3 + (IMPACT - KNOT) * 0.018) * lk
+    look = bank3 * (1.0 - lk) + (bank3 + (IMPACT - KNOT) * 0.03) * lk  # late tilt-up along ribbon, head stays in frame
     return dict(at=tuple(at), look=tuple(look), lens=40.0, blur=0.45)
 
 
@@ -133,19 +135,33 @@ def tick(stage, t):
     holdk = fx.smooth(f, 81, 30) * (1.0 - fx.smooth(f, 165, 30))
     pdir = IMPACT - KNOT
     pdir = pdir / np.linalg.norm(pdir)
+    try:
+        palm_pt = np.array(stage.socket("palm_r").translation, float)  # ribbon end tracks his actual palm during hold
+    except Exception:
+        palm_pt = PALM_PT
     down_end = KNOT + np.array([0.18, -0.08, -0.82])
-    end = down_end * (1.0 - holdk) + PALM_PT * holdk
+    end = down_end * (1.0 - holdk) + palm_pt * holdk
     end = end * (1.0 - draftk) + (KNOT + pdir * 1.6) * draftk
     sag = (1.0 - draftk)
+    ctrl = KNOT + np.array([0.48, 0.3, 0.18])  # route EAST of bell/post before streaming north (no skewer)
     pts = []
     for i in range(9):
         u = i / 8.0
-        p = KNOT * (1 - u) + end * u
-        p = p + np.array([0.0, 0.0, -0.28 * sag * math.sin(u * math.pi)])
+        p = KNOT * (1 - u) * (1 - u) + ctrl * (2 * (1 - u) * u) * (0.3 + 0.7 * draftk) + end * (u * u)
+        p = p + np.array([0.0, 0.0, -0.28 * sag * math.sin(u * math.pi) * (1 - u)])
         p = p + np.array([0.0, 0.0, 0.06 * math.sin(f * 0.7 + u * 6.0) * (0.3 + draftk)])
-        pts.append(tuple(p))
-    cs, ts = props._tube(pts, 0.022, around=6)
-    stage.shape("s060_ribbon", cs, ts, material=kept["ribbon_mat"])
+        pts.append(p)
+    verts = []  # flat fluttering strip (not a round tube)
+    for i, p in enumerate(pts):
+        q = pts[min(i + 1, 8)] - pts[max(i - 1, 0)]
+        side = np.cross(q, np.array([0.0, 0.0, 1.0]))
+        n = np.linalg.norm(side)
+        side = side / n if n > 1e-6 else np.array([1.0, 0.0, 0.0])
+        verts.append(tuple(p - side * 0.035)); verts.append(tuple(p + side * 0.035))
+    tris = []
+    for i in range(8):
+        a0 = i * 2; tris.append([a0, a0 + 1, a0 + 2]); tris.append([a0 + 1, a0 + 3, a0 + 2])
+    stage.shape("s060_ribbon", np.array(verts, float), np.array(tris), material=kept["ribbon_mat"])
     if f >= 160:
         dtf = (t - 168 / 24.0) % 1.8
         places, there = fx.fly(kept["dust"], dtf, pull=fx.EARTH, floor=BG)

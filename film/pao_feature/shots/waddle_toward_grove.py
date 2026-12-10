@@ -21,14 +21,14 @@ STILLS = (0.50, 3.25, 11.25,)
 def _gz(p):
     return (p[0], p[1], terrain.ground(p[0], p[1]))
 
-PATH = [_gz(p) for p in [(-5.5, -15.5), (-7.5, -16.7), (-9.6, -17.8), (-11.0, -18.2)]]
+PATH = [_gz(p) for p in [(-2.5, -15.5), (-5.5, -16.8), (-8.2, -17.6), (-10.2, -18.0)]]  # open silt east of grove -> edge at f240+ (outside GROVE_WIDE at start)
 
 
 def camera(t):
     """Lateral dolly left, low, keeping him centre-left with the grove growing at frame left."""
     wp = moves.walk(PATH, t, starts=0.0, speed=0.62, lively=1.3)
     pao = np.array(wp["at"], float)
-    return dict(at=tuple(pao + np.array([1.9, -3.4, 0.85])), look=tuple(pao + np.array([0.0, 0.15, 0.65])), lens=30.0, blur=0.4)
+    return dict(at=tuple(pao + np.array([1.2, -4.2, 0.85])), look=tuple(pao + np.array([0.0, 0.15, 0.65])), lens=30.0, blur=0.4)  # south-open camera side: no stalk wipe-out
 
 
 def dress(stage):
@@ -40,7 +40,7 @@ def dress(stage):
     except Exception:
         pass
     kept = stage.kept
-    kept["kicks"] = fx.burst(22, 64, (-8.0, -16.8, terrain.ground(-8.0, -16.8) + 0.25), speed=0.3, up=0.5, spread=(1.6, 0.5, 0.15), life=(0.7, 1.3))
+    kept["kicks"] = fx.burst(22, 64, (-6.0, -16.9, terrain.ground(-6.0, -16.9) + 0.25), speed=0.3, up=0.5, spread=(2.5, 0.6, 0.15), life=(0.7, 1.3))  # spread along his moving path
     kept["kick_mat"] = props._chalky(stage.paint("s064_kickm", "#cfc8b8", rough=1.0), "#cfc8b8", see=0.5, soft=True)
 
 
@@ -65,9 +65,9 @@ def tick(stage, t):
         pass
     if f >= 72:  # dust kicks up from his paws as he goes
         dtf = (t - 3.0) % 1.8
-        places, there = fx.fly(kept["kicks"], dtf, pull=fx.EARTH, floor=terrain.ground(-8.0, -16.8))
+        places, there = fx.fly(kept["kicks"], dtf, pull=fx.EARTH, floor=terrain.ground(-6.0, -16.9))
         if np.any(there):
             thing = props._motes(stage, "s064_kicks", places[there],
-                                 fx.fade(kept["kicks"], dtf)[there] * fx.smooth(f, 78, 15),
+                                 fx.fade(kept["kicks"], dtf)[there] * fx.smooth(f, 63, 15),  # dust already kicking BY the f78 cue
                                  material=kept["kick_mat"], round_=True)
             stage.hide(thing, False)
