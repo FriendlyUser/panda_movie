@@ -161,7 +161,7 @@ def dress(stage):
         rx = -5.0 + 1.5 * i
         rz = _g(rx, -12.6)
         reed = stage.shape("s039_reed%d" % i, np.array([(0.035 * math.cos(a), 0.035 * math.sin(a), z) for z in (0.0, 0.9) for a in np.linspace(0, 2 * math.pi, 6, endpoint=False)], float),
-                           np.array([[j, (j + 1) % 6, j + 6] for j in range(6)] + [[j, j + 6, (j + 1) % 6 + 6] for j in range(6)]), material=reed_mat)
+                           np.array([[j, (j + 1) % 6, j + 6] for j in range(6)] + [[(j + 1) % 6, (j + 1) % 6 + 6, j + 6] for j in range(6)]), material=reed_mat)
         reed.location = (rx, -12.6, rz)
         kept["reeds"].append(reed)
     # Falling leaves from the yellowing grove edge (recycled motes).
@@ -195,11 +195,11 @@ def dress(stage):
     cs, ts = props._tube([(float(BELL_AT[0]) - 0.28, float(BELL_AT[1]), gz2 + 1.08), (float(BELL_AT[0]) + 0.28, float(BELL_AT[1]), gz2 + 1.08)], 0.035, around=8)
     stage.shape("s039_bellbar", cs, ts, material=brass)
     bell = stage.shape("s039_bell", np.array([(0.16 * math.cos(a), 0.16 * math.sin(a), z) for z in (0.0, 0.18) for a in np.linspace(0, 2 * math.pi, 10, endpoint=False)] + [(0, 0, 0.26)], float),
-                       np.array([[i, (i + 1) % 10, i + 10] for i in range(10)] + [[i, i + 10, (i + 1) % 10 + 10] for i in range(10)] + [[i + 10, (i + 1) % 10 + 10, 20] for i in range(10)]), material=brass)
+                       np.array([[i, (i + 1) % 10, i + 10] for i in range(10)] + [[(i + 1) % 10, (i + 1) % 10 + 10, i + 10] for i in range(10)] + [[i + 10, (i + 1) % 10 + 10, 20] for i in range(10)]), material=brass)
     bell.location = (float(BELL_AT[0]), float(BELL_AT[1]), gz2 + 0.78)
     kept["bell"] = bell
     ribbon = stage.shape("s039_ribbon", np.array([(0.10 * math.cos(a), 0.10 * math.sin(a), z) for z in (-0.05, 0.05) for a in np.linspace(0, 2 * math.pi, 12, endpoint=False)], float),
-                         np.array([[i, (i + 1) % 12, i + 12] for i in range(12)] + [[i, i + 12, (i + 1) % 12 + 12] for i in range(12)]),
+                         np.array([[i, (i + 1) % 12, i + 12] for i in range(12)] + [[(i + 1) % 12, (i + 1) % 12 + 12, i + 12] for i in range(12)]),
                          material=stage.paint("s039_ribbonm", "#b45a4a", rough=1.0))
     ribbon.location = (float(BELL_AT[0]), float(BELL_AT[1]), gz2 + 1.02)
     ribbon.scale = (0.001, 0.001, 0.001)
@@ -274,11 +274,11 @@ def tick(stage, t):
     bowl = kept["bowl"]
     tipk = fx.smooth(f, 340, 32)
     bowl.rotation_euler = (2.4 * tipk, 0.0, 0.2 * tipk)  # tips upside down (X axis, not a Z spin)
-    bowl.location = tuple(kept["bowl_home"] + np.array([0.10 * tipk, 0.0, -0.06 * tipk]))
+    bowl.location = tuple(kept["bowl_home"] + np.array([0.35 * tipk, 0.0, 0.10 * tipk]))  # lifted to the stone's east edge as it tips
     crumb = kept["crumb"]
     if f >= 366:
         ck2 = min(1.0, (f - 366) / 16.0)  # crumb already falling on the f372 cue
-        crumb.location = (9.42, -5.0, kept["bowl_home"][2] + 0.08 - 0.42 * ck2 * ck2)
+        crumb.location = (9.62 + 0.33 * ck2, -5.15 - 0.20 * ck2, kept["bowl_home"][2] - 0.10 - 0.37 * ck2 * ck2)  # falls in clear air east of the stone, camera side
         crumb.scale = (1.0, 1.0, 1.0)
     # Ribbon wraps the post f408-470; the bell swings once with a decaying arc.
     rbk = fx.smooth(f, 408, 62)

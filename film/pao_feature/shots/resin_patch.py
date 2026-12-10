@@ -97,12 +97,12 @@ def dress(stage):
     for i in range(9):
         ang = i * math.pi / 4.5 + 0.35
         dirv = T1 * math.cos(ang) + T2 * math.sin(ang)
-        reach = (1.25 + 0.45 * ((i * 37) % 3)) * 0.5 * (0.7 + 0.3 * ((i * 53) % 4) / 3.0)  # clamped inside the pane
+        reach = (1.25 + 0.45 * ((i * 37) % 3)) * 0.26 * (0.7 + 0.3 * ((i * 53) % 4) / 3.0)  # clamped like S036 (<=0.55 m)
         cs, ts = props._tube([tuple(base), tuple(base + dirv * reach)], 0.018, around=5)
         h = stage.shape("s037_hair%d" % i, cs, ts, material=kept["hair0_mat"] if i == 0 else kept["hair_mat"])
         h.visible_shadow = False
         kept["hair"].append(h)
-    ring_pts = [tuple(base + (T1 * math.cos(a) + T2 * math.sin(a)) * (0.75 * (1.0 + 0.08 * math.sin(a * 3 + 1.3)))) for a in np.linspace(0, 2 * math.pi, 25)]
+    ring_pts = [tuple(base + (T1 * math.cos(a) + T2 * math.sin(a)) * (0.45 * (1.0 + 0.08 * math.sin(a * 3 + 1.3)))) for a in np.linspace(0, 2 * math.pi, 25)]  # r=0.45 like S036
     cs, ts = props._tube(ring_pts, 0.05, around=5)
     ring = stage.shape("s037_ring", cs, ts, material=props._chalky(stage.paint("s037_ringm", "#eef6ff", rough=1.0), "#eef6ff", see=0.45, soft=True))
     ring.visible_shadow = False
@@ -213,6 +213,7 @@ def tick(stage, t):
     pk = fx.smooth(f, 60, 84)
     kept["patch"].scale = (max(0.001, pk), 1.0, max(0.001, pk))  # basis set in dress; scale only
     stage.glows(kept["hair_mat"], 1.6 * (1.0 - 0.8 * fx.smooth(f, 144, 80)))
+    stage.glows(kept["hair0_mat"], 1.6 * (1.0 - 0.8 * fx.smooth(f, 144, 80)))  # ray 0 dulls too, before its f288 tick
     mk = 1.0 - fx.smooth(f, 144, 56)
     if mk > 0.02:
         base = IMPACT - OUTV * 0.32

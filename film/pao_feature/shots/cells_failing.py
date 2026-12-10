@@ -22,7 +22,7 @@ CUES = {"vault_hum": 1.500, "first_cell_dies": 6.000, "cascade_dark": 10.500, "l
 STILLS = (1.50, 6.00, 10.50, 15.00, 17.00)
 
 CAM_A = np.array([-2.2, -5.4, 2.1])
-LOOK_A = np.array([5.5, 0.8, 1.0])  # aimed east: cell 0 (dies f138) inside the right edge from the first frame
+LOOK_A = np.array([5.8, -0.5, 1.1])  # aimed east-southeast: cell 0's eye clearly inside frame right from f0
 EMBER_AT = (-0.6, -3.6, 0.0)
 EMBER_GLASS = (5.65, -2.0, 0.0)  # at the second cell's glass, in the end frame with the far cyan cell
 PAO_AT = (1.6, -3.4, 0.0)  # east end of the railing, clear of the push-past path

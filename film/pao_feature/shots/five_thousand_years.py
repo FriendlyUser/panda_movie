@@ -35,7 +35,7 @@ CREW = (
     ("frankie", (-0.9, 0.9, -0.30), 55.0, -15.0, -38.0, -48.0),
     ("kibo", (1.7, -0.9, 0.0), 250.0, 12.0, -8.0, -18.0),
     ("ember", (0.9, -1.3, -0.30), 232.0, -20.0, -42.0, -55.0),  # three-quarter to camera for the wrist-wipe
-    ("pebble", (-1.2, 0.55, 0.0), 85.0, 25.0, 48.0, 55.0),
+    ("pebble", (-1.05, 0.75, 0.0), 80.0, 25.0, 48.0, 55.0),
 )
 
 
@@ -102,6 +102,7 @@ def dress(stage):
     earth = _ball(stage, "s040_earth", (-0.3, 0.2, 1.68), (0.30, 0.30, 0.30), kept["earth_mat"])
     kept["earth"] = earth
     cont_mat = stage.glow("s040_contm", "#9a8668", 0.3, lights=False)
+    kept["cont_mat"] = cont_mat
     for i, (dx, dy, dz) in enumerate(((0.17, -0.20, 0.16), (-0.21, -0.14, 0.10), (0.03, -0.28, -0.07), (-0.09, -0.24, 0.21), (0.24, -0.09, -0.17))):
         c = _ball(stage, "s040_cont%d" % i, (dx, dy, dz), (0.10, 0.08, 0.06), cont_mat)
         c.parent = earth
@@ -179,7 +180,8 @@ def tick(stage, t):
     stage.glows(kept["beam_mat"], 0.22 * wake * dim)
     stage.glows(kept["text_mat"], 5.0 * fx.smooth(f, 96, 24) * dim)
     kept["holo_lamp"].data.energy = 20.0 * wake * dim
-    stage.glows(kept["proj_mat"], 1.2 * wake)
+    stage.glows(kept["proj_mat"], 1.2 * wake * dim)
+    stage.glows(kept["cont_mat"], 0.3 * wake * dim)
     # Pod icon strip pulses from the gaze shift on.
     stage.glows(kept["podstrip_mat"], 0.4 + 2.2 * fx.smooth(f, 120, 30) * (0.75 + 0.25 * math.sin(2 * math.pi * t / 1.4)))
     # The lantern holds its gold pool through everything.

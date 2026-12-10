@@ -82,8 +82,8 @@ def dress(stage):
     kept["crack"].visible_shadow = False
     plume_mat = stage.glow("s034_plumem", "#dfeaf6", 0.55, lights=False)  # luminous vapour in vacuum light
     kept["plume_mat"] = plume_mat
-    kept["plume_burst"] = fx.burst(60, 19, tuple(IMPACT), speed=4.0, up=5.0, spread=(3.0, 3.0, 1.2),
-                                    size=(1.5, 4.0), life=(2.2, 3.4))  # fanning air plume as recycled motes, kept below Earth
+    kept["plume_burst"] = fx.burst(60, 19, tuple(IMPACT), speed=4.0, up=2.2, spread=(3.0, 3.0, 1.2),
+                                    size=(0.8, 2.0), life=(1.0, 1.8))  # motes stay below Earth's limb
     cone_mat = props._chalky(stage.paint("s034_conem", "#eef4fa", rough=1.0), "#eef4fa", see=0.35, soft=True)
     cone_v = [(0.0, 0.0, 0.0)] + [(math.cos(a), math.sin(a), 1.0) for a in np.linspace(0, 2 * math.pi, 12, endpoint=False)]
     cone_t = [[0, 1 + i, 1 + (i + 1) % 12] for i in range(12)]
@@ -130,7 +130,7 @@ def tick(stage, t):
         stage.shape("s034_crack", cs, ts, material=stage.glow("s034_crackm", "#ffffff", 2.0, lights=False))
     # Silent plume erupts f96+ as a fanning ghost flower of recycled motes (no gravity in vacuum).
     pk = fx.smooth(f, 88, 20)  # plume already fanning at the f96 cue
-    kept["plumecone"].scale = (max(0.001, 2.0 + 13.0 * pk), max(0.001, 2.0 + 13.0 * pk), max(0.001, 4.0 + 13.0 * pk))  # fan stays below Earth's limb
+    kept["plumecone"].scale = (max(0.001, 15.0 * pk), max(0.001, 15.0 * pk), max(0.001, 17.0 * pk))  # from zero: no pre-impact cone leak
     fk = fx.smooth(f, 140, 90)  # ghost-flower head persists and spreads
     for i, b in enumerate(kept["flower"]):
         s = max(0.001, fk * (0.85 + 0.12 * i))
