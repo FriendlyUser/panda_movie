@@ -25,10 +25,10 @@ GROVE_PT = np.array([-10.5, -17.5, terrain.ground(-10.5, -17.5) + 1.5])
 def camera(t):
     """Close 65mm on his nose profile; rack focus nose -> grove at the end."""
     f = t * 24.0
-    k = fx.smooth(f, 191, 60)
-    head_pt = PAO_AT + np.array([0.0, 0.0, 0.8])  # look at mid-body: checker middle in frame at 65mm; nose rides upper frame
+    k = fx.smooth(f, 170, 45)  # rack mostly complete by f204 grove_focus still
+    head_pt = PAO_AT + np.array([-0.55, -0.1, 0.85])  # look west of head: Pao frame-right, grove frame-left beyond nose
     focus = head_pt * (1.0 - k) + GROVE_PT * k
-    return dict(at=tuple(PAO_AT + np.array([2.2, -1.8, 1.45])), look=tuple(head_pt), lens=65.0, focus=tuple(focus), blur=0.9 - 0.55 * k)  # ESE telephoto: body SSE, head turns west to grove (profile)
+    return dict(at=tuple(PAO_AT + np.array([2.7, 0.9, 1.45])), look=tuple(head_pt), lens=65.0, focus=tuple(focus), blur=0.9 - 0.55 * k)  # ENE of Pao on GROVE->PAO axis looking WSW past nose into grove
 
 
 def dress(stage):

@@ -26,21 +26,21 @@ def camera(t):
     """Slow vertical tilt up the trunk from his face to the dark crown."""
     f = t * 24.0
     k = fx.smooth(f, 0, 320)
-    at = np.array([0.8, -40.3, 2.4]) + np.array([0.0, 0.3, 1.0]) * k  # S057 doorway vantage, small crane (axis-distance safe)
-    look = np.array([0.0, 0.0, 1.2]) * (1.0 - k) + np.array([0.0, -2.0, 44.0]) * k  # tilt along trunk axis from base to dark loft
+    pass  # camera fixed SE low (return below); tilt is in look only
+    look = np.array([0.0, 0.0, 2.6]) * (1.0 - k) + np.array([0.0, -2.0, 44.0]) * k  # tilt along trunk axis; base look above ramp deck
     return dict(at=(4.5, -12.0, terrain.ground(4.5, -12.0) + 1.3), look=tuple(look), lens=24.0, blur=0.35)  # spec 24mm low SE: face at base, tilt up axis to loft
 
 
 def dress(stage):
-    stage.spot(at=(6.0, -22.0, 10.0), look=(0.0, 0.0, 14.0), strength=3000, colour="#b9c8dd", cone=55.0, edge=0.5, size=1.5, name="s062_trunkspot")  # south trunk+ramp face
-    stage.spot(at=(10.0, -16.0, 26.0), look=(0.0, -2.0, 38.0), strength=2500, colour="#aebfd4", cone=50.0, edge=0.5, size=1.5, name="s062_crownspot")  # upper trunk/loft rim vs sky (lantern stays OFF)
+    stage.spot(at=(6.0, -22.0, 10.0), look=(0.0, 0.0, 14.0), strength=4500, colour="#b9c8dd", cone=65.0, edge=0.5, size=1.5, name="s062_trunkspot")  # south trunk+ramp face
+    stage.spot(at=(10.0, -16.0, 26.0), look=(0.0, -2.0, 38.0), strength=4000, colour="#aebfd4", cone=55.0, edge=0.5, size=1.5, name="s062_crownspot")  # upper trunk/loft rim vs sky (lantern stays OFF)
     stage.lamp(at=(5.0, -13.0, 3.0), strength=120, colour="#b9c8dd", size=1.0, name="s062_key")  # cold fill on Pao at base
 
 
 def act(t):
     """Face at the base looking up, eyes search the dark loft, mouth opens, sighs and lowers his head."""
     f = t * 24.0
-    pose = dict(moves.alive(t, seed=62), at=PAO_AT, heading=193.0, yaw=0.0)  # facing NW up the trunk (3/4 profile from SE camera)
+    pose = dict(moves.alive(t, seed=62), at=PAO_AT, heading=130.0, yaw=0.0)  # facing NE up trunk: 3/4 upturned face from SE camera (NEON)
     pose["head_nod"] = pose.get("head_nod", 0.0) - 26.0 * fx.smooth(f, 0, 50) + 20.0 * fx.smooth(f, 271, 50)
     search = fx.smooth(f, 191, 15) * (1.0 - fx.smooth(f, 262, 15))
     pose["head_yaw"] = 20.0 * math.sin((f - 191) * 0.3) * search

@@ -24,7 +24,7 @@ LOCAL = [tuple(np.array(c) - np.array(MID_MOON)) for c in CORNERS]
 T1 = np.array([-0.7071, 0.7071, 0.0])
 T2 = np.cross(OUTV, T1); T2 = T2 / np.linalg.norm(T2)
 IMPACT = SOCKET + (np.array(LOCAL[0]) + np.array(LOCAL[1]) + np.array(LOCAL[2])) / 3.0
-CAM0 = IMPACT - OUTV * 7.0 - T1 * 3.0  # inside the pane rib triangle, closer (NEON): star centre clear of ribs
+CAM0 = IMPACT - OUTV * 6.5 - T1 * 3.0  # inside the pane rib triangle, closer (NEON): star centre clear of ribs
 
 
 def _ball(stage, name, centre, radii, material):
@@ -97,13 +97,13 @@ def dress(stage):
     for i in range(5):
         ang = i * 1.3 + 0.7
         dirv = T1 * math.cos(ang) + T2 * math.sin(ang)
-        sc = _ball(stage, "s058_scrap%d" % i, tuple(IMPACT + dirv * 1.05 - OUTV * 0.34), (0.11, 0.09, 0.025), scrap_mat)
+        sc = _ball(stage, "s058_scrap%d" % i, tuple(IMPACT + dirv * 1.05 - OUTV * 0.34), (0.09 + 0.03 * (i % 3), 0.07, 0.02), scrap_mat)  # varied ragged scraps hugging the hub
         kept["scraps"].append((sc, dirv, i))
     kept["flake"] = _ball(stage, "s058_flake", tuple(IMPACT + T1 * 0.8 - OUTV * 0.34), (0.20, 0.16, 0.03), stage.glow("s058_flakem", "#c47f2e", 0.8, lights=False))  # glow-wired flake: readable peel at f180
     kept["plume_mat"] = props._chalky(stage.paint("s058_plumem", "#eef4fa", rough=1.0), "#eef4fa", see=0.35, soft=True)
     kept["plume_glow"] = stage.glow("s058_plumeg", "#dfeaf6", 0.7, lights=False)
     # Layered plume cones (soft volumes; glow cone wired as the core)
-    for cname, clen, crad, cmat in (("s058_cone_out", 12.0, 2.4, kept["plume_mat"]),):  # motes-only core (inner faceted cone removed per NEON)
+    for cname, clen, crad, cmat in ():  # cones removed: soft round motes only (NEON: hard cone edge read faceted)
         cverts = [tuple(IMPACT)] + [tuple(IMPACT + OUTV * clen + (T1 * math.cos(a) + T2 * math.sin(a)) * crad) for a in np.linspace(0, 2 * math.pi, 12, endpoint=False)]
         ctris = [[0, 1 + i, 1 + (i + 1) % 12] for i in range(12)]
         cone = stage.shape(cname, np.array(cverts, float), np.array(ctris), material=cmat)
@@ -123,7 +123,7 @@ def tick(stage, t):
         sc.rotation_euler = (0.12 * math.sin(f * 0.9 + i * 2.1), 0.1 * math.sin(f * 0.7 + i), 0.0)
     pk = fx.smooth(f, 161, 79)  # one flake peels back and spins away into the plume
     flake = kept["flake"]
-    flake.location = tuple(IMPACT + T1 * 0.8 - OUTV * 0.34 + OUTV * (2.6 * pk * pk) + T1 * (1.8 * pk) + T2 * (0.9 * pk))
+    flake.location = tuple(IMPACT + T1 * 0.8 - OUTV * 0.34 + OUTV * (2.6 * pk * pk) - T2 * (1.8 * pk))  # peel NE into plume, stays framed  # peel INTO upper-right plume, stays framed
     flake.rotation_euler = (pk * 9.0, pk * 6.0, pk * 4.0)
     fs = max(0.05, 1.0 - 0.75 * pk)
     flake.scale = (fs, fs, fs)
@@ -137,5 +137,5 @@ def tick(stage, t):
         wob = 1.1 * u
         places.append(IMPACT + OUTV * (u * 15.0) + T1 * (wob * math.sin(u * 8.0 + i) + bend * u * 2.2) + T2 * (wob * math.cos(u * 6.0 + i * 1.7) + bend * u * 1.2))
         sizes.append(0.3 + 1.7 * u)
-    _pm2 = props._motes(stage, "s058_plume", np.array(places), np.array(sizes) * 0.35, material=kept["plume_mat"], round_=True)  # soft round motes, not faceted discs
+    _pm2 = props._motes(stage, "s058_plume", np.array(places), np.array(sizes) * 0.18, material=kept["plume_mat"], round_=True)  # smaller soft round motes (no pixelated blocks at 85mm)
     stage.glows(kept["plume_glow"], 0.55 + 0.3 * math.sin(f * 0.22))  # Earthlight catches the mist edges

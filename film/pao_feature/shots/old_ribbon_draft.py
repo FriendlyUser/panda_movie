@@ -114,7 +114,7 @@ def act(t):
         arrived = dict(moves.alive(t, seed=60), at=tuple(PATH[-1]), heading=152.0, yaw=0.0)
         pose = acting.blend(pose, arrived, 1.0 - walking)
     hold = fx.smooth(f, 81, 25) * (1.0 - fx.smooth(f, 185, 30))  # palm hold extends past f175: tail lifts off his raised palm
-    pose["arm_r"] = mf.mix(pose.get("arm_r", mf.arm(8, 10, 0, 10)), mf.arm(38, 48, 12, 20), hold)  # lifts the dusty tail, holds the knot tenderly
+    pose["arm_l"] = mf.mix(pose.get("arm_l", mf.arm(8, 10, 0, 10)), mf.arm(38, 48, 12, 20), hold)  # arm_l = camera-side at heading152 (NEON rig-side fix)
     pose["head_nod"] = pose.get("head_nod", 0.0) + 14.0 * mf.bump(f, 100, 30) - 16.0 * fx.smooth(f, 241, 30)  # looks down at ribbon, then follows it up-right
     pose["head_yaw"] = 18.0 * fx.smooth(f, 241, 30)
     back = fx.smooth(f, 331, 40)
@@ -136,7 +136,7 @@ def tick(stage, t):
     pdir = IMPACT - KNOT
     pdir = pdir / np.linalg.norm(pdir)
     try:
-        palm_pt = np.array(stage.socket("palm_r").translation, float)  # ribbon end tracks his actual palm during hold
+        palm_pt = np.array(stage.socket("palm_l").translation, float)  # camera-side palm (NEON rig-side fix)
     except Exception:
         palm_pt = PALM_PT
     down_end = KNOT + np.array([0.18, -0.08, -0.82])
@@ -144,7 +144,7 @@ def tick(stage, t):
     end = end * (1.0 - draftk) + (KNOT + pdir * 1.6) * draftk
     sag = (1.0 - draftk)
     ctrl_rest = KNOT + np.array([0.18, -0.08, -0.3])
-    ctrl_draft = KNOT + np.array([0.62, 0.45, 0.42])  # clear ABOVE/EAST of bell before streaming north
+    ctrl_draft = KNOT + np.array([0.62, 0.55, 0.62])  # clear ABOVE/EAST of bell from camera POV, then north
     ctrl = ctrl_rest * (1.0 - draftk) + ctrl_draft * draftk  # affine-safe: Bezier weights always sum to 1
     pts = []
     for i in range(9):

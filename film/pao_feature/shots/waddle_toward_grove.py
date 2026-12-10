@@ -21,12 +21,12 @@ STILLS = (0.50, 3.25, 11.25,)
 def _gz(p):
     return (p[0], p[1], terrain.ground(p[0], p[1]))
 
-PATH = [_gz(p) for p in [(-2.5, -15.5), (-5.5, -16.8), (-8.2, -17.6), (-10.2, -18.0)]]  # open silt east of grove -> edge at f240+ (outside GROVE_WIDE at start)
+PATH = [_gz(p) for p in [(0.5, -14.5), (-3.5, -16.2), (-6.5, -17.2), (-9.0, -17.7)]]  # open silt east -> grove edge ~f240 (NEON endpoints)
 
 
 def camera(t):
     """Lateral dolly left, low, keeping him centre-left with the grove growing at frame left."""
-    wp = moves.walk(PATH, t, starts=0.0, speed=0.62, lively=1.3)
+    wp = moves.walk(PATH, t, starts=0.0, speed=0.85, lively=1.3)
     pao = np.array(wp["at"], float)
     return dict(at=tuple(pao + np.array([1.2, -4.2, 0.85])), look=tuple(pao + np.array([0.0, 0.15, 0.65])), lens=30.0, blur=0.4)  # south-open camera side: no stalk wipe-out
 
@@ -40,14 +40,14 @@ def dress(stage):
     except Exception:
         pass
     kept = stage.kept
-    kept["kicks"] = fx.burst(22, 64, (-6.0, -16.9, terrain.ground(-6.0, -16.9) + 0.25), speed=0.3, up=0.5, spread=(2.5, 0.6, 0.15), life=(0.7, 1.3))  # spread along his moving path
+    kept["kicks"] = fx.burst(22, 64, (-1.9, -15.5, terrain.ground(-1.9, -15.5) + 0.2), speed=0.3, up=0.5, spread=(1.4, 0.5, 0.15), life=(0.7, 1.3), size=(0.06, 0.14))  # centred on his f78 feet
     kept["kick_mat"] = props._chalky(stage.paint("s064_kickm", "#cfc8b8", rough=1.0), "#cfc8b8", see=0.5, soft=True)
 
 
 def act(t):
     """Bobbing waddle picking up speed, belly sway dust, one glance back at the dead dome, trot into the grove edge."""
     f = t * 24.0
-    pose = moves.walk(PATH, t, starts=0.0, speed=0.62, lively=1.3)
+    pose = moves.walk(PATH, t, starts=0.0, speed=0.85, lively=1.3)
     pose.pop("far", None)
     pose.pop("walking", None)
     pose["head_yaw"] = 70.0 * mf.bump(f, 158, 28)  # glances back once at the dead dome (peak f172)

@@ -22,7 +22,7 @@ STILLS = (2.00, 3.25, 4.50, 11.75,)
 BANK = np.array([9.0, -29.5])
 BG = terrain.ground(BANK[0], BANK[1])
 POST = np.array([9.0, -29.5, BG])
-PAO_AT = np.array([8.8, -29.9, terrain.ground(8.8, -29.9)])  # within arm reach of the bell (NEON)
+PAO_AT = np.array([8.45, -30.35, terrain.ground(8.45, -30.35)])  # ~0.85m SW of post: muzzle clear, bell within reach
 
 
 def _ball(stage, name, centre, radii, material):
@@ -85,7 +85,7 @@ def dress(stage):
     _impact = np.array(_mid) + np.array([0.0, 0.0, 48.0]) + (np.array(_corners[0]) - np.array(_mid) + np.array(_corners[1]) - np.array(_mid) + np.array(_corners[2]) - np.array(_mid)) / 3.0
     _knot = POST + np.array([0.07, 0.0, 1.32])
     _pdir = _impact - _knot; _pdir = _pdir / np.linalg.norm(_pdir)
-    _ctrl = _knot + np.array([0.48, 0.3, 0.18])
+    _ctrl = _knot + np.array([0.62, 0.55, 0.62])  # clear above/east of bell (matches S060 route)
     _end = _knot + _pdir * 2.2
     _rpts = [tuple(_knot * (1 - u) * (1 - u) + _ctrl * (2 * (1 - u) * u) + _end * (u * u)) for u in np.linspace(0, 1, 9)]
     _rpts = [np.array(p, float) for p in _rpts]
@@ -105,12 +105,12 @@ def dress(stage):
 def act(t):
     """Nudges the bell, cups an ear waiting, ear swivels west then east, soft chirp, ear droops into silence."""
     f = t * 24.0
-    pose = dict(moves.alive(t, seed=61), at=tuple(PAO_AT), heading=150.0, yaw=0.0)
+    pose = dict(moves.alive(t, seed=61), at=tuple(PAO_AT), heading=125.0, yaw=0.0)  # 3/4 face to SE camera, ear + chirp mouth readable
     nudge = mf.bump(f, 14, 24)
-    pose["arm_r"] = mf.mix(pose.get("arm_r", mf.arm(8, 10, 0, 10)), mf.arm(55, 48, 16, 20), nudge)  # nudges the rusted bell (contact range)
+    pose["arm_l"] = mf.mix(pose.get("arm_l", mf.arm(8, 10, 0, 10)), mf.arm(55, 48, 16, 20), nudge)  # camera-side arm_l nudges bell (NEON rig-side fix)
     pose["head_nod"] = pose.get("head_nod", 0.0) + 10.0 * nudge
     cup = mf.bump(f, 88, 40)  # ear-cup peaks ON the f108 cue still
-    pose["arm_r"] = mf.mix(pose.get("arm_r", mf.arm(8, 10, 0, 10)), mf.arm(62, 18, 34, 28), cup)  # camera-side (south) arm cups the ear visibly
+    pose["arm_l"] = mf.mix(pose.get("arm_l", mf.arm(8, 10, 0, 10)), mf.arm(62, 18, 34, 28), cup)  # camera-side arm_l cups the ear visibly
     pose["head_tilt"] = 12.0 * cup
     west = fx.smooth(f, 181, 15) * (1.0 - fx.smooth(f, 215, 15))  # ear swivels toward where Twiga might be
     east = fx.smooth(f, 221, 15) * (1.0 - fx.smooth(f, 256, 15))  # then toward Frankie
@@ -133,4 +133,5 @@ def tick(stage, t):
     except Exception:
         pass
     if f >= 44:  # clank swing already displaced at the f48 cue still
-        kept["bell_hub"].rotation_euler = (0.16 * math.sin((f - 44) * 0.45) * math.exp(-(f - 44) / 55.0), 0.0, 0.0)
+        _sw = 0.16 * math.sin((f - 44) * 0.45) * math.exp(-(f - 44) / 55.0)
+        kept["bell_hub"].rotation_euler = (0.35 * _sw, _sw, 0.0)  # lateral (Y) swing across frame + slight X

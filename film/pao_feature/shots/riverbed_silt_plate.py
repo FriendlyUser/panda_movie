@@ -49,7 +49,7 @@ def _ball(stage, name, centre, radii, material):
 def camera(t):
     """Low tracking with him, settling as he stops on the bed."""
     f = t * 24.0
-    wp = moves.walk(PATH1, t, starts=0.0, speed=0.62) if f < 281 else moves.walk(PATH2, t, starts=281 / 24.0, speed=0.5)
+    wp = moves.walk(PATH1, t, starts=0.0, speed=0.78) if f < 281 else moves.walk(PATH2, t, starts=281 / 24.0, speed=0.5)
     pao = np.array(wp["at"], float)
     cx, cy = pao[0] + 2.8, pao[1] + 1.5
     return dict(at=(cx, cy, pao[2] + 2.2), look=tuple(pao + np.array([0.0, 0.2, 0.6])), lens=35.0, blur=0.45)  # NE river side elevated: clear of terrace walls, front-right profile
@@ -94,7 +94,7 @@ def act(t):
     """Descends carefully, foot cracks the plate, freezes looking down, lifts foot as it crumbles, sniffs, sneezes, dust on belly, waddles on."""
     f = t * 24.0
     if f < 281:
-        pose = moves.walk(PATH1, t, starts=0.0, speed=0.62)
+        pose = moves.walk(PATH1, t, starts=0.0, speed=0.78)
         pose.pop("far", None)
         walking = pose.pop("walking", 0.0)
         pose["head_nod"] = pose.get("head_nod", 0.0) + 16.0 * mf.bump(f, 180, 40)  # freezes looking down at the plate
@@ -137,11 +137,11 @@ def tick(stage, t):
                                  fx.fade(kept["puff"], dtf)[there] * fx.smooth(f, 118, 14) * (1.0 - fx.smooth(f, 220, 50)),  # puff ramped before the f132 cue
                                  material=kept["puff_mat"], round_=True)
             stage.hide(thing, False)
-    if f >= 262:
-        dtb = (t - 262 / 24.0) % 1.4
+    if f >= 248:
+        dtb = (t - 248 / 24.0) % 1.4
         places, there = fx.fly(kept["bellydust"], dtb, pull=0.35, floor=terrain.ground(11.2, -37.6) + 0.35)
         if np.any(there):
             thing = props._motes(stage, "s059_bellydust", places[there],
-                                 fx.fade(kept["bellydust"], dtb)[there] * fx.smooth(f, 262, 10) * (1.0 - fx.smooth(f, 330, 25)),
+                                 fx.fade(kept["bellydust"], dtb)[there] * fx.smooth(f, 244, 10) * (1.0 - fx.smooth(f, 330, 25)),  # dust already settled on belly BY f264
                                  material=kept["belly_mat"], round_=True)
             stage.hide(thing, False)
