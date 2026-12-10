@@ -47,7 +47,7 @@ def _lay(stage, protos, laid, name):
         out.append(stage.copy(protos[int(kind)], at=tuple(float(v) for v in at),
                               turn=tuple(float(v) for v in turn), size=size, name="%s_%d" % (name, n)))
     for proto in protos:
-        stage.hide(proto)
+        proto.hide_render = proto.hide_viewport = True   # copies keep their own visibility
     return out
 
 
@@ -90,6 +90,7 @@ def _ground_material(stage):
 def build(stage):
     shapes = stage.bring(sets.made("pao_feature/sets/earth_valley.sculta"), name="earth_valley")
     _soften([shapes[k] for k in ("clump_culms", "clump_blades", "fallen_log")])
+    _soften([shapes[k] for k in ("rock_a", "rock_b", "rock_c")], sharp=38.0)
     corners, triangles, colours = terrain.mesh()
     floor = stage.shape("valley_floor", corners, triangles, colours=colours, material=_ground_material(stage))
     wc, wt = terrain.water()
@@ -109,7 +110,7 @@ def build(stage):
     stage.paint("valley_bark", world.BARK, rough=1.0)
     stage.mottle("valley_bark", "#3a2d20", scale=2.0, detail=5, bump=0.3, stretch=(6, 1, 1), sharp=0.5)
     stage.paint("valley_rock", "#6f6e68", rough=1.0)
-    stage.mottle("valley_rock", "#57554f", scale=2.5, detail=5, bump=0.35, sharp=0.5)
+    stage.mottle("valley_rock", "#57554f", scale=2.5, detail=5, bump=0.55, sharp=0.5)
 
     # Light: a low directional sun (long parallel shadows), a soft warm sky fill,
     # and the ochre sky kept as backdrop only so shadow sides keep depth.

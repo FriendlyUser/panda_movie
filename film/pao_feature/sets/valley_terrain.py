@@ -205,8 +205,13 @@ def clumps():
 
     for i in range(34):
         ang = i / 34 * 2 * math.pi + rng.uniform(-0.12, 0.12)
-        rad = 3.4 + (i % 3) * 0.9 + rng.uniform(0, 2.4)
-        put(GROVE[0] + rad * math.cos(ang), GROVE[1] + rad * math.sin(ang))
+        rad = 3.9 + (i % 3) * 0.9 + rng.uniform(0, 2.4)
+        x, y = GROVE[0] + rad * math.cos(ang), GROVE[1] + rad * math.sin(ang)
+        # The grove clearing's south-west lane stays open: the S002-S008 cameras look
+        # from -y at the clearing, and a clump there fences the subject off.
+        if x < GROVE[0] + 1.2 and y < GROVE[1] - 2.6:
+            continue
+        put(x, y)
     for k in range(40, 240, 16):
         p = STREAM[k]
         q = STREAM[min(k + 2, 239)] - STREAM[max(k - 2, 0)]
@@ -232,11 +237,11 @@ def logs():
     ground at both ends so neither end cantilevers into air."""
     rng = np.random.default_rng(77)
     out = []
-    for angd, rad in ((-62, 23), (-45, 19), (-38, 26), (-20, 18), (-14, 21), (12, 25), (30, 19), (38, 22), (64, 26), (88, 21)):
+    for angd, rad in ((-45, 19), (-20, 18), (22, 20), (38, 22), (55, 19), (70, 23), (85, 20)):
         a = math.radians(angd)
         x, y = BOWL[0] + rad * math.sin(a), BOWL[1] + rad * math.cos(a)
         yaw = -angd + rng.uniform(-18, 18)              # roughly along the contour
-        size = float(rng.uniform(0.9, 1.15))
+        size = float(rng.uniform(1.1, 1.4))
         half = 1.7 * size
         dx, dy = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
         z0 = ground(x - dx * half, y - dy * half)
@@ -250,10 +255,10 @@ def logs():
 def rocks():
     """Where the lip rocks stand: a cracked outcrop at the near-left of the ridge view."""
     rng = np.random.default_rng(9)
-    spots = [(6.0, -14.0), (8.2, -15.5), (5.5, -12.8), (7.5, -13.2), (9.2, -14.2), (6.8, -16.2)]
+    spots = [(5.5, -14.5), (7.7, -16.0), (5.0, -13.3), (7.0, -13.7), (8.7, -14.7), (6.3, -16.7)]
     out = []
     for n, (x, y) in enumerate(spots):
         out.append(((x, y, ground(x, y) - 0.12),
-                    (float(rng.uniform(1.8, 3.0)), float(rng.uniform(1.5, 2.4)), float(rng.uniform(1.3, 2.0))),
+                    (float(rng.uniform(1.8, 3.0)), float(rng.uniform(1.5, 2.4)), float(rng.uniform(0.7, 1.3))),
                     (float(rng.uniform(-8, 8)), float(rng.uniform(-8, 8)), float(rng.uniform(0, 360))), n % 3))
     return out

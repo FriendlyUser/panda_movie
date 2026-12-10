@@ -1,17 +1,204 @@
-"""S002 grove_morning_dew - stub generated from the act file; real performance to be authored in its sequence pass.
+"""Pao's first look at him in his home: dew, a sniff, a pat, a chuff, and a reach for a high leaf.
 
-Act file: act1_earth_and_ark.md. Set tag last_grove (set module earth_valley), palette green, gold, warm_cream. Transition: ['cut', None, 'S003'].
+S002. 50 mm medium close, low among the bamboo so the stalks cross the frame like the
+bars of a bright cage, dew beads in the upper third, soft gold morning behind. He slides
+in nose-first from frame right, sniffs his way in waddling, pats a stalk, chuffs at the
+dew on his nose, and rises on tiptoe toward a high leaf, the small black-and-white shape
+in a green world the whole film will spend itself removing.
+
+The grove clearing is the valley_terrain GROVE ring's middle; the hero stalk he pats and
+the foreground clump carrying the dew are copies of the set's own clump protos, dressed in.
 """
+import math
+
+import numpy as np
+
+from kit import acting, fx
+from kit.panda import mf
+
+from .. import moves, props
+from ..sets import valley_terrain as terrain
 
 FRAMES = 300
 SET = "earth_valley"
-CUES = {"dew_plink": 1.000, "pao_sniff": 4.000, "happy_chuff": 9.000}
-STILLS = (1.00, 4.00, 9.00,)
+CUES = {"dew_plink": 1.0, "pao_sniff": 4.0, "happy_chuff": 9.0}
+STILLS = (0.5, 1.2, 2.5, 4.0, 6.2, 8.8, 9.0, 11.0, 12.4)
+
+G = terrain.ground
+STAND = np.array([-3.4, -0.6, G(-3.4, -0.6)])
+PATH = [(1.6, -1.6, G(1.6, -1.6)), (0.2, -1.2, G(0.2, -1.2)), (-1.6, -0.9, G(-1.6, -0.9)),
+        (STAND[0], STAND[1], STAND[2])]
+FINAL_HEADING = 12.0
+CAM_B = np.array([-2.2, -7.6, G(-2.2, -7.6) + 0.85])
+LOOK_A = np.array([-3.2, 0.8, G(-3.2, 0.8) + 1.15])
+LOOK_B = STAND + np.array([0.0, 0.0, 0.85])
+_FWD = (LOOK_A - CAM_B)
+_FWD = _FWD / np.linalg.norm(_FWD)
 
 
 def camera(t):
-    """Placeholder camera (stub pass): a plain wide view of the set middle. The act
-    file's Framing/Camera prose replaces this in the sequence pass.
-    """
-    return dict(at=(0.0, -8.0, 2.0), look=(0.0, 0.0, 1.0), lens=35.0)
+    """Dolly in 1.5 m over the first four seconds; then a gentle follow right and down
+    eight degrees as he enters, keeping his nose in the lower third and the dew above."""
+    k = fx.smooth(t, 0.0, 3.96)
+    follow = fx.smooth(t, 4.0, 6.0)
+    at = CAM_B + _FWD * (1.5 * k) + np.array([0.7 * follow, 0.3 * follow, -0.15 * follow])
+    look = LOOK_A * (1.0 - follow) + LOOK_B * follow
+    return dict(at=tuple(at), look=tuple(look), lens=50.0)
 
+
+def _ball(stage, name, material):
+    """A unit sphere as a shape at the origin; place and scale it where it lives."""
+    rings, segs = 8, 12
+    verts = []
+    for j in range(rings + 1):
+        phi = math.pi * j / rings
+        for i in range(segs):
+            th = 2 * math.pi * i / segs
+            verts.append((math.sin(phi) * math.cos(th), math.sin(phi) * math.sin(th), math.cos(phi)))
+    tris = []
+    for j in range(rings):
+        for i in range(segs):
+            a = j * segs + i
+            b = j * segs + (i + 1) % segs
+            tris.append([a, b, b + segs])
+            tris.append([a, b + segs, a + segs])
+    obj = stage.shape(name, np.array(verts, float), np.array(tris), material=material)
+    obj.visible_shadow = False
+    return obj
+
+
+def dress(stage):
+    kept = stage.kept
+    shapes = kept["set"]["shapes"]
+    # The hero stalk he pats: a clump copy east of his stand, unhidden.
+    hero = stage.copy(shapes["clump_culms"], at=(STAND[0] + 0.95, STAND[1] + 0.35, G(STAND[0] + 0.95, STAND[1] + 0.35) - 0.1),
+                     turn=(0.0, 0.0, 25.0), name="s002_hero")
+    stage.hide(hero, False)
+    kept["hero"] = hero
+    # A foreground clump carrying the dew, left of camera, blades in the upper third.
+    fg = (-5.4, -3.6)
+    kept["fg_culms"] = stage.copy(shapes["clump_culms"], at=(fg[0], fg[1], G(*fg) - 0.1), turn=(0.0, 0.0, 140.0), name="s002_fg")
+    stage.hide(kept["fg_culms"], False)
+    kept["fg_blades"] = stage.copy(shapes["clump_blades"], at=(fg[0], fg[1], G(*fg) - 0.1), turn=(0.0, 0.0, 140.0), name="s002_fg_blades")
+    stage.hide(kept["fg_blades"], False)
+    # Dew beads on the foreground blades (local spray-tip neighbourhoods, approximated).
+    dew_mat = stage.paint("s002_dew", "#eaf6ff", rough=0.05, metal=0.0, see=0.55)
+    kept["beads"] = []
+    gz = G(*fg)
+    for i, (bx, by, bz) in enumerate(((-5.15, -3.45, 2.9), (-4.95, -3.75, 2.6), (-5.55, -3.85, 3.1), (-5.05, -3.25, 2.4), (-5.7, -3.5, 2.75))):
+        bead = _ball(stage, "s002_bead%d" % i, dew_mat)
+        bead.location = (bx, by, gz + bz)
+        bead.scale = (0.085, 0.085, 0.105)
+        kept["beads"].append(bead)
+    # The big bead: swells, lets go at the cue, plinks onto the springing leaf below.
+    big = _ball(stage, "s002_bead_big", dew_mat)
+    kept["bead_big"] = big
+    kept["bead_top"] = np.array([-5.05, -3.55, gz + 2.85])
+    kept["bead_land"] = np.array([-4.95, -3.45, gz + 2.05])
+    leaf_mat = stage.paint("s002_leaf", "#4d8a52", rough=0.7)
+    leaf = _ball(stage, "s002_leaf", leaf_mat)
+    leaf.location = tuple(kept["bead_land"] + np.array([0.0, 0.0, -0.04]))
+    leaf.scale = (0.34, 0.17, 0.035)
+    leaf.rotation_euler = (0.5, 0.0, 0.5)
+    kept["leaf"] = leaf
+    kept["leaf_rest"] = (0.5, 0.0, 0.5)
+    # Breathing fog on the leaf he sniffs at the end (by his nose at STAND, facing -y).
+    fog_mat = props._chalky(stage.paint("s002_fog", "#eef2e2", rough=1.0), "#eef2e2", see=0.30, soft=True)
+    fog = _ball(stage, "s002_fog", fog_mat)
+    fog.location = (STAND[0] - 0.15, STAND[1] - 0.62, STAND[2] + 0.95)
+    fog.scale = (0.16, 0.05, 0.12)
+    fog.rotation_euler = (0.9, 0.0, 0.0)
+    kept["fog"] = fog
+    # Morning god-rays through the bamboo.
+    stage.shaft("s002_ray1", at=(STAND[0] - 2.5, STAND[1] + 3.0, STAND[2] + 5.5),
+                look=(STAND[0] + 0.5, STAND[1] - 2.0, STAND[2] + 0.4), wide=1.4, strength=0.85)
+    stage.shaft("s002_ray2", at=(STAND[0] + 1.5, STAND[1] + 4.0, STAND[2] + 6.0),
+                look=(STAND[0] - 0.5, STAND[1] - 2.5, STAND[2] + 0.3), wide=1.0, strength=0.65)
+    # Clear the sightline: set culm/blade copies standing in the camera-to-Pao corridor
+    # would fence him off (the grove shot hides the stalks behind him the same way).
+    ax, ay = CAM_B[0], CAM_B[1]
+    bx, by = STAND[0], STAND[1]
+    vx, vy = bx - ax, by - ay
+    for culm, blade_copy in zip(kept["set"]["culms"], kept["set"]["blades"]):
+        wx, wy = culm.location.x - ax, culm.location.y - ay
+        tt = max(0.0, min(1.0, (wx * vx + wy * vy) / (vx * vx + vy * vy)))
+        if math.hypot(wx - tt * vx, wy - tt * vy) < 0.85:
+            stage.hide(culm)
+            stage.hide(blade_copy)
+
+
+def act(t):
+    """Off-frame right; nose and ears slide in sniffing (f60); waddling in with head low;
+    pats the hero stalk; sniffs a leaf and chuffs; up on tiptoe reaching for a high leaf."""
+    sniff = fx.smooth(t, 3.8, 1.2) * (1.0 - fx.smooth(t, 6.4, 1.6))
+    if t < 8.8:
+        pose = moves.walk(PATH, t, starts=2.5, speed=0.78)
+        pose.pop("far", None)
+        walking = pose.pop("walking", 0.0)
+        # Sniffing as he comes: head down and working, eyes half closed.
+        head = mf.ramp(t, CUES["pao_sniff"], 1.5)
+        pose = dict(pose, head_nod=pose.get("head_nod", 0.0) + 14.0 * head,
+                    head_yaw=pose.get("head_yaw", 0.0) + 6.0 * math.sin(2 * math.pi * t / 0.9) * head,
+                    eyes=mf.lids(max(0.45 * sniff, moves.blinks(t)), 0.05))
+        if walking < 1.0 and t > 2.5:
+            arrived = dict(moves.alive(t), at=tuple(STAND), heading=FINAL_HEADING)
+            pose = acting.blend(pose, arrived, 1.0 - walking)
+        elif t <= 2.5:
+            # Before the slide-in: standing off-frame right, facing into the grove, sniffing the air.
+            pose = dict(moves.alive(t), at=(PATH[0][0], PATH[0][1], PATH[0][2]), heading=-78.0,
+                        head_nod=10.0 * sniff, eyes=mf.lids(max(0.45 * sniff, moves.blinks(t)), 0.05))
+        return pose
+    # Stood in the clearing: pat, sniff, chuff, tiptoe.
+    pose = dict(moves.alive(t), at=tuple(STAND), heading=FINAL_HEADING)
+    pat = fx.smooth(t, 8.4, 0.7) * (1.0 - fx.smooth(t, 9.6, 0.8))
+    reach = fx.smooth(t, 10.0, 1.2)
+    arm_r = mf.arm(58.0 * pat + 155.0 * reach, 42.0 * pat + 35.0 * reach, 6.0, 14.0 * pat + 8.0 * reach)
+    arm_l = mf.arm(90.0 * reach, 20.0 * reach, 4.0, 10.0)
+    pose.update(arm_r=arm_r, arm_l=arm_l)
+    chuff = mf.bump(t, CUES["happy_chuff"], 0.45)
+    pose = moves.face(pose, "happy", 0.7)
+    pose.update(head_nod=pose.get("head_nod", 0.0) + 10.0 * sniff - 16.0 * reach,
+                head_tilt=pose.get("head_tilt", 0.0) + 5.0 * pat,
+                mouth=pose.get("mouth", 0.0) + 0.45 * chuff + 0.18 * reach,
+                crouch=pose.get("crouch", 0.0) - 5.0 * reach,
+                y=14.0 * reach, foot_l=(0.0, 0.0, 0.0, 35.0 * reach, 0.0), foot_r=(0.0, 0.0, 0.0, 35.0 * reach, 0.0),
+                squash=pose.get("squash", 0.0) - 0.03 * reach,
+                tail=(0.35 * math.sin(2 * math.pi * 2.2 * t) * reach, 0.45 * reach),
+                eyes=mf.lids(max(0.5 * sniff, moves.blinks(t)), 0.05))
+    return pose
+
+
+def tick(stage, t):
+    kept = stage.kept
+    # The big dew bead swells, trembles, lets go at its cue, and plinks onto the leaf,
+    # which dips and springs under it.
+    big = kept["bead_big"]
+    top, land = kept["bead_top"], kept["bead_land"]
+    u = t - CUES["dew_plink"]
+    if u < 0.0:
+        s = 0.075 + 0.045 * mf.ramp(t, 0.0, CUES["dew_plink"])
+        tremble = 0.008 * math.sin(2 * math.pi * 9.0 * t) * mf.ramp(t, 0.7, 0.3)
+        big.location = tuple(top + np.array([tremble, 0.0, 0.0]))
+        big.scale = (s, s, s * 1.25)
+        kept["leaf"].rotation_euler = kept["leaf_rest"]
+        kept["leaf"].location = tuple(land + np.array([0.0, 0.0, -0.04]))
+    elif u < 0.66:
+        k = u / 0.66
+        big.location = tuple(top * (1.0 - k) + land * k + np.array([0.0, 0.0, -0.3 * k * k]))
+        big.scale = (0.11, 0.11, 0.14)
+        kept["leaf"].rotation_euler = kept["leaf_rest"]
+        kept["leaf"].location = tuple(land + np.array([0.0, 0.0, -0.04]))
+    else:
+        big.location = tuple(land)
+        big.scale = (0.11, 0.11, 0.14)
+    if u >= 0.66:
+        v = u - 0.66
+        dip = 0.20 * math.exp(-3.2 * v) * math.sin(2 * math.pi * 2.6 * v)
+        rx, ry, rz = kept["leaf_rest"]
+        kept["leaf"].rotation_euler = (rx + math.degrees(dip), ry, rz)
+        kept["leaf"].location = tuple(land + np.array([0.0, 0.0, -0.04 - 0.05 * dip * 3.0]))
+    # Breathing fog on the sniffed leaf swells with each breath once he is in.
+    fog = kept["fog"]
+    vis = fx.smooth(t, 8.6, 1.2)
+    puff = 0.75 + 0.35 * math.sin(2 * math.pi * t / 3.2)
+    fog.scale = (0.16 * puff * vis + 0.001, 0.05 * puff * vis + 0.001, 0.12 * puff * vis + 0.001)
