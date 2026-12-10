@@ -171,7 +171,7 @@ def tick(stage, t):
     kept["tab"].scale = (max(0.001, fx.smooth(f, 126, 16)),) * 3
     # Frankie dabs through the stencil f0-143, then lifts and carries the helmet f144-227.
     carry = fx.smooth(f, 144, 60)
-    fpos = np.array(FRANKIE_AT) * (1.0 - carry) + np.array([1.3, 0.15, 0.0]) * carry  # south of the bracket: never between camera and clamped helmet
+    fpos = np.array(FRANKIE_AT) * (1.0 - carry) + np.array([1.35, 1.7, 0.0]) * carry  # north of the bracket: helmet/clamp/lamp stay clear of his body
     kept["frankie"].place(at=tuple(fpos), heading=324.0 - 55.0 * carry)
     dab = math.sin(f * 0.8) * (1.0 - carry)
     kept["frankie"].tick(t, head_yaw=10.0 * math.sin(f * 0.25), lean=16.0 * (1.0 - carry) + 6.0 * carry,

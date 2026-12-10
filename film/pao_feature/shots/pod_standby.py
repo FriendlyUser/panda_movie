@@ -25,7 +25,7 @@ POD_AT = np.array([18.0, 16.0, -47.3])
 POD_TURN = -25.0
 KIBO_START = np.array([4.0, -8.0, -46.8])
 KIBO_POD = np.array([14.8, 12.5, -47.2])
-KIBO_BACK = np.array([13.5, 9.5, -47.2])
+KIBO_BACK = np.array([21.0, 10.5, -47.2])  # SE of the pod: inside the arc-end frame, back to camera saluting toward Dome-04
 
 
 def _ball(stage, name, centre, radii, material):
@@ -99,7 +99,7 @@ def dress(stage):
     # Cyan interior glow spilling from the open hatch.
     kept["inner_lamp"] = stage.lamp(at=tuple(POD_AT + np.array([-1.5, -1.0, 2.2])), strength=0, colour=world.CYAN, size=0.8, name="s045_inner")
     kept["inner_disc_mat"] = stage.glow("s045_innerm", world.CYAN, 0.0, lights=False)
-    disc = _ball(stage, "s045_innerdisc", (17.5, 14.96, -45.3), (0.45, 0.45, 0.55), kept["inner_disc_mat"])  # doorway glow panel on the hull at the hatch opening  # inside the hull, seen through the hatch
+    disc = _ball(stage, "s045_innerdisc", (17.85, 14.76, -45.2), (0.30, 0.30, 0.42), kept["inner_disc_mat"])  # recessed inside the hull at the doorway  # doorway glow panel on the hull at the hatch opening  # inside the hull, seen through the hatch
     disc.visible_shadow = False
     # Gold beacon lamp on its roof mount (prop travels from Kibo's hand to the mount f174-210).
     beacon = _ball(stage, "s045_beacon", tuple(POD_AT + np.array([0.3, 0.3, 3.6])), (0.16, 0.16, 0.20),
@@ -149,7 +149,7 @@ def tick(stage, t):
     pos = pos * (1.0 - back) + KIBO_BACK * back
     hop = abs(math.sin(f * 0.55)) * 0.45 * bound * (1.0 - bound) * 4.0 * 0.25 + 0.35 * abs(math.sin(f * 0.55)) * (1.0 - bound)
     pos = pos + np.array([0.0, 0.0, hop])
-    kibo.place(at=tuple(pos), heading=150.0 - 25.0 * bound + 30.0 * back)
+    kibo.place(at=tuple(pos), heading=150.0 - 25.0 * bound + 106.0 * back)  # turns NW to Dome-04 for the salute
     # Hatch props wide on standby f78-173 (swing about its hinge line via matrix).
     hk = fx.smooth(f, 84, 89)
     hatch = kept.get("hatch")

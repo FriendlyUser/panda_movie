@@ -128,7 +128,7 @@ def dress(stage):
         _ball(stage, "s047_chainbead%d" % i, (lx + 0.32, -9.3, 2.42), (0.035, 0.035, 0.05), rodm)
         kept["lamps"].append((em, lamp))
     # The lantern's standby spark, far above the east end.
-    _ball(stage, "s047_spark", (13.2, -8.8, 2.75), (0.09, 0.09, 0.09), stage.glow("s047_sparkm", "#ffc259", 3.2, lights=False))  # clear of lamp 5's rod sightline
+    _ball(stage, "s047_spark", (13.2, -8.8, 3.15), (0.09, 0.09, 0.09), stage.glow("s047_sparkm", "#ffc259", 3.2, lights=False))  # raised over keeper heads on the end ray  # clear of lamp 5's rod sightline
     # The five keepers at the door.
     for nm, col in (("twiga_gold", "#d9a84d"), ("twiga_head", "#e0b363"), ("twiga_spot", "#734d29"), ("twiga_dark", "#61442a"),
                     ("frankie_sage", "#7a8c6a"), ("frankie_head", "#8c9a7a"), ("frankie_steel", "#8c8f94"), ("frankie_dark", "#403e38"), ("frankie_wood", "#8c6842"),
@@ -166,7 +166,8 @@ def tick(stage, t):
         haul = (1.0 - fx.smooth(f, 64, 14)) * fx.smooth(f, 0, 12)
         pos = np.array(at0) * (1.0 - walk) + np.array([at0[0] + 17.0, at0[1] + 0.3, 0.0]) * walk
         pos = pos + np.array([0.0, 0.0, 0.03 * abs(math.sin(f * 0.6 + idx)) * walk])
-        rig.place(at=tuple(pos), heading=hd * (1.0 - walk) + 90.0 * walk)  # all five turn east to walk (none backwards)
+        _turnk = fx.smooth(f, 168, 24)  # snap the turn east at walk start, not a 170f slide
+        rig.place(at=tuple(pos), heading=hd * (1.0 - _turnk) + 90.0 * _turnk)  # all five turn east to walk (none backwards)
         wheelwork = fx.smooth(f, 72, 20) * (1.0 - fx.smooth(f, 140, 20)) if nm == "frankie" else 0.0
         rig.tick(t, head_yaw=0.0, lean=20.0 * haul + 10.0 * wheelwork - 14.0 * haul,
                  bob=0.03 * walk * abs(math.sin(f * 0.6 + idx)),

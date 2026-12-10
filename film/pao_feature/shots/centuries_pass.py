@@ -184,7 +184,7 @@ def dress(stage):
     except Exception:
         kept["years"] = None
     try:
-        stage.words("s048_yearssmall", "YEARS ASLEEP", at=(SCREEN_AT[0] - 0.18, SCREEN_AT[1] - 0.10, SCREEN_AT[2] - 0.22), size=0.045, material=kept["years_mat"], turn=(90.0, 0.0, 0.0), font="mono")  # shifted west/south clear of the pod dome
+        stage.words("s048_yearssmall", "YEARS ASLEEP", at=(SCREEN_AT[0] + 0.30, SCREEN_AT[1] - 0.10, SCREEN_AT[2] - 0.22), size=0.045, material=kept["years_mat"], turn=(90.0, 0.0, 0.0), font="mono")  # EAST of the digits: clear of the pod dome curve
     except Exception:
         pass
     kept["frosts"] = []

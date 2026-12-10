@@ -23,8 +23,8 @@ SET = "loft"
 CUES = {"rack_dark": 1.000, "seed_lifted": 4.500, "lid_sealed": 8.500, "readout_5000": 12.000}
 STILLS = (1.00, 4.50, 8.50, 12.00)
 
-CAM_A = np.array([0.9, -2.75, 1.5])  # due south inside the cabin: Pebble's east-facing profile centre frame
-LOOK_A = np.array([1.2, 0.9, 1.15])
+CAM_A = np.array([0.9, -2.75, 1.65])  # raised: Pebble face/eye clear of the bottom edge all push
+LOOK_A = np.array([1.2, 0.9, 1.3])
 PEBBLE_AT = (0.9, -0.7, 0.0)
 RACK_C = np.array([1.6, 0.8, 0.75])
 VIAL_AT = np.array([1.30, 0.15, 0.78])  # vial base sits on the table (top z=0.755)
@@ -53,7 +53,7 @@ def _ball(stage, name, centre, radii, material):
 
 def _cyl(stage, name, centre, r, h, material, axis="z"):
     verts = [(r * math.cos(a), r * math.sin(a), z) for z in (0.0, h) for a in np.linspace(0, 2 * math.pi, 12, endpoint=False)]
-    tris = [[i, (i + 1) % 12, i + 12] for i in range(12)] + [[i, i + 12, (i + 1) % 12 + 12] for i in range(12)]
+    tris = [[i, (i + 1) % 12, i + 12] for i in range(12)] + [[(i + 1) % 12, (i + 1) % 12 + 12, i + 12] for i in range(12)]  # outward winding both bands
     o = stage.shape(name, np.array(verts, float), np.array(tris, int), material=material)
     o.location = centre
     if axis == "x":
@@ -165,7 +165,7 @@ def tick(stage, t):
     pos = pos * (1.0 - hug) + chest * hug
     seed.location = tuple(pos)
     # The WHOLE sealed capsule (base+lid+readout) lifts to her chest with the seed, then back.
-    coff = pos - kept["centre_home"]
+    coff = (pos - kept["centre_home"]) * hug  # capsule travels only during the hug, never teleports at f0
     kept["centrebase"].location = tuple(np.array([CENTRE[0], CENTRE[1], CENTRE[2] - 0.16]) + coff)
     kept["readout_lamp"].location = tuple(np.array([CENTRE[0] - 0.3, CENTRE[1], CENTRE[2]]) + coff)
     # Breath fog blooms on the empty centre capsule f100-150.

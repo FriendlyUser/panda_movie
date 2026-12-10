@@ -49,7 +49,7 @@ def _ball(stage, name, centre, radii, material):
 def _stroke(stage, name, pts_uv, centre_uv, material, r=0.012):
     """A crayon tube in paper-local (u,v) coords, built around its own centre for scale-in reveals."""
     cu, cv = centre_uv
-    pts = [(u - cu, v - cv, 0.0) for u, v in pts_uv]
+    pts = [(u, v, 0.0) for u, v in pts_uv]  # pts_uv are already local to centre_uv (circles centred origin)
     cs, ts = props._tube(pts, r, around=6)
     o = stage.shape(name, cs, ts, material=material)
     o.location = tuple(PAPER_C + np.array([cu, cv, 0.012]))
@@ -70,7 +70,7 @@ def dress(stage):
     # Locker with the brown sheet on top + handle at the frame edge.
     _box(stage, "s044_locker", np.array([0.8, 0.35, 0.52]), (1.5, 1.1, 1.04), stage.paint("s044_lockerm", "#5d646c", rough=0.55, metal=0.7))
     _box(stage, "s044_paper", PAPER_C - np.array([0.0, 0.0, 0.006]), (0.92, 0.66, 0.012), stage.paint("s044_paperm", "#c8a476", rough=0.95))  # brighter paper
-    handle_pts = [(0.8 + 0.14 * math.cos(a), -0.02 + 0.10 * math.sin(a), 1.07) for a in np.linspace(0, 2 * math.pi, 13)]  # flat pull on the locker top, frame bottom edge  # centred on the locker (x=0.8)
+    handle_pts = [(0.8 + 0.14 * math.cos(a), -0.02 + 0.10 * math.sin(a), 1.07) for a in np.linspace(0, 2 * math.pi, 13)]  # flat pull on locker top south of paper  # flat pull on the locker top, frame bottom edge  # centred on the locker (x=0.8)
     cs, ts = props._tube(handle_pts, 0.02, around=6)
     stage.shape("s044_handle", cs, ts, material=steel)
     ink = stage.paint("s044_inkm", "#2c3e6e", rough=0.8)
@@ -79,7 +79,7 @@ def dress(stage):
     kept["stages"] = []  # (objects, start_frame, dur)
     # 1. The panda's round helmet.
     circ = [(0.13 * math.cos(a), 0.13 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 17)]
-    o = _stroke(stage, "s044_helmet", circ, (-0.24, 0.16), ink)
+    o = _stroke(stage, "s044_helmet", circ, (-0.24, 0.16), ink)  # circ is origin-centred: centre_uv is its placement, not a subtraction
     kept["stages"].append(([o], 10, 61))
     # 2. The panda's body angled gently forward (mid-leap), head circle + ears.
     body = [(0.17 * math.cos(a), 0.11 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 17)]
@@ -93,7 +93,7 @@ def dress(stage):
     kept["ears"] = ears
     kept["stages"].append(([ob, oh], 72, 48))
     # 3. Green shoot in its paw.
-    stem = _stroke(stage, "s044_shoot", [(-0.10, -0.04), (-0.06, 0.03), (-0.02, 0.09)], (-0.06, 0.02), green, r=0.010)
+    stem = _stroke(stage, "s044_shoot", [(-0.04, -0.06), (0.0, 0.01), (0.04, 0.07)], (-0.06, 0.02), green, r=0.010)  # local points around its centre
     leaves = [_ball(stage, "s044_shootleaf%d" % i, tuple(PAPER_C + np.array([lx, ly, 0.014])), (0.045, 0.022, 0.010), green)
               for i, (lx, ly) in enumerate(((-0.045, 0.10), (-0.005, 0.075)))]
     for lf in leaves:
@@ -111,8 +111,7 @@ def dress(stage):
         kept["dots"].append((d, 120 + 6 * i))
     # 5. The little grey pod + gold beacon.
     rect = [(-0.11, -0.075), (0.11, -0.075), (0.11, 0.075), (-0.11, 0.075), (-0.11, -0.075)]
-    # scale UV through the centre (0.33,-0.18)
-    pod_pts = [(0.33 + u, -0.18 + v) for u, v in rect]
+    pod_pts = rect  # local to the pod centre (0.33,-0.18)
     op = _stroke(stage, "s044_pod", pod_pts, (0.33, -0.18), ink)
     beacon = _ball(stage, "s044_beacon", tuple(PAPER_C + np.array([0.33, -0.075, 0.016])), (0.030, 0.030, 0.014),
                    stage.glow("s044_beaconm", "#ffc259", 0.7, lights=False))
@@ -126,7 +125,7 @@ def dress(stage):
     kept["fills"] = []
     for i, fv in enumerate((-0.10, -0.03, 0.04, 0.11)):
         half = 0.19 * math.sqrt(max(0.05, 1.0 - (fv / 0.19) ** 2)) * 0.72  # fills stay inside the Earth circle
-        fo = _stroke(stage, "s044_fill%d" % i, [(0.18 - half, 0.16 + fv), (0.18 + half, 0.16 + fv + 0.02)], (0.18, 0.16 + fv), blue, r=0.020)
+        fo = _stroke(stage, "s044_fill%d" % i, [(-half, 0.0), (half, 0.02)], (0.18, 0.16 + fv), blue, r=0.020)  # local chord pts around its centre
         kept["fills"].append((fo, 186 + 13 * i))
     # Drawing pin at the paper's NW corner (pressed home f240-299).
     pin = _ball(stage, "s044_pin", tuple(PAPER_C + np.array([-0.38, 0.24, 0.030])), (0.032, 0.032, 0.022),

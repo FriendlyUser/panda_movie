@@ -34,8 +34,8 @@ TWIGA_AT = (9.2, -0.6, _g(9.2, -0.6))
 PAO_AT = (8.1, -3.2, _g(8.1, -3.2))
 CAM_A = np.array([7.0, -8.5, 2.2])  # east/SE clear of ramp+roots: trio + hole framed, trunk behind
 LOOK_A = np.array([8.5, -1.5, 0.4])
-WIRE_PTS = [(8.5, -1.5, 0.35), (5.5, -3.2, 3.0), (3.2, -3.4, 8.0), (2.2, -3.6, 14.0), (1.7, -3.7, 20.0),
-            (1.3, -3.8, 26.0), (0.9, -3.9, 32.0), (0.5, -3.9, 37.0), (0.2, -3.7, 42.0), (0.0, -3.6, 44.3)]  # up the south face to the bracket
+WIRE_PTS = [(8.5, -1.5, 0.35), (6.2, -3.4, 3.0), (4.4, -3.8, 8.0), (3.4, -3.9, 14.0), (2.8, -4.0, 20.0),
+            (2.4, -4.1, 26.0), (1.9, -4.2, 32.0), (1.4, -4.2, 37.0), (0.9, -4.0, 42.0), (0.0, -3.6, 44.3)]  # south face, radius outside the bark at every height
 
 
 def _wire_pt(u):
@@ -71,7 +71,7 @@ def camera(t):
     u = fx.smooth(f, 168, 145)  # slower climb: mid-trunk wire + tacks at f240
     low_at = CAM_A + np.array([0.5 * fx.smooth(f, 0, 168), 0.8 * fx.smooth(f, 0, 168), 0.1 * fx.smooth(f, 0, 168)])
     cp = _wire_pt(u)
-    climb_at = cp + np.array([0.0, -12.0, 1.5])  # due south stand-off: south face wire toward camera, limbs at frame edges, trunk in frame
+    climb_at = cp + np.array([4.0, -6.0, 0.8]) * (1.0 - 0.35 * u)  # SE stand-off shrinking at the top: end cam stays inside the shell, limbs at frame edges, trunk in frame
     climb_look = _wire_pt(min(1.0, u + 0.16)) + np.array([0.0, 0.0, 0.4])
     blend = fx.smooth(f, 168, 30)  # one continuous move: settle onto the wire path, no jump
     at = low_at * (1.0 - blend) + climb_at * blend

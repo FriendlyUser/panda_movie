@@ -98,15 +98,15 @@ def dress(stage):
     # Five handprints on the warming glass (scale in staggered as the lid lowers).
     kept["prints"] = []
     print_mat = props._chalky(stage.paint("s046_printm", "#eef4fa", rough=1.0), "#eef4fa", see=0.5, soft=True)
-    for i, (px, py, pz) in enumerate(((-0.5, -2.2, 1.12), (0.45, -2.5, 1.15), (-0.55, -3.4, 1.10), (0.5, -3.8, 1.08), (0.0, -4.25, 1.18))):
-        pr = _ball(stage, "s046_print%d" % i, (px, py, pz), (0.13, 0.13, 0.025), print_mat)
+    for i, (px, py, pz) in enumerate(((-0.32, -2.3, 1.26), (0.30, -2.6, 1.28), (-0.35, -3.4, 1.24), (0.32, -3.7, 1.22), (0.0, -4.1, 1.20))):
+        pr = _ball(stage, "s046_print%d" % i, (px, py, pz), (0.11, 0.11, 0.02), print_mat)  # on the curved lid surface, inside its rim
         pr.scale = (0.001, 0.001, 0.001)
         kept["prints"].append(pr)
     # Frost creeping in from the lid corners.
     kept["frosts"] = []
     frost_mat = props._chalky(stage.paint("s046_frostm", "#eef6ff", rough=1.0), "#eef6ff", see=0.45, soft=True)
     for i, (px, py) in enumerate(((-0.62, -2.05), (0.62, -2.05), (-0.62, -4.05), (0.62, -4.05))):
-        fb = _ball(stage, "s046_frost%d" % i, (px, py, 1.02), (0.30, 0.26, 0.05), frost_mat)
+        fb = _ball(stage, "s046_frost%d" % i, (px, py, 1.12), (0.22, 0.18, 0.04), frost_mat)
         fb.scale = (0.001, 0.001, 0.001)
         kept["frosts"].append(fb)
     # Pebble's worn blue crayon stub, tucked beside his blanket at the last hug.
@@ -178,13 +178,13 @@ def tick(stage, t):
             stage.glows("ember_flame", 3.0 * flick)  # glow modulation: cone stays attached to her head
             stage.glows("ember_flame_tip", 3.5 * flick)
     # Pebble's crayon stub appears beside the blanket at her hug.
-    ss = max(0.001, fx.smooth(f, 252, 14))
+    ss = max(0.001, fx.smooth(f, 244, 14))  # stub already tucked beside the blanket at the f252 cue
     kept["stub"].scale = (ss, ss, ss)
     # The curved lid lowers f282-371 with its gentle hiss; the seal ring wakes; handprints bloom.
     lk = fx.smooth(f, 282, 89)
     try:
         vaultset.lid(stage, 1.0 - lk)
-        vaultset.power(stage, 0.12 + 0.88 * fx.smooth(f, 372, 40))  # readout dark until the counter wakes
+        vaultset.power(stage, 0.03 + 0.97 * fx.smooth(f, 372, 40))  # readout dark until the counter wakes
     except Exception:
         pass
     for i, pr in enumerate(kept["prints"]):
