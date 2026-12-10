@@ -28,8 +28,8 @@ def camera(t):
     k = fx.smooth(f, 0, 330)
     at = np.array([1.35, -5.3, 1.0]) * (1.0 - k) + np.array([1.7, -5.85, 1.35]) * k
     ck = fx.smooth(f, 191, 99)
-    look = np.array([0.0, -3.05, 0.95]) * (1.0 - ck) + np.array([0.9, -3.45, 0.6]) * ck
-    return dict(at=tuple(at), look=tuple(look), lens=40.0 - 2.0 * k, blur=0.45)  # 38mm end: whole tumble (head+feet) in frame
+    look = np.array([0.0, -3.05, 0.95]) * (1.0 - ck) + np.array([1.05, -3.45, 0.45]) * ck
+    return dict(at=tuple(at), look=tuple(look), lens=40.0 - 6.0 * k, blur=0.45)  # 34mm end: full head+feet+paws fit at the thump
 
 
 def dress(stage):
@@ -86,6 +86,10 @@ def act(t):
         pose["arm_l"] = mf.arm(45.0 + 25.0 * math.sin(f * 0.5), 30.0, 12.0, 14.0)
         pose["arm_r"] = mf.arm(45.0 - 25.0 * math.sin(f * 0.5), 30.0, 12.0, 14.0)
     thump = mf.bump(f, 257, 14)  # tumble landing, peak at the f264 cue still
+    pose["arm_l"] = mf.mix(pose["arm_l"], mf.arm(10, 15, 5, 15), c2)  # paddle arms stand down as he lands (no windmill T-pose)
+    pose["arm_r"] = mf.mix(pose["arm_r"], mf.arm(10, 15, 5, 15), c2)
+    pose["arm_l"] = mf.mix(pose["arm_l"], mf.arm(18, 28, 8, 18), thump)  # brace on the thump
+    pose["arm_r"] = mf.mix(pose["arm_r"], mf.arm(18, 28, 8, 18), thump)
     pose["crouch"] = pose.get("crouch", 0.0) + 16.0 * thump
     pose["head_nod"] = pose.get("head_nod", 0.0) + 18.0 * thump
     if f > 291:

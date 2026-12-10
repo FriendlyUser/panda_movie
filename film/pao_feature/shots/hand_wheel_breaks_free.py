@@ -23,8 +23,8 @@ STRETCH_L = mf.arm(88, 34, 0, 27, 20)  # Thaw stretch arms: up-out-forward grip,
 STRETCH_R = mf.arm(84, 38, 0, 28, 20)
 PATH = [(0.0, 2.55, 0.26), (0.0, 3.9, 0.68), (0.0, 5.28, 1.0)]  # closer to the wheel plane (y5.55)
 LAND_AT = np.array([0.0, 5.28, 1.0])
-GRIP_L = mf.arm(42, 52, -14, 24, 10)  # inward-forward grip to the rim sides (not STRETCH splay)
-GRIP_R = mf.arm(38, 55, -14, 24, 10)
+GRIP_L = mf.arm(55, 90, 50, 20, 8)  # sweep-best (diag): positive across = INWARD, forward to wheel plane
+GRIP_R = mf.arm(52, 93, 50, 20, 8)
 
 
 def _ball(stage, name, centre, radii, material):
@@ -103,8 +103,8 @@ def act(t):
     at = np.array(pose.get("at", LAND_AT), float)
     at[2] += 0.30 * hop - 0.05 * throw
     pose["at"] = tuple(at)
-    pose["arm_l"] = mf.mix(pose["arm_l"], mf.arm(15, 50, -8, 30, 10), throw * 0.7)  # heave: arms pull down-forward in the strain
-    pose["arm_r"] = mf.mix(pose["arm_r"], mf.arm(15, 50, -8, 30, 10), throw * 0.7)
+    pose["arm_l"] = mf.mix(pose["arm_l"], mf.arm(48, 85, 42, 22, 8), throw * 0.7)  # heave: arms pull down-forward in the strain
+    pose["arm_r"] = mf.mix(pose["arm_r"], mf.arm(48, 85, 42, 22, 8), throw * 0.7)
     pose["rock"] = 10.0 * math.sin((f - 241) * 0.55) * fx.smooth(f, 241, 10) * (1.0 - fx.smooth(f, 275, 10))  # swings, paws slipping
     pose["crouch"] = pose.get("crouch", 0.0) + 14.0 * mf.bump(f, 277, 24)  # CLUNK dip, peak at f289 ride
     if f > 340:

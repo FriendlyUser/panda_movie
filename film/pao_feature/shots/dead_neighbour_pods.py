@@ -17,7 +17,7 @@ SET = "vault"
 CUES = {"pod_tap_one": 2.250, "pod_tap_echo": 3.500, "empty_pod_dust": 6.000, "small_chirp": 11.500}
 STILLS = (2.25, 3.50, 6.00, 11.50,)
 
-PATH = [(-1.2, -2.7, 0.0), (-2.45, -2.85, 0.0), (-2.55, -0.35, 0.0), (-2.45, 0.1, 0.0)]
+PATH = [(-1.2, -2.7, 0.0), (-1.9, -2.95, 0.0), (-1.65, -2.1, 0.0), (-2.5, -0.5, 0.0), (-2.45, 0.1, 0.0)]  # transit waypoint (-1.65,-2.1) bends east around DEAD[0] monitor (-2.21,-2.60,1.04)
 END_AT = np.array(PATH[-1])
 
 
@@ -52,7 +52,6 @@ def act(t):
     pose["mouth"] = 0.5 * mf.bump(f, 270, 14)  # small chirp
     hk = mf.bump(f, 330, 34)  # shoulders sink, hugs himself
     pose["crouch"] = pose.get("crouch", 0.0) + 8.0 * hk
-    pose["arm_l"] = mf.arm(28.0 * hk + 8.0, 58.0 * hk, 20.0, 14.0)
     pose["arm_l"] = mf.arm(55.0 * tap1 + 50.0 * tap2 + 28.0 * hk, 25.0 * (tap1 + tap2) + 58.0 * hk, 16.0, 14.0)
     pose["arm_r"] = mf.arm(28.0 * hk + 8.0, 58.0 * hk, 20.0, 14.0)
     if walking < 1.0 and t > 0.5:
