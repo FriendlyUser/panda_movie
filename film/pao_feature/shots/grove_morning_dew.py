@@ -97,9 +97,10 @@ def dress(stage):
     kept["bead_top"] = np.array([-2.90, -5.80, gz + 1.30])
     kept["bead_land"] = np.array([-2.85, -5.72, gz + 0.85])
     leaf_mat = stage.paint("s002_leaf", "#6da84c", rough=0.6)
-    leaf = _ball(stage, "s002_leaf", leaf_mat)
+    leaf = stage.shape("s002_leaf", np.array([[-0.16, 0.0, 0.0], [0.16, 0.0, 0.0], [0.02, 0.30, 0.02], [-0.02, 0.30, 0.02]], float),
+                       np.array([[0, 1, 2], [0, 2, 3]]), material=leaf_mat)
+    leaf.visible_shadow = False
     leaf.location = tuple(kept["bead_land"] + np.array([0.0, 0.0, -0.04]))
-    leaf.scale = (0.30, 0.07, 0.02)
     leaf.rotation_euler = (0.35, 0.0, 0.5)
     kept["leaf"] = leaf
     kept["leaf_rest"] = (0.35, 0.0, 0.5)
