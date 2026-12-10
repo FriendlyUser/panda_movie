@@ -79,8 +79,8 @@ def dress(stage):
     crate = _box(stage, "s010_crate", CRATE_AT + np.array([0.0, 0.0, 0.28]), (0.62, 0.55, 0.56), wood, turn_z=0.15)
     kept["crate"] = crate
     steel = stage.paint("s010_wrench", "#9a9da2", rough=0.35, metal=0.85)
-    wrench = _box(stage, "s010_wrench", (0.0, 0.0, 0.0), (0.05, 0.028, 0.34), steel)
-    _whead = _box(stage, "s010_wrenchhead", (0.0, 0.0, 0.20), (0.10, 0.03, 0.10), steel)
+    wrench = _box(stage, "s010_wrench", (0.0, 0.0, 0.0), (0.09, 0.05, 0.50), steel)
+    _whead = _box(stage, "s010_wrenchhead", (0.0, 0.0, 0.28), (0.15, 0.05, 0.15), steel)
     _whead.parent = wrench
     wrench.visible_shadow = False
     _whead.visible_shadow = False
@@ -117,7 +117,7 @@ def act(t):
     f = t * 24.0
     pose = dict(moves.alive(t, seed=10), at=tuple(PAO_STAND), heading=32.0)
     peek = fx.smooth(f, 40, 24) * (1.0 - fx.smooth(f, 144, 20))
-    pose = moves.look_at(pose, tuple(POD + np.array([0.0, 0.0, 1.0])), head=0.5)
+    pose = moves.look_at(pose, tuple(POD + np.array([0.0, 0.0, 1.0])), head=0.85)
     pose["head_nod"] = pose.get("head_nod", 0.0) + 10.0 * peek
     pose["crouch"] = pose.get("crouch", 0.0) + 9.0 * (1.0 - peek)
     # Mock wrench: both paws up at f72-f143, nodding in rhythm (0.9 s cycle).
@@ -183,10 +183,10 @@ def tick(stage, t):
     elif f < 220:
         if stage.pao is not None:
             _palm = props._np(stage.socket("palm_l"))[:3, 3]
-            _rim = POD + np.array([-0.2, -0.79, 0.62])
+            _rim = POD + np.array([-0.2, -0.79, 0.74])  # above the cyan rim glow so the tap reads
             _tap = mf.bump(f, 192, 12)
-            wrench.location = tuple(_palm * 0.45 + _rim * 0.55)
-            wrench.rotation_euler = (math.radians(58.0 - 32.0 * _tap), 0.0, math.radians(-38.0))
+            wrench.location = tuple(_rim + np.array([-0.15, -0.10, 0.22]))
+            wrench.rotation_euler = (math.radians(15.0 - 18.0 * _tap), 0.0, math.radians(-55.0))
     else:
         wrench.scale = (0.001, 0.001, 0.001)
         return

@@ -22,7 +22,7 @@ from .. import props, world
 FRAMES = 450
 SET = "ark_yard"
 CUES = {"yard_beacon": 0.0, "crawler_enters": 3.75, "rocket_frost": 9.0, "crown_04": 10.5}
-STILLS = (0.0, 3.75, 9.0, 10.5, 14.0, 18.5)
+STILLS = (0.0, 3.75, 9.0, 10.5, 14.0, 16.5, 18.5)
 
 CAM_A = np.array([-8.0, -20.0, 1.3])
 LOOK_A = np.array([2.0, 4.0, 5.0])
@@ -87,11 +87,21 @@ def dress(stage):
     # Warning beacon: a rotating spotlight cone at the crown, sweeping once.
     stage.lamp(at=(10.5, -3.5, 3.4), strength=0, colour="#ffd9a0", size=0.4, name="s009_beacon")
     kept["beacon_lamp"] = stage.thing("s009_beacon")
-    _bmat = props._chalky(stage.paint("s009_beam", "#ffd9a0", rough=1.0), "#ffd9a0", see=0.20, soft=True)
-    kept["beacon_cone"] = _cloud(stage, "s009_beaconcone", (17.5, -3.5, 3.4), (7.0, 1.1, 1.1), _bmat)
+    _bmat = stage.glow("s009_beam", "#ffd9a0", 1.1, lights=False)
+    # True searchlight wedge: apex at the crown, widening base ring up-east (pivots in tick).
+    _na = 12
+    _cv = [(0.0, 0.0, 0.0)] + [(14.0, 2.0 * math.cos(a), 7.0 + 2.0 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, _na, endpoint=False)] + [(14.0, 0.0, 7.0)]
+    _ct = [[0, 1 + i, 1 + (i + 1) % _na] for i in range(_na)] + [[1 + _na, 1 + (i + 1) % _na, 1 + i] for i in range(_na)]
+    _cone = stage.shape("s009_beaconcone", np.array(_cv, float), np.array(_ct), material=_bmat)
+    _cone.location = (10.5, -3.5, 3.4)
+    _cone.visible_shadow = False
+    kept["beacon_cone"] = _cone
+    for _o in list(stage.scene.objects):
+        if "plate_04" in _o.name:
+            _o.hide_render = _o.hide_viewport = True  # blocky set plate collides with the real 04 digits
     # Upper dust haze the rocket nose is lost in; crew specks on girders/rims.
     _hmat = props._chalky(stage.paint("s009_haze", "#c9a86a", rough=1.0), "#c9a86a", see=0.35, soft=True)
-    _cloud(stage, "s009_hazecard", (3.0, 2.0, 24.0), (12.0, 4.0, 3.0), _hmat)
+    _cloud(stage, "s009_hazecard", (7.0, -1.0, 25.5), (12.0, 4.0, 3.0), _hmat)
     _smat = stage.paint("s009_speck", "#3a332a", rough=0.9)
     for _i, _p in enumerate(((0.6, 6.42, 7.0), (3.4, 6.42, 11.0), (0.6, 9.58, 11.0), (-11.0, 2.2, 2.6), (-15.0, 5.8, 1.8))):
         _cloud(stage, "s009_crew%d" % _i, _p, (0.10, 0.10, 0.16), _smat)
@@ -194,4 +204,4 @@ def tick(stage, t):
     if _cone is not None:
         _phase = fx.smooth(f, 360, 90)
         _cone.scale = (max(0.001, sweep),) * 3
-        _cone.rotation_euler = (0.0, 0.0, math.radians(-18.0 + 42.0 * _phase))
+        _cone.rotation_euler = (0.0, 0.0, math.radians(52.0 - 34.0 * _phase))  # angled up, sweeping the haze

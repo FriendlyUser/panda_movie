@@ -53,6 +53,7 @@ def _ramp_at(u):
 def dress(stage):
     kept = stage.kept
     stage.sky("#1b1e36", 0.3)  # twilight indigo for the boarding
+    stage.air("#3d3650", start=14.0, depth=55.0, thick=0.35)  # dusk air, not the yard's amber fog
     for _o in list(stage.scene.objects):
         if _o.type == "LIGHT":
             if _o.data.type == "SUN":
@@ -152,10 +153,10 @@ def dress(stage):
 
 def _walker_u(name, f):
     """Progress along the ramp: each keeper climbs in sequence, Pao last with a pause."""
-    starts = {"twiga": 66, "frankie": 120, "kibo": 176, "ember": 196, "pebble": 226, "pao": 246}
-    ends = {"twiga": 200, "frankie": 240, "kibo": 290, "ember": 300, "pebble": 320, "pao": 352}
+    starts = {"twiga": 66, "frankie": 92, "kibo": 120, "ember": 135, "pebble": 160, "pao": 190}
+    ends = {"twiga": 145, "frankie": 170, "kibo": 195, "ember": 215, "pebble": 248, "pao": 264}
     if name == "pao":
-        return fx.smooth(f, 150, 114) * 0.96 + 0.04 * fx.smooth(f, 312, 40)  # climbs f150-264, at the hatch for the pause
+        return fx.smooth(f, 190, 74) * 0.96 + 0.04 * fx.smooth(f, 312, 40)  # trails Pebble, at hatch for the pause
     s, e = starts[name], ends[name]
     u = fx.smooth(f, s, e - s)
     if name == "kibo":
@@ -171,7 +172,7 @@ def act(t):
     pause = fx.smooth(f, 264, 12) * (1.0 - fx.smooth(f, 312, 14))
     step_in = fx.smooth(f, 352, 30)
     pos = _ramp_at(u) + np.array([0.7 * step_in, 1.0 * step_in, 0.0])
-    pose = dict(moves.alive(t, seed=16), at=tuple(pos), heading=144.0 - 180.0 * pause + 180.0 * step_in)
+    pose = dict(moves.alive(t, seed=16), at=tuple(pos), heading=144.0 - 180.0 * pause)  # no backward spin when stepping in
     # Vial clutched at chest throughout.
     pose["arm_l"] = mf.arm(18.0, 34.0, 26.0, 16.0)
     pose["arm_r"] = mf.arm(18.0, 34.0, 26.0, 16.0)

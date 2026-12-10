@@ -44,7 +44,6 @@ inst(_ringproto, at=[(-13, 4, 0.4) for i in range(6)], rot=[(0, 0, 60 * i) for i
 _ringshell = glassm(sphere(3.4, segs=16) | scale(1, 1, 0.72) | cut(box(8, 8, 3.6, at=(0, 0, -1.8))) | cut(box(8, 8, 3.2, at=(0, 0, 4.04))))
 ring_a = _ringshell | move(-13, 4, 0.4)
 ring_b = _ringshell | move(-13, 4, 2.8) | rot(0, 0, 24)
-ring_glass_a = glassm(sphere(3.3, segs=12) | scale(1, 1, 0.70) | cut(box(8, 8, 3.4, at=(0, 0, -1.7))) | move(-13, 4, 0.42))
 # The steel crown marked 04, mid-right (its plate is dressed in the shot).
 crown_04 = steelm(cyl(2.2, 1.1, segs=18, at=(10.5, -3.5, 0.55)) | add(box(0.5, 0.5, 1.6, at=(10.5, -3.5, 1.9)))
   | add(torus(1.55, 0.14, segs=24, at=(10.5, -3.5, 1.35)))

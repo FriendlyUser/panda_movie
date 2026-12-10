@@ -27,7 +27,7 @@ CUES = {"level_tremble": 0.25, "bubble_center": 4.0, "moon_glint": 7.0, "pao_loo
 STILLS = (0.25, 2.0, 4.0, 7.0, 9.0, 11.0, 12.5, 13.7)
 
 TWIGA_AT = (-7.3, 2.8, 0.5)
-PANE_AT = np.array([-6.45, 1.35, 1.9])
+PANE_AT = np.array([-6.45, 1.35, 2.02])
 PAO_SIT = np.array([-6.7, 1.95, 0.5])
 PAO_ENTER = np.array([-1.2, 3.0, 0.5])
 CAM_A = np.array([-1.4, -4.1, 1.25])

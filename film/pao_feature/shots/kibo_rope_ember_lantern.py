@@ -27,8 +27,8 @@ STILLS = (0.5, 2.0, 3.0, 4.5, 6.5, 8.0, 9.0, 11.0, 13.0, 13.7)
 
 KIBO_TOP = np.array([-1.9, 6.35, 7.4])
 KIBO_LAND = np.array([2.6, 6.75, 3.55])
-EMBER_AT = (1.15, 6.75, 3.14)
-LANTERN_HOME = np.array([1.35, 6.35, 4.35])
+EMBER_AT = (1.15, 7.45, 3.14)
+LANTERN_HOME = np.array([1.35, 6.35, 3.55])
 PAO_STAND = np.array([0.2, 4.6, 0.5])
 CAM_A = np.array([-1.4, -2.6, 2.2])
 LOOK_A = np.array([-0.4, 6.2, 3.4])
@@ -47,11 +47,14 @@ def camera(t):
 def dress(stage):
     kept = stage.kept
     for _o in list(stage.scene.objects):
-        if "pod_lid" in _o.name or "pod_strip" in _o.name or "pod_cradle" in _o.name:
+        if "pod_lid" in _o.name or "pod_strip" in _o.name or "pod_cradle" in _o.name or "pod_frame" in _o.name or "rack" in _o.name or "capsule" in _o.name:
             _o.hide_render = _o.hide_viewport = True
     _sun = stage.scene.objects.get("YardSun")
     if _sun is not None:
         _sun.data.energy = 1.1  # let the lantern pool read against the yard
+    for _o in list(stage.scene.objects):
+        if _o.type == "LIGHT" and _o.data.type == "POINT" and _o.data.energy > 200:
+            _o.data.energy = 250.0  # cut the 2400 W yard fill so the gold pool reads
     stage.paint("kibo_charcoal", "#33353a", rough=0.9)
     stage.paint("kibo_pale", "#b8b4a8", rough=0.85)
     stage.paint("kibo_harness", "#bf7333", rough=0.8)
@@ -66,6 +69,10 @@ def dress(stage):
     kibo = keepers.bring(stage, "kibo")
     kibo.place(at=tuple(KIBO_TOP + np.array([0.0, 0.0, -0.95])), heading=95.0)
     kept["kibo"] = kibo
+    _box_local = stage.shape("s012_perch", np.array([[-0.45, -0.45, 0], [0.45, -0.45, 0], [0.45, 0.45, 0], [-0.45, 0.45, 0], [-0.45, -0.45, 0.08], [0.45, -0.45, 0.08], [0.45, 0.45, 0.08], [-0.45, 0.45, 0.08]], float),
+                             np.array([[0, 1, 2], [0, 2, 3], [4, 6, 5], [4, 7, 6], [0, 4, 5], [0, 5, 1], [1, 5, 6], [1, 6, 2], [2, 6, 7], [2, 7, 3], [3, 7, 4], [3, 0, 4]]),
+                             material=stage.paint("s012_perchm", "#5a6068", rough=0.55, metal=0.7))
+    _box_local.location = (EMBER_AT[0], EMBER_AT[1], 3.06)
     ember = keepers.bring(stage, "ember")
     ember.place(at=EMBER_AT, heading=10.0)
     kept["ember"] = ember
@@ -92,6 +99,7 @@ def dress(stage):
             _o.hide_render = _o.hide_viewport = True  # bracket/chain/post stay at the origin otherwise
     stage.glow("lantern_glass", world.GOLD, 2.5, lights=False)  # glow only: paint() would need a Principled node paint does not create after glow()
     kept["lantern_home"] = tuple(LANTERN_HOME)
+    kept["rope_mat"] = rope_mat
     # Warm pool light under the lantern.
     stage.lamp(at=tuple(LANTERN_HOME + np.array([0.0, 0.0, -0.2])), strength=30, colour=world.GOLD, size=0.35, name="s012_pool")
     kept["pool"] = stage.thing("s012_pool")
@@ -172,6 +180,11 @@ def tick(stage, t):
             # lantern.sculta offsets the bulb at +z inside its rig; place the bulb object itself.
             bulb.hide_render = bulb.hide_viewport = f < 156  # hung prop only after Ember hangs it
             bulb.location = (home[0] + 1.3 * math.sin(swing), home[1], home[2] + 0.18 * (1.0 - math.cos(swing)))
+            # Strap follows the bulb: anchor on the rope (x=1.35 sag point) to lantern top.
+            _anchor = np.array([1.35, 6.64, 4.09])
+            _btop = np.array(bulb.location) + np.array([0.0, 0.0, 0.35])
+            _scs, _sts = props._tube([tuple(_anchor), tuple((_anchor + _btop) / 2), tuple(_btop)], 0.02, around=6)
+            stage.shape("s012_lanstrap", _scs, _sts, material=kept["rope_mat"])
             bulb.rotation_euler = (0.0, swing, 0.0)
     pool = kept.get("pool")
     if pool is not None:

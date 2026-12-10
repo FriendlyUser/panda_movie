@@ -111,7 +111,7 @@ class Keeper:
             base_key = key.split(".")[0]
             head_group = base_key in HEAD_GROUP
             if head_group:
-                m = head_spin @ fold_spin @ self.base[key]
+                m = fold_spin @ head_spin @ self.base[key]  # yaw about the folded pivot, not the raw one
             elif base_key in NECK_KEYS and chain:
                 m = fold_spins[NECK_KEYS.index(base_key)] @ self.base[key]
             else:
@@ -120,7 +120,7 @@ class Keeper:
             side_swing = eff_r if (piv is not None and piv[0] > 0) else (eff_l if piv is not None else 0.0)
             if piv is not None and side_swing:
                 pv = Vector(piv)
-                m = _spin(piv, side_swing) @ m
+                m = _spin(piv, -side_swing) @ m  # hanging limbs swing forward (-Y), not back
             thing.matrix_world = root @ m
         return self
 

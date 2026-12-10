@@ -21,8 +21,8 @@ def build(stage):
     stage.paint("cabin_pad", "#706a5c", rough=0.95)
     stage.glow("cabin_screen", "#33ccff", 1.2, lights=False)  # countdown screen; shots pulse it
     stage.sky("#05070c", 0.3)
-    stage.lamp(at=(0, -1.0, 3.1), strength=45, colour="#ffd9a8")
-    stage.lamp(at=(0, 1.6, 2.1), strength=14, colour="#bcd2ff")
+    stage.lamp(at=(0, -1.0, 3.1), strength=95, colour="#ffd9a8")
+    stage.lamp(at=(0, 1.6, 2.1), strength=32, colour="#bcd2ff")
     stage.bloom(0.25)
     return cabin
 

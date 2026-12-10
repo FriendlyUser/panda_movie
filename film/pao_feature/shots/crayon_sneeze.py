@@ -86,9 +86,9 @@ def dress(stage):
                                                    [[p[0] + 0.012, p[1], p[2]] for p in stalk_pts], float),
                         np.array([[0, 3, 4], [0, 4, 1], [1, 4, 5], [1, 5, 2]]), material=green)
     stalk.visible_shadow = False
-    sun = stage.shape("s013_sun", np.array([(0.11 * math.cos(a), 0.11 * math.sin(a), 0.0) for a in th] + [(0, 0, 0)], float),
+    sun = stage.shape("s013_sun", np.array([(0.09 * math.cos(a), 0.09 * math.sin(a), 0.0) for a in th] + [(0, 0, 0)], float),
                       np.array([[i, (i + 1) % 24, 24] for i in range(24)]), material=yellow)
-    sun.location = tuple(CRATE_TOP + np.array([0.46, 0.30, 0.013]))
+    sun.location = tuple(CRATE_TOP + np.array([0.16, 0.22, 0.013]))
     sun.visible_shadow = False
     kept["drawing"] = [earth, patch, stalk, sun]
     kept["drawing_homes"] = [tuple(o.location) for o in kept["drawing"]]
@@ -136,6 +136,9 @@ def dress(stage):
     stage.paint("pebble_eye", "#0d0d0f", rough=0.35)
     pebble = keepers.bring(stage, "pebble")
     pebble.place(at=PEBBLE_AT, heading=-50.0)
+    for _k, _o in pebble.things.items():
+        if _k.split(".")[0] == "tweezers":
+            _o.hide_render = _o.hide_viewport = True  # tweezers clip Pao's chest in the sneeze beat
     kept["pebble"] = pebble
 
 

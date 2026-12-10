@@ -31,7 +31,7 @@ RACK = np.array([-7.0, 5.15, 1.0])
 CENTRE = np.array([-6.55, 5.02, 1.32])
 PEBBLE_AT = (-5.7, 4.35, 0.5)
 PAO_AT = (-7.85, 4.35, 0.5)
-CAM_A = np.array([-3.4, 2.4, 2.1])
+CAM_A = np.array([-5.8, 2.6, 1.55])
 LOOK_A = CENTRE + np.array([0.0, 0.0, 0.1])
 
 
@@ -39,7 +39,7 @@ def camera(t):
     """Locked on the rack to f119; then a pull back of two and a half metres to reveal
     Pebble and Pao beside it, the rack between them in the lower third."""
     k = fx.smooth(t, 5.0, 11.0)
-    at = CAM_A + np.array([2.0 * k, -1.2 * k, 0.3 * k])
+    at = CAM_A + np.array([1.0 * k, -1.8 * k, 0.2 * k])  # pulls back to (-4.8, 0.8, 1.75)
     look = LOOK_A + np.array([0.0, 0.3 * k, -0.2 * k])
     lens = 52.0 * (1.0 - k) + 38.0 * k
     return dict(at=tuple(at), look=tuple(look), lens=lens, blur=0.7)
@@ -47,12 +47,15 @@ def camera(t):
 
 def dress(stage):
     kept = stage.kept
+    for _o in list(stage.scene.objects):
+        if "pod_frame" in _o.name or "pod_lid" in _o.name or "pod_cradle" in _o.name or "pod_strip" in _o.name:
+            _o.hide_render = _o.hide_viewport = True  # bay frame was occluding the whole shot
     dark = stage.paint("s015_dark", "#2c2c2c", rough=0.7, metal=0.5)
     # Rail the rack seats onto, plus latches (small boxes that snap down in tick).
     _box(stage, "s015_rail", RACK + np.array([0.0, 0.0, -0.35]), (4.4, 0.5, 0.12), dark)
     kept["latches"] = []
     for i in range(4):
-        latch = _box(stage, "s015_latch%d" % i, RACK + np.array([-1.6 + 1.05 * i, 0.0, -0.18]), (0.16, 0.2, 0.34), dark)
+        latch = _box(stage, "s015_latch%d" % i, (0.0, 0.0, 0.0), (0.16, 0.2, 0.34), dark)  # verts at origin; tick places (no double translation)
         kept["latches"].append((latch, RACK + np.array([-1.6 + 1.05 * i, 0.0, -0.18])))
     # Centre capsule: larger vial with dedicated counter screen beside it.
     centre_jar = _jar(stage, "s015_centre", CENTRE, CENTRE)
@@ -83,10 +86,11 @@ def dress(stage):
     cseed.visible_shadow = False
     kept["centre_seed"] = cseed
     # Cyan status ring on the centre jar face (lights with the counter).
-    _ringpts = [(CENTRE[0] + 0.30 * math.cos(a), CENTRE[1] - 0.30, CENTRE[2] + 0.02 + 0.30 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 17)]
-    _cs, _ts = props._tube(_ringpts, 0.02, around=6)
+    _ringpts = [(CENTRE[0] + 0.17 * math.cos(a), CENTRE[1] - 0.30, CENTRE[2] + 0.02 + 0.17 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 17)]
+    _cs, _ts = props._tube(_ringpts, 0.012, around=6)
     _ring_mat = stage.glow("s015_ring", world.CYAN, 0.4, lights=False)
-    stage.shape("s015_centrering", _cs, _ts, material=_ring_mat)
+    _ring_obj = stage.shape("s015_centrering", _cs, _ts, material=_ring_mat)
+    _ring_obj.scale = (0.001, 0.001, 0.001)  # ring read as a floating reticle; counter carries the beat
     kept["centre_ring_mat"] = _ring_mat
     # Breath fog circle on the centre glass (appears at noses_close).
     fog_mat = props._chalky(stage.paint("s015_fog", "#eef2e2", rough=1.0), "#eef2e2", see=0.30, soft=True)

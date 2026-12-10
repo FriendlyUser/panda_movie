@@ -26,10 +26,10 @@ SET = "ark_yard"
 CUES = {"cradle_opens": 0.500, "cable_tightens": 3.000, "cylinder_descends": 8.000, "clamps_close": 12.000}
 STILLS = (0.50, 3.00, 8.00, 12.00, 14.50)
 
-CRADLE = np.array([-4.45, 2.5, 0.55])
+CRADLE = np.array([-4.45, 2.0, 0.55])
 PAO_AT = (-5.45, 1.35, 0.5)
 PEBBLE_AT = (-3.45, 1.35, 0.5)
-CYL_TOP = np.array([-4.45, 2.5, 4.35])
+CYL_TOP = np.array([-4.45, 2.0, 2.95])
 CYL_SEAT = CRADLE + np.array([0.0, 0.0, 0.55])
 CAM_A = np.array([-4.35, -4.7, 1.45])
 LOOK_A = CRADLE + np.array([0.0, 0.0, 1.15])
@@ -73,7 +73,8 @@ def dress(stage):
     wood = stage.paint("s014_wood", "#7a5c3d", rough=0.9)
     steel = stage.paint("s014_steel", "#6d737c", rough=0.5, metal=0.75)
     # Crane arm across the top of frame + cable (tube rebuilt in tick by scaling? cable is a thin cylinder shape moved in tick).
-    _box(stage, "s014_crane", np.array([-4.45, 2.5, 6.0]), (7.5, 0.35, 0.35), steel)
+    _box(stage, "s014_crane", np.array([-4.45, 2.0, 4.6]), (7.5, 0.35, 0.35), steel)
+    _box(stage, "s014_cradlepad", CRADLE + np.array([0.0, 0.0, -0.12]), (1.7, 0.9, 0.35), stage.paint("s014_pad", "#3a3d42", rough=0.8))
     _back = stage.shape("s014_backing", np.array([[-1.7, 0, 0.0], [1.7, 0, 0.0], [1.7, 0, 2.9], [-1.7, 0, 2.9]], float),
                           np.array([[0, 1, 2], [0, 2, 3]]), material=stage.paint("s014_back", "#2c2f36", rough=0.95))
     _back.location = tuple(CRADLE + np.array([0.0, 1.15, -0.1]))
@@ -88,7 +89,7 @@ def dress(stage):
     clamp_mat = stage.paint("s014_clamp", "#8a6a4a", rough=0.9)
     kept["clamps"] = []
     for i, side in enumerate((-1, 1)):
-        clamp = _box(stage, "s014_clamp%d" % i, CRADLE + np.array([side * 0.52, 0.0, 0.20]), (0.18, 0.7, 0.5), clamp_mat)
+        clamp = _box(stage, "s014_clamp%d" % i, (0.0, 0.0, 0.0), (0.18, 0.7, 0.5), clamp_mat)  # verts at origin; tick places (no double translation)
         kept["clamps"].append((clamp, side))
     # Glass cylinder + sapling: stem, leaves, moss ball, green glow disc.
     glass_mat = stage.glass("s014_cylglass", "#cfe6ff", kind="thin")
@@ -199,19 +200,18 @@ def tick(stage, t):
         lf.rotation_euler = (math.radians(3.0) * tremble * math.sin(2 * math.pi * 4.0 * t), 0.0, 0.0)
     # Cable from crane arm (z 8.4) down to the cylinder top.
     cable = kept["cable"]
-    top_z = 5.8
+    top_z = 4.4
     bot_z = pos[2] + 1.42
     cable.location = (float(pos[0]), float(pos[1]), float(bot_z))
     cable.scale = (1.0, 1.0, max(0.01, top_z - bot_z))
     # Clamps close at f288.
     close = fx.smooth(f, 288, 18)
     for clamp, side in kept["clamps"]:
-        clamp.location = (float(CRADLE[0] + side * (0.52 - 0.12 * close)), float(CRADLE[1]), float(CRADLE[2] + 0.20))
+        clamp.location = (float(CRADLE[0] + side * (0.52 - 0.12 * close)), float(CRADLE[1]), float(CRADLE[2] + 0.55))
     # Refrigerant mist curls off the cradle until seated.
     mist_k = 1.0 - fx.smooth(f, 264, 30)
-    dt = t
+    dt = t % 2.8  # modulo-wrap into the burst life cycle so mist keeps curling (was: dead after 2.6 s)
     places, there = fx.fly(kept["mist"], dt - 0.0, pull=0.15, floor=CRADLE[2])
-    # burst born=0: recycle by phase so mist keeps curling while cradle waits.
     if np.any(there) and mist_k > 0.01:
         thing = props._motes(stage, "s014_mist", places[there], fx.fade(kept["mist"], dt)[there] * mist_k,
                              material=kept["mist_mat"], round_=True)
