@@ -136,15 +136,19 @@ def act(t):
     swim = free * (1.0 - fx.smooth(f, 372, 30))
     pose["arm_l"] = mf.arm(38.0 * swim + 6.0, 30.0 * swim + 8.0, 38.0 * swim, 14.0)
     pose["arm_r"] = mf.arm(38.0 * swim + 6.0, 30.0 * swim + 8.0, 38.0 * swim, 14.0)
-    if pat > 0.01:
-        pose["arm_l"] = mf.arm(22.0 * pat + 6.0, 48.0 * pat + 8.0, 16.0, 14.0)
-        pose["arm_r"] = mf.arm(22.0 * pat + 6.0, 48.0 * pat + 8.0, 16.0, 14.0)
+    if pat > 0.01:  # paws ON the belly (mf.on_belly blend, as S003)
+        for _side, _key in ((1, "arm_r"), (-1, "arm_l")):
+            _want = mf.on_belly(_side, 0.0)
+            _cur = pose[_key]
+            pose[_key] = tuple(_cur[i] + (_want[i] - _cur[i]) * min(1.0, pat) for i in range(5))
         pose["plump"] = pose.get("plump", 0.0) + 0.10 * pat
         pose["mouth"] = max(pose.get("mouth", 0.0), 0.5 * pat)
     gather = fx.smooth(f, 372, 30)
-    if gather > 0.01:
-        pose["arm_l"] = mf.arm(30.0 * gather + 6.0, 44.0 * gather + 8.0, 20.0, 14.0)
-        pose["arm_r"] = mf.arm(30.0 * gather + 6.0, 44.0 * gather + 8.0, 20.0, 14.0)
+    if gather > 0.01:  # cupping the leaf at his chest, beside the vial
+        for _side, _key in ((1, "arm_r"), (-1, "arm_l")):
+            _want = mf.on_belly(_side, 0.0)
+            _cur = pose[_key]
+            pose[_key] = tuple(_cur[i] + (_want[i] - _cur[i]) * gather for i in range(5))
     pose["eyes"] = mf.lids(0.15, 0.05)
     pose = moves.face(pose, "wonder", 0.5 * free)
     return pose
@@ -165,7 +169,7 @@ def tick(stage, t):
     pos = _leaf_path(f)
     gait = fx.smooth(f, 372, 40)
     if gait > 0.01 and stage.pao is not None:
-        chest = props._np(stage.socket("chest"))[:3, 3] + np.array([0.08, -0.20, 0.05])
+        chest = props._np(stage.socket("chest"))[:3, 3] + np.array([0.08, -0.20, -0.06])  # low at the chest, beside the vial (not over the eye)
         pos = pos * (1.0 - gait) + chest * gait
     leaf.location = tuple(pos)
     leaf.rotation_euler = (0.4 * math.sin(f * 0.11), 0.3 * math.sin(f * 0.09 + 1.0), f * 0.03)

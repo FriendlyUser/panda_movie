@@ -21,7 +21,7 @@ CUES = {"g_force_push": 0.000, "box_slides": 2.000, "kibo_catch": 4.000, "crayon
 STILLS = (0.00, 2.00, 4.00, 6.00, 8.50)
 
 PAO_AT = (0.0, 1.05, 0.55)
-KIBO_AT = (0.85, 0.45, 0.30)
+KIBO_AT = (1.05, 0.78, 0.30)
 BOX_HOME = np.array([0.58, 0.38, 1.02])
 CAM_A = np.array([0.75, -1.7, 1.55])
 LOOK_A = np.array([0.05, 0.9, 1.25])
@@ -77,7 +77,7 @@ def dress(stage):
     stage.paint("kibo_harness", "#bf7333", rough=0.8)
     stage.paint("kibo_steel", "#8c8f94", rough=0.35, metal=0.85)
     kibo = keepers.bring(stage, "kibo")
-    kibo.place(at=KIBO_AT, heading=-72.0)
+    kibo.place(at=KIBO_AT, heading=-55.0)
     kept["kibo"] = kibo
     # Pebble's crayon-on-tray neighbour: tray lip stop.
     _box(stage, "s019_lip", np.array([-0.08, 0.38, 1.02]), (0.05, 0.55, 0.14),
@@ -115,7 +115,7 @@ def tick(stage, t):
     catch2 = fx.smooth(f, 126, 4) * (1.0 - fx.smooth(f, 154, 10))
     kibo.tick(t, head_yaw=-24.0 * max(catch1, catch2), lean=6.0 * max(catch1, catch2),
               bob=0.006 * math.sin(2 * math.pi * t / 2.9),
-              arm_r_swing=-72.0 * catch1 - 58.0 * catch2, arm_l_swing=-18.0 * catch1)
+              arm_r_swing=52.0 * catch1 + 44.0 * catch2, arm_l_swing=12.0 * catch1)  # positive = forward, reaching to the tray
     # Crayon box: rattles, slides left f42-83, hooked back by Kibo f84-110, then still.
     slide = fx.smooth(f, 42, 41)
     hook = fx.smooth(f, 84, 16)  # stays hooked back (no decay slide-back)
@@ -132,15 +132,15 @@ def tick(stage, t):
         cr.rotation_euler = (0.0, 0.0, 0.4 * math.sin(f * 0.8 + i))
     # Stray cyan crayon: spins off the edge f83-126, caught and tucked back f126-154.
     stray = kept["stray"]
-    edge = np.array([bx + 0.42, BOX_HOME[1] - 0.08, bz + 0.28])  # spins off the RIGHT edge toward Kibo
-    paw = np.array([0.55, 0.38, 1.38])  # Kibo's catching paw point (moved-in rig)
-    home_in = np.array([bx + 0.10, BOX_HOME[1], bz + 0.13])
+    edge = np.array([bx + 0.42, 0.12, bz + 0.28])  # spins off the RIGHT edge toward Kibo, camera-side
+    paw = np.array([0.62, 0.42, 1.36])  # Kibo's catching paw point
+    home_in = np.array([bx + 0.10, BOX_HOME[1], bz + 0.05])
     if f < 83:
         stray.location = tuple(home_in + np.array([0.02 * math.sin(f * 2.0), 0.0, 0.0]))
         stray.rotation_euler = (0.0, 0.0, 0.3)
     elif f < 126:
         k = (f - 83) / 43.0
-        pos = edge * (1.0 - k) + paw * k + np.array([0.0, 0.0, 0.35 * math.sin(math.pi * k)])
+        pos = edge * (1.0 - k) + paw * k + np.array([0.0, -0.18 * math.sin(math.pi * k), 0.35 * math.sin(math.pi * k)])  # arcs camera-side, clear of Kibo's torso
         stray.location = tuple(pos)
         stray.rotation_euler = (f * 0.35, 0.0, f * 0.22)
     else:

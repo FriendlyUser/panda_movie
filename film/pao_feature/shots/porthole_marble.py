@@ -24,8 +24,8 @@ STILLS = (0.00, 4.00, 8.00, 11.00, 14.00, 19.90)
 CAM_A = np.array([0.0, -4.3, 1.55])
 LOOK_A = np.array([0.0, 2.1, 1.95])
 # The six, backs to camera, heads tilted up at the porthole (x, y, z, heading).
-CREW = (("twiga", (-1.85, 1.15, 0.0), 188.0), ("pebble", (-1.0, 1.0, 0.0), 184.0),
-        ("frankie", (-0.45, 0.95, 0.0), 174.0), ("kibo", (0.55, 1.05, 0.0), 176.0),
+CREW = (("twiga", (-1.85, 1.15, 0.0), 188.0), ("pebble", (-1.25, 1.0, 0.0), 184.0),
+        ("frankie", (-0.6, 0.95, -0.6), 174.0), ("kibo", (0.55, 1.05, 0.0), 176.0),  # Frankie seated low: porthole/Earth unobstructed
         ("ember", (1.15, 0.95, 0.0), 186.0))  # +180: facing the porthole (+y), backs to camera
 PAO_AT = (0.02, 0.78, 0.30)
 
@@ -75,7 +75,7 @@ def dress(stage):
         rig.place(at=at, heading=hd)
         kept["crew"][nm] = rig
     # Earth outside the porthole: blue marble + cloud swirls + atmosphere rim, shrinking.
-    _scr = stage.glow("cabin_screen", world.CYAN, 0.35, lights=False)
+    _scr = stage.glow("cabin_screen", world.CYAN, 0.15, lights=False)
     stage.glows(_scr, 0.15)  # dim the countdown screen so it stops competing with Earth
     earth_mat = stage.glow("s022_earthm", "#4a86e8", 0.55, lights=False)
     earth = _ball(stage, "s022_earth", (0.0, 9.0, 2.30), (3.1, 3.1, 3.1), earth_mat)
@@ -102,7 +102,7 @@ def dress(stage):
     _ring = [(0.22 * math.cos(a), 0.0, 0.22 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 25)]
     _cs, _ts = props._tube(_ring, 0.018, around=6)
     circle = stage.shape("s022_circle", _cs, _ts, material=stage.glow("s022_circlem", "#5aa0ff", 1.6, lights=False))
-    circle.location = (0.0, 0.55, 1.55)  # on the Pao-to-porthole sightline
+    circle.location = (0.0, 1.15, 1.15)  # in front of Pao (y=0.78 facing +Y), paw-height: his paw enters it
     circle.rotation_euler = (0.2, 0.0, 0.0)
     circle.visible_shadow = False
     circle.scale = (0.001, 0.001, 0.001)
@@ -151,11 +151,11 @@ def tick(stage, t):
     frankie = kept["crew"]["frankie"]
     rest = fx.smooth(f, 152, 24)
     frankie.tick(t, head_yaw=-18.0, lean=10.0 * rest, bob=0.004 * math.sin(2 * math.pi * t / 3.6),
-                 arm_r_swing=-38.0 * rest, arm_l_swing=-8.0 * rest)
+                 arm_l_swing=38.0 * rest, arm_r_swing=8.0 * rest)  # arm_l is Pao-side after the +180 flip; positive = forward
     pebble = kept["crew"]["pebble"]
     draw = fx.smooth(f, 240, 30)
     pebble.tick(t, head_yaw=6.0 * math.sin(2 * math.pi * t / 5.0), lean=4.0 * draw,
-                bob=0.004 * math.sin(2 * math.pi * t / 3.0), arm_r_swing=-52.0 * draw)
+                bob=0.004 * math.sin(2 * math.pi * t / 3.0), arm_r_swing=52.0 * draw)
     kibo = kept["crew"]["kibo"]
     flick = mf.bump(f, 180, 8)
     kibo.tick(t, head_yaw=12.0 * flick, lean=3.0, bob=0.005 * math.sin(2 * math.pi * t / 2.8))

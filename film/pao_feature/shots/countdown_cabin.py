@@ -22,7 +22,7 @@ CUES = {"harness_tug": 3.000, "thumbs_up": 4.500, "count_3": 7.500, "count_2": 8
 STILLS = (3.00, 4.50, 7.50, 8.75, 10.00, 12.40)
 
 PAO_AT = (0.0, 1.05, 0.55)
-FRANKIE_AT = (1.25, 0.95, -0.55)
+FRANKIE_AT = (1.30, 1.35, -0.35)
 CAM_A = np.array([-0.55, -1.7, 1.5])
 LOOK_A = np.array([0.15, 1.1, 1.3])
 
@@ -63,9 +63,9 @@ def dress(stage):
     stage.paint("frankie_dark", "#403e38", rough=0.8)
     stage.paint("frankie_wood", "#8c6842", rough=0.9)
     frankie = keepers.bring(stage, "frankie")
-    frankie.place(at=FRANKIE_AT, heading=-35.0, lean=16.0)
+    frankie.place(at=FRANKIE_AT, heading=20.0, lean=16.0)  # turned toward Pao/camera: Pao-side arm is arm_l
     stage.lamp(at=(1.6, -1.2, 2.9), strength=26, colour="#ffd9a8", size=0.4, name="s017_key")  # off the porthole axis
-    stage.lamp(at=(-1.35, 1.55, 2.6), strength=0, colour="#7fe8ff", size=0.35, name="s017_screenlamp")  # countdown flash wash on Pao
+    stage.lamp(at=(-0.6, -0.5, 2.2), strength=0, colour="#7fe8ff", size=0.35, name="s017_screenlamp")  # in front of Pao: flash washes his face
     stage.lamp(at=(-0.9, 1.9, 2.1), strength=20, colour="#7fe8ff", size=0.3, name="s017_rim")
     kept["frankie"] = frankie
     # Countdown screen material (shared with the set; flashed in tick).
@@ -130,11 +130,11 @@ def tick(stage, t):
     from kit import fx as _fx
     frankie = kept["frankie"]
     tug = mf.bump(f, 72, 10) + mf.bump(f, 96, 10)
-    thumb = _fx.smooth(f, 108, 10) * (1.0 - _fx.smooth(f, 202, 14))
+    thumb = _fx.smooth(f, 98, 10) * (1.0 - _fx.smooth(f, 202, 14))  # fully raised by the f108 cue
     wink = mf.bump(f, 176, 12)
     frankie.tick(t, head_yaw=10.0 * tug - 14.0 * wink, lean=16.0 + 10.0 * tug - 4.0 * thumb,
                  bob=0.005 * math.sin(2 * math.pi * t / 3.1),
-                 arm_r_swing=-28.0 * tug - 80.0 * thumb, arm_l_swing=-22.0 * tug)
+                 arm_r_swing=10.0 * tug, arm_l_swing=28.0 * tug + 80.0 * thumb)  # positive = forward (keepers _spin negates)
     # Straps cinch f0-59.
     cinch = 1.0 + 0.18 * (1.0 - _fx.smooth(f, 0, 59))
     for s in kept["straps"]:

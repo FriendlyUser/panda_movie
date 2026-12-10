@@ -19,8 +19,8 @@ SET = "moon"
 CUES = {"moon_fill": 0.000, "flip_jets": 3.000, "brake_burn": 6.250, "beacons_on": 13.000}
 STILLS = (0.00, 3.00, 6.25, 9.50, 13.00, 17.40)
 
-CAM_A = np.array([28.0, -12.0, -31.0])
-LOOK_A = np.array([8.0, 20.0, -43.0])  # staged over the real plain (z=-48)
+CAM_A = np.array([30.0, -16.0, -28.0])
+LOOK_A = np.array([8.0, 20.0, -40.0])  # staged over the real plain (z=-48); Ark fully framed
 
 
 def _tube_mesh(centre, r, h, segs=18):
@@ -83,7 +83,7 @@ def dress(stage):
     _ringm = stage.paint("s023_ringm", "#8a8f96", rough=0.45, metal=0.7)
     for _rz in (3.0, 6.5):
         _rv, _rt = _tube_mesh((0.0, 0.0, 0.0), 1.78, 0.18)
-        _ring = stage.shape("s023_ring", _rv, _rt, material=_ringm)
+        _ring = stage.shape("s023_ring%d" % _rz, _rv, _rt, material=_ringm)
         _ring.location = (0.0, 0.0, _rz)
         _ring.parent = body
     for _ai in range(3):
@@ -107,7 +107,7 @@ def dress(stage):
     puff_mat = props._chalky(stage.paint("s023_puff", "#f4f8ff", rough=1.0), "#f4f8ff", see=0.5, soft=True)
     kept["puff_mat"] = puff_mat
     kept["puffs"] = []
-    for i, (seg, base) in enumerate((((0.0, 0.0, 11.5), (0.0, 0.0, 12.0)), ((0.0, 0.0, 0.4), (0.0, 0.0, -0.4)))):
+    for i, (seg, base) in enumerate((((1.75, 0.0, 10.8), (1.75, 0.0, 10.8)), ((-1.75, 0.0, 0.6), (-1.75, 0.0, 0.6)))):  # radial, on opposite hull sides
         o = _ball(stage, "s023_puff%d" % i, (0.0, 0.0, 0.0), (0.5, 0.5, 0.9), puff_mat)
         o.parent = body
         o.location = base
@@ -120,6 +120,9 @@ def dress(stage):
         m = stage.glow("s023_beacon%d" % i, world.CYAN, 0.0, lights=False)
         kept["beacons"].append(m)
         _ball(stage, "s023_beaconb%d" % i, p, (0.32, 0.32, 0.32), m)
+        _box_h = stage.shape("s023_beaconhouse%d" % i, np.array([[-0.3, -0.3, 0], [0.3, -0.3, 0], [0.3, 0.3, 0], [-0.3, 0.3, 0], [-0.3, -0.3, 0.5], [0.3, -0.3, 0.5], [0.3, 0.3, 0.5], [-0.3, 0.3, 0.5]], float), np.array([[0, 1, 2], [0, 2, 3], [4, 6, 5], [4, 7, 6], [0, 4, 5], [0, 5, 1], [1, 5, 6], [1, 6, 2], [2, 6, 7], [2, 7, 3], [3, 7, 4], [3, 0, 4]]), material=stage.paint("s023_house", "#6d737c", rough=0.6, metal=0.6))
+        _box_h.location = (p[0], p[1], p[2] - 0.45)
+        kept.setdefault("beacon_balls", []).append(stage.thing("s023_beaconb%d" % i))
 
 
 def _ball(stage, name, centre, radii, material):
@@ -143,7 +146,7 @@ def _ball(stage, name, centre, radii, material):
 
 
 def act(t):
-    return dict(at=(14.0, 10.0, -36.0), heading=0.0)  # crew inside the hull during the flip
+    return dict(at=(14.0, 10.0, -52.0), heading=0.0)  # crew parked under the plain, hidden (never floating by the hull)
 
 
 def tick(stage, t):
@@ -163,7 +166,7 @@ def tick(stage, t):
         stage.glows(kept["plume_mat"], 3.2 * burn)
     # Attitude puffs alternate at nose/tail during the flip.
     for i, o in enumerate(kept["puffs"]):
-        on = mf.bump(f, 76 + i * 26, 10) + mf.bump(f, 96 + i * 26, 10)
+        on = mf.bump(f, 70 + i * 26, 12) + mf.bump(f, 92 + i * 26, 12)
         s = max(0.001, min(1.0, on) * 2.2)
         o.scale = (s, s, s)
     # Beacons blink on in sequence f312+, pulsing on the 30-frame grid.
@@ -171,3 +174,6 @@ def tick(stage, t):
         on = fx.smooth(f, 312 + 16 * i, 8)
         pulse = 0.7 + 0.6 * math.exp(-3.0 * (((f + 30 * i) % 30) / 30.0))
         stage.glows(m, 2.4 * on * pulse)
+    for i, b in enumerate(kept.get("beacon_balls", [])):
+        _s = max(0.001, fx.smooth(f, 312 + 16 * i, 8))
+        b.scale = (_s, _s, _s)  # glow orb grows from its grey housing (no black holes before f312)

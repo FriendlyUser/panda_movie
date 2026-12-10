@@ -80,12 +80,17 @@ def dress(stage):
         _a2, _b2 = _i, (_i + 1) % _segs
         _ct.append([_a2, _b2, _b2 + _segs]); _ct.append([_a2, _b2 + _segs, _a2 + _segs])
     booster = stage.shape("s020_booster", np.array(_cv, float), np.array(_ct), material=bmat)
-    booster.location = (7.0, 3.0, 0.5)
+    booster.location = (7.0, 3.0, -5.5)  # mounted BELOW the hull, top flush at the rocket base (z=0.5)
+    _capb = stage.shape("s020_boostercap", np.array([(2.3 * math.cos(a), 2.3 * math.sin(a), 0.02) for a in np.linspace(0, 2 * math.pi, 18, endpoint=False)] + [(0, 0, 0.02)], float), np.array([[i, 18, (i + 1) % 18] for i in range(18)]), material=bmat)
+    _capb.location = (0.0, 0.0, 0.0)
+    _capb.parent = booster
     kept["booster"] = booster
     # Boiling dust deck: big soft amber cloud ellipsoids below/around the pad.
     dmat = props._chalky(stage.paint("s020_deck", "#c9a86a", rough=1.0), "#c9a86a", see=0.55, soft=True)
     kept["deck"] = []
-    for i, p in enumerate(((2.0, 6.0, -6.0), (9.0, -2.0, -9.0), (-4.0, -4.0, -7.0), (13.0, 7.0, -11.0), (5.0, 10.0, -8.0))):
+    _slab = _ball(stage, "s020_deckslab", (8.0, 14.0, -3.0), (30.0, 26.0, 2.5), dmat)  # one great boiling deck surface filling the lower frame
+    kept["deck"].append((_slab, (8.0, 14.0, -3.0)))
+    for i, p in enumerate(((2.0, 6.0, 0.5), (9.0, -2.0, 1.5), (13.0, 7.0, 2.0))):  # boiling puffs on top of the slab
         kept["deck"].append((_ball(stage, "s020_deck%d" % i, p, (6.0, 4.0, 1.3), dmat), p))
     # First star, upper sky (scales in at f90 and stays).
     star = _ball(stage, "s020_star", (22.0, 34.0, 36.0), (0.35, 0.35, 0.35),
@@ -97,9 +102,9 @@ def dress(stage):
     plume = _ball(stage, "s020_plume", (7.0, 3.0, 2.0), (1.6, 1.6, 2.2), kept["plume_mat"])
     kept["plume"] = plume
     # Spark ring at the booster locks.
-    kept["sparks"] = fx.burst(60, 23, (7.0, 3.0, 11.6), speed=1.4, up=0.4, spread=1.2,  # at the separation seam (booster top at f114)
-                                size=(0.02, 0.05), life=(0.4, 1.0))
-    kept["spark_mat"] = props._chalky(stage.paint("s020_spark", "#ffe9b0", rough=1.0), "#ffe9b0", see=0.6, soft=True)
+    kept["sparks"] = fx.burst(60, 23, (7.0, 3.0, 5.6), speed=1.4, up=0.4, spread=1.2,  # at the separation seam (booster top at f114, flush with hull base)
+                                size=(0.12, 0.25), life=(0.4, 1.0))
+    kept["spark_mat"] = stage.glow("s020_spark", "#ffe9b0", 1.8, lights=False)  # glowing motes, readable at distance
     wt = stage.scene.world.node_tree
     kept["bg"] = wt.nodes.get("Background")
 
@@ -130,18 +135,18 @@ def tick(stage, t):
     peel = fx.smooth(f, 114, 20)
     fall = 12.0 * (fx.smooth(f, 156, 100) ** 2) if f > 114 else 0.0  # tumbles away down toward the receding deck
     booster.location = (7.0 - 2.5 * fx.smooth(f, 180, 90), 3.0 - 3.5 * fx.smooth(f, 180, 90),
-                        0.5 + lift * (1.0 - peel) + _lift(114) * peel - fall)
+                        -5.5 + lift * (1.0 - peel) + _lift(114) * peel - fall)
     booster.rotation_euler = (math.radians(70.0) * peel, 0.0, math.radians(40.0) * peel)
     # Dust deck boils early, thins as the sky clears.
     thin = 1.0 - 0.55 * fx.smooth(f, 54, 90)
     for i, (o, p) in enumerate(kept["deck"]):
-        o.location = (p[0] + 0.8 * math.sin(2 * math.pi * t / 9.0 + i * 1.7), p[1] + 0.5 * math.sin(2 * math.pi * t / 11.0 + i), p[2] + 0.3 * math.sin(2 * math.pi * t / 7.0 + i) - 6.0 * fx.smooth(f, 90, 140))  # deck recedes down as we climb
+        o.location = (p[0] + 0.8 * math.sin(2 * math.pi * t / 9.0 + i * 1.7), p[1] + 0.5 * math.sin(2 * math.pi * t / 11.0 + i), p[2] + 0.3 * math.sin(2 * math.pi * t / 7.0 + i) - 4.0 * fx.smooth(f, 54, 160))  # deck recedes downward from f54 as we climb
         o.scale = (thin * (1.0 + 0.08 * math.sin(2 * math.pi * t / 5.0 + i)),) * 3
     # Plume: punches through the deck, pales and widens, drains away by f228.
     plume = kept["plume"]
     pw = fx.smooth(f, 0, 40) * (1.0 - fx.smooth(f, 200, 40))
     plume.location = (7.0, 3.0, 2.0 + lift * 0.8)
-    plume.scale = (0.4 + 1.6 * pw, 0.4 + 1.6 * pw, 0.5 + 1.2 * pw)
+    plume.scale = (0.001 + 2.0 * pw, 0.001 + 2.0 * pw, 0.001 + 1.7 * pw)  # fully extinguished by f228 (no grey balloon)
     stage.glows(kept["plume_mat"], 1.8 * pw)
     # Spark ring at the locks (f114).
     dt = t - 114 / 24.0

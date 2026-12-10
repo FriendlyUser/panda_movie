@@ -24,7 +24,7 @@ STILLS = (0.50, 3.75, 7.50, 12.00, 16.00, 22.40)
 CAM_A = np.array([-13.0, -17.0, -43.8])
 LOOK_A = np.array([3.0, 4.0, -42.8])
 ARK_AT = np.array([-9.0, 5.0, -47.0])  # on the real plain (z=-48)
-PAO_RAMP = np.array([-6.25, 4.1, -46.2])  # standing on the ramp surface, mid-descent
+PAO_RAMP = np.array([-6.25, 4.1, -46.08])  # standing on the ramp surface (feet flush, no clip)
 
 
 def _ball(stage, name, centre, radii, material):
@@ -54,7 +54,7 @@ def camera(t):
     push = fx.smooth(f, 180, 240)
     tilt = fx.smooth(f, 420, 119)
     at = CAM_A + np.array([2.2 * push, 3.2 * push, 0.5 * push])
-    look_base = LOOK_A * (1.0 - push) + np.array([-6.3, 3.9, -45.0]) * push  # push lands on Pao at the ramp
+    look_base = LOOK_A * (1.0 - push) + np.array([-4.5, 4.2, -44.0]) * push  # push lands near Pao; Earth stays upper-right
     look = look_base + np.array([0.0, 0.0, 2.0 * tilt])  # then tilts up to frame + Earth, Pao low in frame
     return dict(at=tuple(at), look=tuple(look), lens=28.0, blur=0.45)
 
@@ -88,10 +88,10 @@ def dress(stage):
         _pad.location = (2.7 * math.cos(_A), 2.7 * math.sin(_A), 0.15)
         _pad.rotation_euler = (0.0, 0.0, _A)
         _pad.parent = ark
-    for _rz in (3.2, 6.8):
+    for _ri, _rz in enumerate((3.2, 6.8)):
         from .lunar_flip_burn import _tube_mesh as _ring_mesh
         _rv, _rt = _ring_mesh((0.0, 0.0, 0.0), 2.08, 0.18, segs=36)
-        _ring = stage.shape("s024_ring", _rv, _rt, material=_finm)
+        _ring = stage.shape("s024_ring%d" % _ri, _rv, _rt, material=_finm)
         _ring.location = (0.0, 0.0, _rz)
         _ring.parent = ark
     _box(stage, "s024_arkdoor", ARK_AT + np.array([1.55, -0.9, 2.2]), (0.18, 1.1, 2.2),
@@ -117,12 +117,12 @@ def dress(stage):
     for i, x in enumerate((7.0, 12.0, 18.0, 23.0)):
         _box(stage, "s024_girder%d" % i, np.array([float(x), 8.0, -39.5]), (0.4, 0.4, 15.0), steel)
     _box(stage, "s024_beam", np.array([15.0, 8.0, -33.5]), (20.0, 0.4, 0.4), steel)
-    for _rz in (-38.0, -41.5):  # horizontal ring purlins tying the arcs
-        _cs, _ts = props._tube([(15.0 + 10.5 * math.cos(a), 8.0 + 10.5 * math.sin(a) * 0.0, _rz) for a in np.linspace(0, 2 * math.pi, 25)], 0.12, around=8)
-        stage.shape("s024_purlin", _cs, _ts, material=steel)
+    for _pi, _rz in enumerate((-38.0, -41.5)):  # horizontal ring purlins tying the arcs
+        _cs, _ts = props._tube([(15.0 + 10.5 * math.cos(a), 8.0 + 10.5 * math.sin(a), _rz) for a in np.linspace(0, 2 * math.pi, 25)], 0.12, around=8)
+        stage.shape("s024_purlin%d" % _pi, _cs, _ts, material=steel)
     # Crane jib silhouette over the frame.
     _box(stage, "s024_jib", np.array([17.0, 8.0, -31.5]), (11.0, 0.3, 0.3), steel)
-    _box(stage, "s024_jibmast", np.array([21.0, 8.0, -35.0]), (0.3, 0.3, 12.0), steel)
+    _box(stage, "s024_jibmast", np.array([21.0, 8.0, -38.0]), (0.3, 0.3, 20.0), steel)  # grounded on the plain
     kept["weld_mats"] = []
     for i, p in enumerate(((12.0, 8.0, -38.6), (18.0, 8.0, -38.6), (9.0, 8.0, -41.8))):
         m = stage.glow("s024_weld%d" % i, "#bfe0ff", 0.0, lights=False)
@@ -147,7 +147,7 @@ def dress(stage):
     # Boot prints appearing along his path (scale in sequentially in tick).
     kept["prints"] = []
     for i in range(6):
-        pr = _ball(stage, "s024_print%d" % i, (-5.4 - 0.14 * i, 2.9 + 0.2 * i, -47.95), (0.16, 0.24, 0.03),
+        pr = _ball(stage, "s024_print%d" % i, (-5.3 - 0.18 * i, 2.8 + 0.24 * i, -47.95), (0.13, 0.19, 0.03),
                    stage.paint("s024_printm", "#6e6a62", rough=1.0))
         pr.scale = (0.001, 0.001, 0.001)
         kept["prints"].append(pr)
@@ -161,12 +161,12 @@ def act(t):
     step_out = fx.smooth(f, 180, 40)
     down = fx.smooth(f, 450, 60)
     # Hatch -> ramp top -> down into the dust (all pure functions of f).
-    at = np.array([-7.35, 4.05, -44.55]) * (1.0 - step_out) + PAO_RAMP * step_out
+    at = np.array([-8.5, 4.4, -44.8]) * (1.0 - step_out) + PAO_RAMP * step_out  # starts deep inside the hull
     at = at * (1.0 - down) + np.array([-5.2, 2.6, -47.9]) * down
-    pose = dict(moves.alive(t, seed=24), at=tuple(at), heading=115.0)  # inside the hull until f180 (hidden by the hull mesh)
+    pose = dict(moves.alive(t, seed=24), at=tuple(at), heading=155.0)  # 3/4 toward camera/Earth: helmeted face reads  # inside the hull until f180 (hidden by the hull mesh)
     look_up = fx.smooth(f, 270, 30)
     pose["head_nod"] = pose.get("head_nod", 0.0) - 30.0 * look_up - 14.0 * fx.smooth(f, 360, 30)
-    pose["head_yaw"] = pose.get("head_yaw", 0.0) + 16.0 * fx.smooth(f, 360, 30)
+    pose["head_yaw"] = pose.get("head_yaw", 0.0) + 30.0 * fx.smooth(f, 270, 30) * (1.0 - fx.smooth(f, 440, 20))  # turns his face to us as he looks up
     reach = fx.smooth(f, 360, 30) * (1.0 - fx.smooth(f, 440, 20))
     if reach > 0.01:
         pose["arm_r"] = mf.arm(70.0 * reach + 8.0, 30.0 * reach + 8.0, 10.0, 12.0)
@@ -184,7 +184,7 @@ def tick(stage, t):
     # Ballistic dust falls fast in vacuum (strong pull, short life).
     dt = t - 6 / 24.0  # burst born f6 so arcs already show on the 0.50 s still
     if dt > 0:
-        places, there = fx.fly(kept["dust"], dt, pull=6.0, floor=0.05)
+        places, there = fx.fly(kept["dust"], dt, pull=6.0, floor=-47.95)  # the plain surface (was 0.05: 48 m up in the air)
         if np.any(there):
             thing = props._motes(stage, "s024_dust", places[there], fx.fade(kept["dust"], dt)[there],
                                  material=kept["dust_mat"], round_=True)

@@ -26,7 +26,7 @@ LOOK_A = np.array([6.5, 2.5, 3.4])
 
 
 def _ball(stage, name, centre, radii, material):
-    rings, segs = 7, 14
+    rings, segs = 10, 24
     verts = []
     for j in range(rings + 1):
         phi = math.pi * j / rings
@@ -104,7 +104,7 @@ def dress(stage):
                               size=(0.03, 0.12), life=(1.2, 2.8))
     kept["dust_mat"] = props._chalky(stage.paint("s018_dust", "#c9a86a", rough=1.0), "#c9a86a", see=0.4, soft=True)
     for o in list(stage.scene.objects):
-        if "crown" in o.name.lower() or "plate_04" in o.name:
+        if "crown" in o.name.lower() or "plate_04" in o.name or "tankfrost" in o.name:
             o.hide_render = o.hide_viewport = True  # crown/plate clutter beside the pad in this shot
     stage.lamp(at=(7.0, -1.0, 3.0), strength=0, colour="#ffb347", size=0.8, name="s018_ignlamp")
     kept["rocket_objs"] = [o for o in stage.scene.objects if o.name.startswith("rocket") or o.name.startswith("porthole")]
@@ -119,20 +119,22 @@ def tick(stage, t):
         o.location = (h[0], h[1], h[2] + lift)
     # Plume growth: spark f48, roar f96 filling trench, rides with the rocket.
     grow = fx.smooth(f, 48, 48)
-    stage.glows(kept["plume_mat"], 3.0 * fx.smooth(f, 48, 10))
-    stage.glows(kept["trench_glow_mat"], 3.5 * fx.smooth(f, 48, 20))
+    _decay = 1.0 - fx.smooth(f, 200, 35)  # plume/bloom die away as the Ark clears
+    stage.glows(kept["plume_mat"], 1.7 * fx.smooth(f, 48, 10))
+    stage.glows(kept["trench_glow_mat"], 2.2 * fx.smooth(f, 48, 20) * (1.0 - 0.7 * fx.smooth(f, 210, 30)))
     _il = stage.thing("s018_ignlamp")
     if _il is not None:
         _il.data.energy = 220.0 * fx.smooth(f, 48, 48)  # real firelight on rocket + gantry
     for jet, sx in kept.get("jets", []):
-        jet.scale = (0.001 + 1.9 * grow, 0.001 + 1.5 * grow, 0.001 + 1.3 * grow)
+        jet.scale = (0.001 + 1.9 * grow * _decay, 0.001 + 1.5 * grow * _decay, 0.001 + 1.3 * grow * _decay)
         jet.location = (7.0 + sx * (2.2 + 2.6 * grow), -0.6, 0.7)
     tongue = kept["tongue"]
     tongue.location = (7.0, 3.0, 0.8 + lift - 0.8 * grow)  # anchored to the bell, tongue hanging below it
     tongue.scale = (0.001 + 1.4 * grow, 0.001 + 1.4 * grow, 0.001 + 1.3 * grow)
     bloom = kept["bloom"]
     bloom.location = (7.0, 1.2, 0.7)  # bloom stays in the trench; only the tongue rides the rocket
-    bloom.scale = (0.001 + 2.4 * grow, 0.001 + 2.4 * grow, 0.001 + 1.2 * grow)
+    _decay = 1.0 - fx.smooth(f, 200, 35)  # plume/bloom die away as the Ark clears
+    bloom.scale = (0.001 + 2.4 * grow * _decay, 0.001 + 2.4 * grow * _decay, 0.001 + 1.2 * grow * _decay)
     # Clamps snap free at f120 and recoil with a dying overshoot.
     rec = fx.smooth(f, 120, 10)
     for arm, sx in kept["clamps"]:
