@@ -79,7 +79,7 @@ def camera(t):
     """Slow arc around the bank, then tilt up toward the crack as the ribbon lifts."""
     f = t * 24.0
     k = fx.smooth(f, 0, 389)
-    at = np.array([12.2, -33.8, BG + 1.6]) * (1.0 - k) + np.array([12.6, -30.8, BG + 1.7]) * k
+    at = np.array([12.2, -33.8, BG + 1.6]) * (1.0 - k) + np.array([12.2, -32.6, BG + 1.8]) * k  # arc ends further south: bell stays right of knot at f300 (NEON)
     lk = fx.smooth(f, 240, 120)
     bank3 = np.array([8.9, -31.0, BG + 0.8])  # includes Pao approach in frame at ribbon_found
     look = bank3 * (1.0 - lk) + (bank3 + (IMPACT - KNOT) * 0.03) * lk  # late tilt-up along ribbon, head stays in frame

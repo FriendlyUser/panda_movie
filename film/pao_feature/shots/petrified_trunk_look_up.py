@@ -19,7 +19,7 @@ SET = "dome"
 CUES = {"trunk_tilt": 0.000, "dark_loft": 6.250, "hopeless_sigh": 12.000}
 STILLS = (0.00, 6.25, 12.00,)
 
-PAO_AT = (1.8, -7.5, terrain.ground(1.8, -7.5))  # SE of trunk base (continuous north from S061 bank)
+PAO_AT = (2.6, -6.8, terrain.ground(2.6, -6.8))  # E of trunk base, clear of low spiral-ramp overhang
 
 
 def camera(t):
@@ -28,7 +28,7 @@ def camera(t):
     k = fx.smooth(f, 0, 320)
     pass  # camera fixed SE low (return below); tilt is in look only
     look = np.array([0.0, 0.0, 2.6]) * (1.0 - k) + np.array([0.0, -2.0, 44.0]) * k  # tilt along trunk axis; base look above ramp deck
-    return dict(at=(4.5, -12.0, terrain.ground(4.5, -12.0) + 1.3), look=tuple(look), lens=24.0, blur=0.35)  # spec 24mm low SE: face at base, tilt up axis to loft
+    return dict(at=(7.5, -11.0, terrain.ground(7.5, -11.0) + 1.4), look=tuple(look), lens=24.0, blur=0.35)  # spec 24mm low ESE: ramp clear of Pao, tilt up axis to loft
 
 
 def dress(stage):
@@ -41,7 +41,7 @@ def act(t):
     """Face at the base looking up, eyes search the dark loft, mouth opens, sighs and lowers his head."""
     f = t * 24.0
     pose = dict(moves.alive(t, seed=62), at=PAO_AT, heading=130.0, yaw=0.0)  # facing NE up trunk: 3/4 upturned face from SE camera (NEON)
-    pose["head_nod"] = pose.get("head_nod", 0.0) - 26.0 * fx.smooth(f, 0, 50) + 20.0 * fx.smooth(f, 271, 50)
+    pose["head_nod"] = pose.get("head_nod", 0.0) - 14.0 - 12.0 * fx.smooth(f, 0, 50) + 20.0 * fx.smooth(f, 271, 50)  # already tilted up at f0 (NEON)
     search = fx.smooth(f, 191, 15) * (1.0 - fx.smooth(f, 262, 15))
     pose["head_yaw"] = 20.0 * math.sin((f - 191) * 0.3) * search
     pose["mouth"] = 0.25 * mf.bump(f, 240, 24) + 0.2 * mf.bump(f, 290, 20)  # mouth opens slightly, then the sigh

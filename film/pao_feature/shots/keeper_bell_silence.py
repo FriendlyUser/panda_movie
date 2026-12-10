@@ -110,7 +110,7 @@ def act(t):
     pose["arm_l"] = mf.mix(pose.get("arm_l", mf.arm(8, 10, 0, 10)), mf.arm(55, 48, 16, 20), nudge)  # camera-side arm_l nudges bell (NEON rig-side fix)
     pose["head_nod"] = pose.get("head_nod", 0.0) + 10.0 * nudge
     cup = mf.bump(f, 88, 40)  # ear-cup peaks ON the f108 cue still
-    pose["arm_l"] = mf.mix(pose.get("arm_l", mf.arm(8, 10, 0, 10)), mf.arm(62, 18, 34, 28), cup)  # camera-side arm_l cups the ear visibly
+    pose["arm_l"] = mf.mix(pose.get("arm_l", mf.arm(8, 10, 0, 10)), mf.arm(125, -15, 20, 28), cup)  # paw lifted beside ear (NEON: high raised, deep bend within checker limit 30)
     pose["head_tilt"] = 12.0 * cup
     west = fx.smooth(f, 181, 15) * (1.0 - fx.smooth(f, 215, 15))  # ear swivels toward where Twiga might be
     east = fx.smooth(f, 221, 15) * (1.0 - fx.smooth(f, 256, 15))  # then toward Frankie
