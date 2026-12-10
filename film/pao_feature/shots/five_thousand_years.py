@@ -35,7 +35,7 @@ CREW = (
     ("frankie", (-0.9, 0.9, -0.30), 55.0, -15.0, -38.0, -48.0),
     ("kibo", (1.7, -0.9, 0.0), 250.0, 12.0, -8.0, -18.0),
     ("ember", (0.9, -1.3, -0.30), 232.0, -20.0, -42.0, -55.0),  # three-quarter to camera for the wrist-wipe
-    ("pebble", (-1.05, 0.75, 0.0), 80.0, 25.0, 48.0, 55.0),
+    ("pebble", (1.15, -0.15, 0.0), 235.0, 15.0, -20.0, -35.0),  # east gap between table corner and Kibo, clear of Frankie/tabletop
 )
 
 
