@@ -133,7 +133,7 @@ def tick(stage, t):
     # Stray cyan crayon: spins off the edge f83-126, caught and tucked back f126-154.
     stray = kept["stray"]
     edge = np.array([bx + 0.42, 0.12, bz + 0.28])  # spins off the RIGHT edge toward Kibo, camera-side
-    paw = np.array([0.78, 0.50, 1.36])  # Kibo's catching paw point
+    paw = np.array([0.66, 0.22, 1.32])  # in the open gap clear of Kibo's torso: catch reads at f144
     home_in = np.array([bx - 0.06, BOX_HOME[1], bz + 0.05])  # left-of-centre slot, camera-lit at 8.50 s
     if f < 83:
         stray.location = tuple(home_in + np.array([0.02 * math.sin(f * 2.0), 0.0, 0.0]))
