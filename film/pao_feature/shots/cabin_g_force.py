@@ -21,7 +21,7 @@ CUES = {"g_force_push": 0.000, "box_slides": 2.000, "kibo_catch": 4.000, "crayon
 STILLS = (0.00, 2.00, 4.00, 6.00, 8.50)
 
 PAO_AT = (0.0, 1.05, 0.55)
-KIBO_AT = (1.05, 0.78, 0.30)
+KIBO_AT = (0.85, 0.45, 0.30)
 BOX_HOME = np.array([0.58, 0.38, 1.02])
 CAM_A = np.array([0.75, -1.7, 1.55])
 LOOK_A = np.array([0.05, 0.9, 1.25])
@@ -120,7 +120,7 @@ def tick(stage, t):
     slide = fx.smooth(f, 42, 41)
     hook = fx.smooth(f, 84, 16)  # stays hooked back (no decay slide-back)
     rattle = 0.008 * math.sin(f * 2.7) * fx.smooth(f, 42, 10) * (1.0 - fx.smooth(f, 120, 16))
-    bx = BOX_HOME[0] - 0.52 * slide + 0.20 * hook
+    bx = BOX_HOME[0] - 0.38 * slide + 0.20 * hook  # limited slide: box stays within paw reach
     bz = BOX_HOME[2] + abs(rattle)
     cbox = kept["cbox"]
     cbox.location = (bx, BOX_HOME[1], bz)

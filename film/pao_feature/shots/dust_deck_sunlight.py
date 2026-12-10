@@ -19,8 +19,8 @@ SET = "ark_yard"
 CUES = {"dust_break": 1.000, "first_star": 3.750, "booster_fires": 5.000, "peel_away": 6.500, "silent_height": 9.500}
 STILLS = (1.00, 3.75, 5.00, 6.50, 9.50)
 
-CAM_A = np.array([-14.0, -20.0, 10.0])
-LOOK_A = np.array([7.0, 3.0, 12.0])
+CAM_A = np.array([-26.0, -34.0, 16.0])  # wider: nose + separating booster both framed f0-269
+LOOK_A = np.array([7.0, 3.0, 6.0])
 
 
 def _ball(stage, name, centre, radii, material):
@@ -102,7 +102,7 @@ def dress(stage):
     plume = _ball(stage, "s020_plume", (7.0, 3.0, 2.0), (1.6, 1.6, 2.2), kept["plume_mat"])
     kept["plume"] = plume
     # Spark ring at the booster locks.
-    kept["sparks"] = fx.burst(60, 23, (7.0, 3.0, 5.6), speed=1.4, up=0.4, spread=1.2,  # at the separation seam (booster top at f114, flush with hull base)
+    kept["sparks"] = fx.burst(60, 23, (7.0, 3.0, 5.6), speed=2.2, up=0.4, spread=3.2,  # wide ring outside the plume radius, at the seam
                                 size=(0.12, 0.25), life=(0.4, 1.0))
     kept["spark_mat"] = stage.glow("s020_spark", "#ffe9b0", 1.8, lights=False)  # glowing motes, readable at distance
     wt = stage.scene.world.node_tree
@@ -144,7 +144,7 @@ def tick(stage, t):
         o.scale = (thin * (1.0 + 0.08 * math.sin(2 * math.pi * t / 5.0 + i)),) * 3
     # Plume: punches through the deck, pales and widens, drains away by f228.
     plume = kept["plume"]
-    pw = fx.smooth(f, 0, 40) * (1.0 - fx.smooth(f, 200, 40))
+    pw = fx.smooth(f, 0, 40) * (1.0 - fx.smooth(f, 186, 38)) * (1.0 - 0.85 * mf.bump(f, 114, 12))  # dies by f224; dips as sparks fire
     plume.location = (7.0, 3.0, 2.0 + lift * 0.8)
     plume.scale = (0.001 + 2.0 * pw, 0.001 + 2.0 * pw, 0.001 + 1.7 * pw)  # fully extinguished by f228 (no grey balloon)
     stage.glows(kept["plume_mat"], 1.8 * pw)

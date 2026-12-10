@@ -21,10 +21,10 @@ SET = "moon"
 CUES = {"pads_bite": 0.500, "ramp_lowers": 3.750, "pao_at_hatch": 7.500, "dome_frame": 12.000, "earth_overhead": 16.000}
 STILLS = (0.50, 3.75, 7.50, 12.00, 16.00, 22.40)
 
-CAM_A = np.array([-13.0, -17.0, -43.8])
-LOOK_A = np.array([3.0, 4.0, -42.8])
-ARK_AT = np.array([-9.0, 5.0, -47.0])  # on the real plain (z=-48)
-PAO_RAMP = np.array([-6.25, 4.1, -46.08])  # standing on the ramp surface (feet flush, no clip)
+CAM_A = np.array([-13.0, -17.0, -44.8])
+LOOK_A = np.array([3.0, 4.0, -43.8])
+ARK_AT = np.array([-9.0, 5.0, -48.0])  # seated on the real plain (z=-48): pads grounded
+PAO_RAMP = np.array([-6.25, 4.1, -47.0])  # standing on the ramp surface (feet flush, no clip)
 
 
 def _ball(stage, name, centre, radii, material):
@@ -54,7 +54,7 @@ def camera(t):
     push = fx.smooth(f, 180, 240)
     tilt = fx.smooth(f, 420, 119)
     at = CAM_A + np.array([2.2 * push, 3.2 * push, 0.5 * push])
-    look_base = LOOK_A * (1.0 - push) + np.array([-4.5, 4.2, -44.0]) * push  # push lands near Pao; Earth stays upper-right
+    look_base = LOOK_A * (1.0 - push) + np.array([-4.5, 4.2, -45.0]) * push  # push lands near Pao; Earth stays upper-right
     look = look_base + np.array([0.0, 0.0, 2.0 * tilt])  # then tilts up to frame + Earth, Pao low in frame
     return dict(at=tuple(at), look=tuple(look), lens=28.0, blur=0.45)
 
@@ -75,6 +75,10 @@ def dress(stage):
     _av, _at = _ark_mesh((0.0, 0.0, 0.0), 2.0, 10.0, segs=36)
     ark = stage.shape("s024_ark", _av, _at, material=hull)
     ark.location = tuple(ARK_AT)
+    _nosev = [(2.0 * math.cos(a), 2.0 * math.sin(a), 0.0) for a in np.linspace(0, 2 * math.pi, 24, endpoint=False)] + [(0.0, 0.0, 3.4)]
+    _nose = stage.shape("s024_nose", np.array(_nosev, float), np.array([[i, (i + 1) % 24, 24] for i in range(24)]), material=hull)
+    _nose.location = (0.0, 0.0, 10.0)
+    _nose.parent = ark  # nose cone matching S023's Ark silhouette
     kept["ark"] = ark
     # Ark fins, hull rings and landing pads (parented to the ark shape).
     _finm = stage.paint("s024_finm", "#8a8f96", rough=0.45, metal=0.7)
@@ -112,7 +116,7 @@ def dress(stage):
     # Half-built Dome-04 frame: rising arcs + girders + gold work lamps, frame right.
     steel = stage.paint("s024_frame", "#7d838c", rough=0.45, metal=0.85)
     for i, (r, cx) in enumerate(((13.0, 13.0), (18.0, 14.0), (23.0, 16.0))):  # monumental arcs ~23 m radius
-        _cs, _ts = props._tube([(cx + r * math.cos(a), 8.0, r * math.sin(a) - 47.0) for a in np.linspace(0.15, math.pi - 0.15, 25)], 0.16, around=8)
+        _cs, _ts = props._tube([(cx + r * math.cos(a), 8.0, r * math.sin(a) - 48.2) for a in np.linspace(0.0, math.pi, 25)], 0.16, around=8)  # feet buried at the plain
         stage.shape("s024_arc%d" % i, _cs, _ts, material=steel)
     for i, x in enumerate((7.0, 12.0, 18.0, 23.0)):
         _box(stage, "s024_girder%d" % i, np.array([float(x), 8.0, -39.5]), (0.4, 0.4, 15.0), steel)
@@ -161,12 +165,12 @@ def act(t):
     step_out = fx.smooth(f, 180, 40)
     down = fx.smooth(f, 450, 60)
     # Hatch -> ramp top -> down into the dust (all pure functions of f).
-    at = np.array([-8.5, 4.4, -44.8]) * (1.0 - step_out) + PAO_RAMP * step_out  # starts deep inside the hull
-    at = at * (1.0 - down) + np.array([-5.2, 2.6, -47.9]) * down
-    pose = dict(moves.alive(t, seed=24), at=tuple(at), heading=155.0)  # 3/4 toward camera/Earth: helmeted face reads  # inside the hull until f180 (hidden by the hull mesh)
+    at = np.array([-8.5, 4.4, -45.6]) * (1.0 - step_out) + PAO_RAMP * step_out  # starts deep inside the hull
+    at = at * (1.0 - down) + np.array([-5.2, 2.6, -47.95]) * down
+    pose = dict(moves.alive(t, seed=24), at=tuple(at), heading=15.0)  # 3/4 toward camera: helmeted face + vial read  # 3/4 toward camera/Earth: helmeted face reads  # inside the hull until f180 (hidden by the hull mesh)
     look_up = fx.smooth(f, 270, 30)
     pose["head_nod"] = pose.get("head_nod", 0.0) - 30.0 * look_up - 14.0 * fx.smooth(f, 360, 30)
-    pose["head_yaw"] = pose.get("head_yaw", 0.0) + 30.0 * fx.smooth(f, 270, 30) * (1.0 - fx.smooth(f, 440, 20))  # turns his face to us as he looks up
+    pose["head_yaw"] = pose.get("head_yaw", 0.0) + 12.0 * fx.smooth(f, 270, 30) * (1.0 - fx.smooth(f, 440, 20))
     reach = fx.smooth(f, 360, 30) * (1.0 - fx.smooth(f, 440, 20))
     if reach > 0.01:
         pose["arm_r"] = mf.arm(70.0 * reach + 8.0, 30.0 * reach + 8.0, 10.0, 12.0)
