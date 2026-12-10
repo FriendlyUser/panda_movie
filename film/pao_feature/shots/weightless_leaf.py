@@ -75,8 +75,8 @@ def dress(stage):
     kept["buckle"].visible_shadow = False
     # The bamboo leaf (built at origin, drifted in tick).
     leaf_mat = stage.glow("s021_leaf", "#7fe08a", 1.1, lights=False)
-    leaf = stage.shape("s021_leaf", np.array([[0, 0, 0], [0.05, 0.01, 0.13], [0.015, 0.02, 0.24], [-0.04, 0.01, 0.10]], float),
-                       np.array([[0, 1, 2], [0, 2, 3]]), material=leaf_mat)
+    leaf = stage.shape("s021_leaf", np.array([[0, 0, 0], [0.05, 0.01, 0.10], [0.035, 0.015, 0.20], [0, 0.02, 0.28], [-0.035, 0.015, 0.20], [-0.05, 0.01, 0.10], [0, 0.03, 0.14]], float),
+                       np.array([[6, 0, 1], [6, 1, 2], [6, 2, 3], [6, 3, 4], [6, 4, 5], [6, 5, 0]]), material=leaf_mat)
     leaf.visible_shadow = False
     kept["leaf"] = leaf
     # Stars beyond the porthole (upper left of frame through the glass).
@@ -87,11 +87,12 @@ def dress(stage):
               (rng.uniform(-1.6, 1.6), rng.uniform(3.2, 6.0), rng.uniform(1.2, 3.6)),
               (0.035, 0.035, 0.035), star_mat)
     # Soft cabin fill so the weightless drift reads.
-    stage.lamp(at=(0.0, -0.9, 2.4), strength=22, colour="#ffe9c4", size=0.4, name="s021_fill")
+    stage.lamp(at=(1.3, -1.0, 2.8), strength=22, colour="#ffe9c4", size=0.4, name="s021_fill")  # off the porthole axis
     kept["vial_mat"] = stage.glow("s021_vialglow", world.GREEN, 1.4, lights=False)
     from .pebble_seed_jars import _jar
     kept["vial"] = _jar(stage, "s021_vial", (0.1, 0.62, 0.92), (0.1, 0.62, 0.92))
     kept["vial"].scale = (0.7, 0.7, 0.7)
+    kept["vial_seed"] = _ball(stage, "s021_vialseed", (0.1, 0.6, 0.95), (0.035, 0.035, 0.035), kept["vial_mat"])
 
 
 def _leaf_path(f):
@@ -126,8 +127,8 @@ def act(t):
     # Seat release: rises 0.28 m, legs trail, pitch rolls with the tumble.
     pose["at"] = (PAO_AT[0] + 0.10 * math.sin(math.pi * tumble), PAO_AT[1] - 0.25 * lift,
                   PAO_AT[2] + 0.30 * lift + 0.06 * math.sin(2 * math.pi * t / 3.4) * lift)
-    pose["heading"] = 0.0 + 160.0 * tumble
-    pose["head_nod"] = pose.get("head_nod", 0.0) - 55.0 * tumble + 22.0 * fx.smooth(f, 372, 30)
+    pose["heading"] = 360.0 * tumble  # full slow tumble: ends facing camera for pats + gather
+    pose["head_nod"] = pose.get("head_nod", 0.0) - 55.0 * math.sin(math.pi * tumble) + 22.0 * fx.smooth(f, 372, 30)
     # Tracking the leaf cross-eyed before release.
     track = fx.smooth(f, 60, 30) * (1.0 - free)
     pose["head_yaw"] = pose.get("head_yaw", 0.0) + 18.0 * track * math.sin(2 * math.pi * (f - 60) / 70.0)
@@ -173,4 +174,5 @@ def tick(stage, t):
         chest = props._np(stage.socket("chest"))[:3, 3]
         kept["vial"].location = tuple(chest + np.array([0.14, -0.18, -0.04]))
         kept["vial"].rotation_euler = (0.3, 0.0, 0.2)
+        kept["vial_seed"].location = tuple(chest + np.array([0.14, -0.20, 0.0]))
     stage.glows(kept["vial_mat"], 1.0 + 1.2 * math.exp(-3.0 * ((f % 15) / 15.0)))

@@ -60,18 +60,18 @@ def camera(t):
 
 def _lift(f):
     """Rocket rise in metres: groan 1.8 m f144-191, then away out of top frame."""
-    return 1.8 * fx.smooth(f, 144, 48) + 10.0 * fx.smooth(f, 192, 48)
+    return 1.8 * fx.smooth(f, 144, 48) + 22.0 * fx.smooth(f, 192, 48)
 
 
 def dress(stage):
     kept = stage.kept
     # The trench: dark concrete trough across the foreground, lit from within at ignition.
-    _box(stage, "s018_trench", np.array([2.0, -5.0, 0.05]), (18.0, 3.2, 0.5),
+    _box(stage, "s018_trench", np.array([2.0, -5.0, 0.45]), (18.0, 3.2, 0.5),
          stage.paint("s018_trenchm", "#3c3a36", rough=0.95))
     kept["trench_glow_mat"] = stage.glow("s018_trenchglow", "#ffb347", 0.0, lights=False)
     glow_plane = stage.shape("s018_trenchglow", np.array([[-8.0, -1.4, 0], [8.0, -1.4, 0], [8.0, 1.4, 0], [-8.0, 1.4, 0]], float),
                              np.array([[0, 1, 2], [0, 2, 3]]), material=kept["trench_glow_mat"])
-    glow_plane.location = (3.0, -4.2, 0.32)
+    glow_plane.location = (3.0, -4.2, 0.71)  # above the pad top (z=0.50), in the trench rim
     glow_plane.visible_shadow = False
     # Hold-down clamps: steel arms at the rocket base, recoiling at f120.
     clamp_mat = stage.paint("s018_clamp", "#6d737c", rough=0.5, metal=0.75)
@@ -89,7 +89,7 @@ def dress(stage):
     tongue = _ball(stage, "s018_tongue", (7.0, 3.0, 0.9), (0.9, 0.9, 1.1), plume_mat)
     kept["tongue"] = tongue
     bloom = _ball(stage, "s018_bloom", (7.0, 1.2, 0.7), (3.2, 2.6, 0.9),
-                  props._chalky(stage.paint("s018_bloomm", "#ffcf8a", rough=1.0), "#ffcf8a", see=0.8, soft=True))
+                  props._chalky(stage.paint("s018_bloomm", "#ff9f33", rough=1.0), "#ff9f33", see=0.65, soft=True))
     kept["bloom"] = bloom
     # Sideways jets along the trench (both lower corners).
     kept["jets"] = [(_ball(stage, "s018_jet%d" % i, (7.0 + sx * 3.0, -0.6, 0.7), (3.4, 1.3, 0.8), plume_mat), sx)
@@ -103,6 +103,10 @@ def dress(stage):
     kept["dust"] = fx.burst(120, 41, (7.0, 2.0, 0.6), speed=1.6, up=0.9, spread=(4.0, 3.0, 0.4),
                               size=(0.03, 0.12), life=(1.2, 2.8))
     kept["dust_mat"] = props._chalky(stage.paint("s018_dust", "#c9a86a", rough=1.0), "#c9a86a", see=0.4, soft=True)
+    for o in list(stage.scene.objects):
+        if "crown" in o.name.lower() or "plate_04" in o.name:
+            o.hide_render = o.hide_viewport = True  # crown/plate clutter beside the pad in this shot
+    stage.lamp(at=(7.0, -1.0, 3.0), strength=0, colour="#ffb347", size=0.8, name="s018_ignlamp")
     kept["rocket_objs"] = [o for o in stage.scene.objects if o.name.startswith("rocket") or o.name.startswith("porthole")]
     kept["rocket_homes"] = [tuple(o.location) for o in kept["rocket_objs"]]
 
@@ -115,17 +119,20 @@ def tick(stage, t):
         o.location = (h[0], h[1], h[2] + lift)
     # Plume growth: spark f48, roar f96 filling trench, rides with the rocket.
     grow = fx.smooth(f, 48, 48)
-    stage.glows(kept["plume_mat"], 4.2 * fx.smooth(f, 48, 10))
+    stage.glows(kept["plume_mat"], 3.0 * fx.smooth(f, 48, 10))
     stage.glows(kept["trench_glow_mat"], 3.5 * fx.smooth(f, 48, 20))
+    _il = stage.thing("s018_ignlamp")
+    if _il is not None:
+        _il.data.energy = 220.0 * fx.smooth(f, 48, 48)  # real firelight on rocket + gantry
     for jet, sx in kept.get("jets", []):
-        jet.scale = (0.25 + 1.6 * grow, 0.25 + 1.2 * grow, 0.4 + 0.9 * grow)
+        jet.scale = (0.001 + 1.9 * grow, 0.001 + 1.5 * grow, 0.001 + 1.3 * grow)
         jet.location = (7.0 + sx * (2.2 + 2.6 * grow), -0.6, 0.7)
     tongue = kept["tongue"]
-    tongue.location = (7.0, 3.0, 0.9 + lift * 0.55)
-    tongue.scale = (0.3 + 1.1 * grow, 0.3 + 1.1 * grow, 0.3 + 0.9 * grow + 0.10 * lift)
+    tongue.location = (7.0, 3.0, 0.8 + lift - 0.8 * grow)  # anchored to the bell, tongue hanging below it
+    tongue.scale = (0.001 + 1.4 * grow, 0.001 + 1.4 * grow, 0.001 + 1.3 * grow)
     bloom = kept["bloom"]
     bloom.location = (7.0, 1.2, 0.7)  # bloom stays in the trench; only the tongue rides the rocket
-    bloom.scale = (0.3 + 2.1 * grow, 0.3 + 2.1 * grow, 0.4 + 0.8 * grow)
+    bloom.scale = (0.001 + 2.4 * grow, 0.001 + 2.4 * grow, 0.001 + 1.2 * grow)
     # Clamps snap free at f120 and recoil with a dying overshoot.
     rec = fx.smooth(f, 120, 10)
     for arm, sx in kept["clamps"]:

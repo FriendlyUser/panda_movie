@@ -21,7 +21,7 @@ CUES = {"g_force_push": 0.000, "box_slides": 2.000, "kibo_catch": 4.000, "crayon
 STILLS = (0.00, 2.00, 4.00, 6.00, 8.50)
 
 PAO_AT = (0.0, 1.05, 0.55)
-KIBO_AT = (1.12, 0.72, 0.30)
+KIBO_AT = (0.85, 0.45, 0.30)
 BOX_HOME = np.array([0.58, 0.38, 1.02])
 CAM_A = np.array([0.75, -1.7, 1.55])
 LOOK_A = np.array([0.05, 0.9, 1.25])
@@ -118,7 +118,7 @@ def tick(stage, t):
               arm_r_swing=-72.0 * catch1 - 58.0 * catch2, arm_l_swing=-18.0 * catch1)
     # Crayon box: rattles, slides left f42-83, hooked back by Kibo f84-110, then still.
     slide = fx.smooth(f, 42, 41)
-    hook = fx.smooth(f, 84, 16) * (1.0 - fx.smooth(f, 118, 12))
+    hook = fx.smooth(f, 84, 16)  # stays hooked back (no decay slide-back)
     rattle = 0.008 * math.sin(f * 2.7) * fx.smooth(f, 42, 10) * (1.0 - fx.smooth(f, 120, 16))
     bx = BOX_HOME[0] - 0.52 * slide + 0.20 * hook
     bz = BOX_HOME[2] + abs(rattle)
@@ -128,12 +128,12 @@ def tick(stage, t):
     for i, cr in enumerate(kept["crayons"]):
         cr.location = (bx - 0.09 + 0.045 * i + 0.01 * math.sin(f * 3.1 + i * 2.0),
                        BOX_HOME[1] + 0.03 * math.sin(f * 2.3 + i),
-                       bz + 0.13 + 0.006 * math.sin(f * 3.7 + i * 1.7))
+                       bz + 0.05 + 0.006 * math.sin(f * 3.7 + i * 1.7))
         cr.rotation_euler = (0.0, 0.0, 0.4 * math.sin(f * 0.8 + i))
     # Stray cyan crayon: spins off the edge f83-126, caught and tucked back f126-154.
     stray = kept["stray"]
     edge = np.array([bx + 0.42, BOX_HOME[1] - 0.08, bz + 0.28])  # spins off the RIGHT edge toward Kibo
-    paw = np.array([1.02, 0.62, 1.42])
+    paw = np.array([0.55, 0.38, 1.38])  # Kibo's catching paw point (moved-in rig)
     home_in = np.array([bx + 0.10, BOX_HOME[1], bz + 0.13])
     if f < 83:
         stray.location = tuple(home_in + np.array([0.02 * math.sin(f * 2.0), 0.0, 0.0]))

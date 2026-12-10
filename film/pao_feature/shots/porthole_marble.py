@@ -24,9 +24,9 @@ STILLS = (0.00, 4.00, 8.00, 11.00, 14.00, 19.90)
 CAM_A = np.array([0.0, -4.3, 1.55])
 LOOK_A = np.array([0.0, 2.1, 1.95])
 # The six, backs to camera, heads tilted up at the porthole (x, y, z, heading).
-CREW = (("twiga", (-1.85, 1.15, 0.0), 8.0), ("frankie", (-1.35, 0.95, 0.0), -6.0),
-        ("pebble", (-0.55, 1.0, 0.0), 4.0), ("kibo", (0.55, 1.05, 0.0), -4.0),
-        ("ember", (1.15, 0.95, 0.0), 6.0))
+CREW = (("twiga", (-1.85, 1.15, 0.0), 188.0), ("pebble", (-1.0, 1.0, 0.0), 184.0),
+        ("frankie", (-0.45, 0.95, 0.0), 174.0), ("kibo", (0.55, 1.05, 0.0), 176.0),
+        ("ember", (1.15, 0.95, 0.0), 186.0))  # +180: facing the porthole (+y), backs to camera
 PAO_AT = (0.02, 0.78, 0.30)
 
 
@@ -75,7 +75,9 @@ def dress(stage):
         rig.place(at=at, heading=hd)
         kept["crew"][nm] = rig
     # Earth outside the porthole: blue marble + cloud swirls + atmosphere rim, shrinking.
-    earth_mat = stage.paint("s022_earth", "#3a6fd8", rough=0.55)
+    _scr = stage.glow("cabin_screen", world.CYAN, 0.35, lights=False)
+    stage.glows(_scr, 0.15)  # dim the countdown screen so it stops competing with Earth
+    earth_mat = stage.glow("s022_earthm", "#4a86e8", 0.55, lights=False)
     earth = _ball(stage, "s022_earth", (0.0, 9.0, 2.30), (3.1, 3.1, 3.1), earth_mat)
     kept["earth"] = earth
     cloud_mat = props._chalky(stage.paint("s022_cloud", "#f2f6ff", rough=1.0), "#f2f6ff", see=0.75, soft=True)
@@ -86,6 +88,7 @@ def dress(stage):
                   (rng.uniform(-1.8, 1.8), 6.15 + rng.uniform(-0.3, 0.3), 2.30 + rng.uniform(-1.6, 1.6)),
                   (rng.uniform(0.7, 1.3), 0.5, rng.uniform(0.35, 0.6)), cloud_mat)
         kept["clouds"].append(c)
+    kept["cloud_homes"] = [tuple(c.location) for c in kept["clouds"]]
     rim = _ball(stage, "s022_rim", (0.0, 9.0, 2.30), (3.25, 3.25, 3.25),
                 props._chalky(stage.paint("s022_rimm", "#9fc4ff", rough=1.0), "#9fc4ff", see=0.30, soft=True))
     kept["rim"] = rim
@@ -96,10 +99,10 @@ def dress(stage):
               (rng.uniform(-7, 7), rng.uniform(7.5, 12.0), rng.uniform(-1.0, 6.5)),
               (0.05, 0.05, 0.05), star_mat)
     # Pebble's blue crayon circle hanging in the air (scaled in at f240).
-    _ring = [(0.30 * math.cos(a), 0.0, 0.30 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 25)]
+    _ring = [(0.22 * math.cos(a), 0.0, 0.22 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 25)]
     _cs, _ts = props._tube(_ring, 0.018, around=6)
     circle = stage.shape("s022_circle", _cs, _ts, material=stage.glow("s022_circlem", "#5aa0ff", 1.6, lights=False))
-    circle.location = (-0.35, 0.5, 1.5)
+    circle.location = (0.0, 0.55, 1.55)  # on the Pao-to-porthole sightline
     circle.rotation_euler = (0.2, 0.0, 0.0)
     circle.visible_shadow = False
     circle.scale = (0.001, 0.001, 0.001)
@@ -118,7 +121,7 @@ def act(t):
     sit = dict(mf.sitting(), yaw=0.0)
     for kk in ("crouch", "plump", "foot_l", "foot_r"):
         base[kk] = sit[kk]
-    pose = dict(base, at=PAO_AT, heading=0.0)
+    pose = dict(base, at=PAO_AT, heading=180.0)  # facing the porthole with everyone else
     pose["head_nod"] = pose.get("head_nod", 0.0) - 22.0  # tilted up at the marble the whole shot
     reach = fx.smooth(f, 320, 24) * (1.0 - fx.smooth(f, 400, 30))
     if reach > 0.01:
@@ -136,11 +139,9 @@ def tick(stage, t):
     shrink = 1.0 - 0.72 * fx.smooth(f, 72, 360)
     kept["earth"].scale = (shrink, shrink, shrink)
     kept["rim"].scale = (shrink, shrink, shrink)
-    for c in kept["clouds"]:
-        p = np.array([c.location.x, c.location.y, c.location.z])
-        # clouds shrink toward the marble centre (0,9,2.3)
-        cc = np.array([0.0, 9.0, 2.30])
-        c.location = tuple(cc + (p - cc) * shrink)
+    _cc = np.array([0.0, 9.0, 2.30])
+    for c, home in zip(kept["clouds"], kept.get("cloud_homes", [])):
+        c.location = tuple(_cc + (np.array(home) - _cc) * shrink)  # from stored homes: order-independent
         c.scale = (shrink, shrink, shrink)
     # Crew: stillness with small life; Twiga bends double f72-151 then holds; Frankie's
     # paw comes to rest on Pao's head f152+; Pebble's flipper raises through the circle.
@@ -149,7 +150,7 @@ def tick(stage, t):
     twiga.tick(t, head_yaw=0.0, lean=6.0 * bend, bob=0.004 * math.sin(2 * math.pi * t / 4.0), neck_fold=62.0 * bend)
     frankie = kept["crew"]["frankie"]
     rest = fx.smooth(f, 152, 24)
-    frankie.tick(t, head_yaw=-10.0, lean=10.0 * rest, bob=0.004 * math.sin(2 * math.pi * t / 3.6),
+    frankie.tick(t, head_yaw=-18.0, lean=10.0 * rest, bob=0.004 * math.sin(2 * math.pi * t / 3.6),
                  arm_r_swing=-38.0 * rest, arm_l_swing=-8.0 * rest)
     pebble = kept["crew"]["pebble"]
     draw = fx.smooth(f, 240, 30)

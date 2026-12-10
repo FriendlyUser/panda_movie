@@ -62,6 +62,9 @@ def _lift(f):
 def dress(stage):
     kept = stage.kept
     stage.air("#4a4460", start=25.0, depth=80.0, thick=0.18)  # thin indigo air: let the sky lerp read
+    for o in list(stage.scene.objects):
+        if o.type == "MESH" and not (o.name.startswith("rocket") or o.name.startswith("porthole")):
+            o.hide_render = o.hide_viewport = True  # the yard is far below now: sky, deck, rocket only
     kept["rocket_objs"] = [o for o in stage.scene.objects if o.name.startswith("rocket") or o.name.startswith("porthole")]
     kept["rocket_homes"] = [tuple(o.location) for o in kept["rocket_objs"]]
     # The booster stage below the rocket (peels away at f114).
@@ -82,7 +85,7 @@ def dress(stage):
     # Boiling dust deck: big soft amber cloud ellipsoids below/around the pad.
     dmat = props._chalky(stage.paint("s020_deck", "#c9a86a", rough=1.0), "#c9a86a", see=0.55, soft=True)
     kept["deck"] = []
-    for i, p in enumerate(((2.0, 6.0, 1.6), (9.0, -2.0, 1.2), (-4.0, -4.0, 2.0), (13.0, 7.0, 1.8), (5.0, 10.0, 2.4))):
+    for i, p in enumerate(((2.0, 6.0, -6.0), (9.0, -2.0, -9.0), (-4.0, -4.0, -7.0), (13.0, 7.0, -11.0), (5.0, 10.0, -8.0))):
         kept["deck"].append((_ball(stage, "s020_deck%d" % i, p, (6.0, 4.0, 1.3), dmat), p))
     # First star, upper sky (scales in at f90 and stays).
     star = _ball(stage, "s020_star", (22.0, 34.0, 36.0), (0.35, 0.35, 0.35),
@@ -94,7 +97,7 @@ def dress(stage):
     plume = _ball(stage, "s020_plume", (7.0, 3.0, 2.0), (1.6, 1.6, 2.2), kept["plume_mat"])
     kept["plume"] = plume
     # Spark ring at the booster locks.
-    kept["sparks"] = fx.burst(60, 23, (7.0, 3.0, 5.6), speed=1.4, up=0.4, spread=1.2,
+    kept["sparks"] = fx.burst(60, 23, (7.0, 3.0, 11.6), speed=1.4, up=0.4, spread=1.2,  # at the separation seam (booster top at f114)
                                 size=(0.02, 0.05), life=(0.4, 1.0))
     kept["spark_mat"] = props._chalky(stage.paint("s020_spark", "#ffe9b0", rough=1.0), "#ffe9b0", see=0.6, soft=True)
     wt = stage.scene.world.node_tree
@@ -125,14 +128,14 @@ def tick(stage, t):
     # Booster: rides until f114, locks spark, peels and tumbles back to the deck.
     booster = kept["booster"]
     peel = fx.smooth(f, 114, 20)
-    fall = 2.2 * (fx.smooth(f, 156, 100) ** 2) if f > 114 else 0.0
+    fall = 12.0 * (fx.smooth(f, 156, 100) ** 2) if f > 114 else 0.0  # tumbles away down toward the receding deck
     booster.location = (7.0 - 2.5 * fx.smooth(f, 180, 90), 3.0 - 3.5 * fx.smooth(f, 180, 90),
                         0.5 + lift * (1.0 - peel) + _lift(114) * peel - fall)
     booster.rotation_euler = (math.radians(70.0) * peel, 0.0, math.radians(40.0) * peel)
     # Dust deck boils early, thins as the sky clears.
     thin = 1.0 - 0.55 * fx.smooth(f, 54, 90)
     for i, (o, p) in enumerate(kept["deck"]):
-        o.location = (p[0] + 0.8 * math.sin(2 * math.pi * t / 9.0 + i * 1.7), p[1] + 0.5 * math.sin(2 * math.pi * t / 11.0 + i), p[2] + 0.3 * math.sin(2 * math.pi * t / 7.0 + i))
+        o.location = (p[0] + 0.8 * math.sin(2 * math.pi * t / 9.0 + i * 1.7), p[1] + 0.5 * math.sin(2 * math.pi * t / 11.0 + i), p[2] + 0.3 * math.sin(2 * math.pi * t / 7.0 + i) - 6.0 * fx.smooth(f, 90, 140))  # deck recedes down as we climb
         o.scale = (thin * (1.0 + 0.08 * math.sin(2 * math.pi * t / 5.0 + i)),) * 3
     # Plume: punches through the deck, pales and widens, drains away by f228.
     plume = kept["plume"]
