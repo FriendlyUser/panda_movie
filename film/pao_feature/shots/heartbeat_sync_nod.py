@@ -59,7 +59,8 @@ def _ball(stage, name, centre, radii, material):
 def camera(t):
     f = t * 24.0
     pos = _pos(f)
-    off = np.array([0.0, -2.45, 1.12]) * (1.0 - fx.smooth(f, 135, 44)) + np.array([2.0, -1.7, 1.25]) * fx.smooth(f, 135, 44)  # swing to his front-right as he turns to the rim
+    _w = fx.smooth(f, 135, 44)
+    off = np.array([0.0, -2.45, 1.12]) * (1.0 - _w) + np.array([0.1, 0.8, RIM_AT[2] + 2.6]) * 0.0 + (np.array([0.1, 0.8, RIM_AT[2] + 2.6]) - pos) * _w  # dolly to gate-gap rim cam
     at = pos + off
     down = fx.smooth(f, 180, 60)
     look = (pos + np.array([0.0, 0.0, 1.02])) * (1.0 - down) + (pos + np.array([0.3, 0.35, 0.12])) * down

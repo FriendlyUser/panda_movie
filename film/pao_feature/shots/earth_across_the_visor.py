@@ -63,4 +63,4 @@ def tick(stage, t):
     props.wear(stage, kept["helmet_rig"], on=1.0, t=t)
     moonset.iris(stage, 1.0)
     moonset.plumes(stage, t, pane=0.0)
-    props.mirror(stage, kept["helmet_rig"], towards=sky.EARTH, flat=0.15 + 0.55 * fx.smooth(f, 60, 120), k=0.12 + 0.20 * fx.smooth(f, 60, 120))  # real Earth swells in visor, clear of eyes (NEON)
+    props.mirror(stage, kept["helmet_rig"], towards=sky.EARTH, flat=0.25 + 0.70 * fx.smooth(f, 60, 120), k=0.15 + 0.35 * fx.smooth(f, 60, 120))  # real Earth swells big across visor
