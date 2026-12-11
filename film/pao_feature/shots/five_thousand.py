@@ -79,10 +79,13 @@ def dress(stage):
         props.shoot(stage, stage.kept["set"]["capsule"])
     except Exception:
         pass
-    _eyem = stage.glow("s088_eyem", "#232830", 0.25, lights=False)  # dim translucent-feel reflection silhouettes (not opaque paint)
-    kept["ghost_l"] = _ball(stage, "s088_ghost_l", (1.67, 1.31, 0.85), (0.022, 0.032, 0.008), _eyem)
-    kept["ghost_r"] = _ball(stage, "s088_ghost_r", (1.67, 1.31, 0.85), (0.022, 0.032, 0.008), _eyem)
-    kept["ghost_l"].scale = kept["ghost_r"].scale = (0.001, 0.001, 0.001)
+    _eyem = props._chalky(stage.paint("s088_eyem", "#a8d8d0", rough=1.0), "#a8d8d0", glow=0.30, see=0.22, soft=True)  # translucent soft reflection (NEON spec)
+    _catchm = props._chalky(stage.paint("s088_catchm", "#e8fff8", rough=1.0), "#e8fff8", glow=0.5, see=0.50, soft=True)
+    kept["ghost_l"] = _ball(stage, "s088_ghost_l", (1.67, 1.31, 0.85), (0.009, 0.011, 0.003), _eyem)  # fits inside the open glass gap between paws
+    kept["ghost_r"] = _ball(stage, "s088_ghost_r", (1.67, 1.31, 0.85), (0.009, 0.011, 0.003), _eyem)
+    kept["catch_l"] = _ball(stage, "s088_catch_l", (1.67, 1.31, 0.85), (0.004, 0.005, 0.003), _catchm)
+    kept["catch_r"] = _ball(stage, "s088_catch_r", (1.67, 1.31, 0.85), (0.004, 0.005, 0.003), _catchm)
+    kept["ghost_l"].scale = kept["ghost_r"].scale = kept["catch_l"].scale = kept["catch_r"].scale = (0.001, 0.001, 0.001)
 
 
 def act(t):
@@ -118,11 +121,16 @@ def tick(stage, t):
         _pr2 = np.array(stage.socket("palm_r").translation, float)
         _cap2 = (_pl2 + _pr2) / 2.0 + np.array([0.0, 0.0, 0.06])
         _gs = max(0.001, fx.smooth(f, 110, 30))
-        for _gk, _sgn in (("ghost_l", -1), ("ghost_r", 1)):
+        for _gk, _ck, _sgn in (("ghost_l", "catch_l", -1), ("ghost_r", "catch_r", 1)):
             _g = kept[_gk]
             _g.scale = (_gs, _gs, _gs)
-            _g.location = tuple(_cap2 + FWD * 0.075 + RIGHT * (0.045 * _sgn) + np.array([0.0, 0.0, 0.03]))  # NEON geometry: on the glass, in-frame above centre ray
-            _g.rotation_euler = (0.0, math.radians(90.0), math.radians(-HDG))
+            _gp = _cap2 + FWD * 0.078 + RIGHT * (0.014 * _sgn) + np.array([0.0, 0.0, 0.030])  # outer edge 0.025 < paw gap 0.028
+            _g.location = tuple(_gp)
+            _g.rotation_euler = (0.0, math.radians(90.0), math.radians(HDG - 90.0))  # local Z -> FWD (NEON verified)
+            _c = kept[_ck]
+            _c.scale = (_gs, _gs, _gs)
+            _c.location = tuple(_gp + FWD * 0.006 + np.array([0.0, 0.0, 0.004]))
+            _c.rotation_euler = _g.rotation_euler
     except Exception:
         pass
     try:

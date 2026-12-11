@@ -78,12 +78,6 @@ def tick(stage, t):
         props.carry(stage, seed, "up", t)
     except Exception:
         pass
-    try:
-        pl = np.array(stage.socket("palm_l").translation, float)
-        pr = np.array(stage.socket("palm_r").translation, float)
-        cap = (pl + pr) / 2.0 + np.array([0.0, 0.0, 0.06])
-    except Exception:
-        cap = np.array([1.67, 1.31, 0.72])
     melt = fx.smooth(f, 120, 12)  # exactly twelve frames, ragged edge from his breath (props.frost)
     try:
         _seed = stage.kept["set"]["capsule"]
