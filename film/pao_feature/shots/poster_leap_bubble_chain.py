@@ -20,9 +20,9 @@ STILLS = (0.50, 1.25, 3.75, 6.25, 8.75, 10.00, 13.75, 16.25, 18.71)
 _EDGE = moonset.PLACES["edge"]
 RIM_AT = np.array(_EDGE["at"], float)
 KEYS = [(0.0, tuple(RIM_AT + np.array([0.0, 0.0, -0.30]))), (30.0, tuple(RIM_AT + np.array([0.1, 0.4, 0.35]))),
-        (90.0, (-0.8, 5.5, 2.6)), (150.0, (-1.6, 8.0, 4.2)), (210.0, (-2.6, 10.5, 4.6)),
-        (270.0, (-3.6, 13.0, 4.2)), (330.0, (-4.4, 15.5, 3.4)), (390.0, (-5.0, 17.5, 2.6)),
-        (449.0, (-5.4, 19.0, 2.0))]  # arc compressed toward camera: he fills ~35% at apex (spec poster)
+        (90.0, (-0.2, 4.2, 1.6)), (150.0, (0.35, 5.66, 1.82)), (210.0, (-0.6, 7.5, 1.5)),
+        (270.0, (-1.8, 9.5, 0.9)), (330.0, (-3.2, 11.5, 0.2)), (390.0, (-4.6, 13.5, -0.6)),
+        (449.0, (-5.6, 15.5, -1.2))]  # apex (f150) ON the Earth sightline from camera, ~35% frame height
 
 
 def _path(f):
@@ -62,7 +62,7 @@ def _ball(stage, name, centre, radii, material):
 
 
 def camera(t):
-    return dict(at=(1.2, 0.8, RIM_AT[2] + 1.1), look=(-1.8, 7.0, 3.2), lens=24.0, blur=0.25)  # lock-off low over rim close to arc, Earth high right
+    return dict(at=(1.6, 0.6, RIM_AT[2] + 0.9), look=(0.2, 5.2, 1.9), lens=24.0, blur=0.25)  # lock-off low over rim: apex crosses the Earth disc (poster)
 
 
 def dress(stage):

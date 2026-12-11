@@ -73,7 +73,11 @@ def dress(stage):
     kept["ramp"] = ramp
     kept["barmat"] = stage.glow("s117_pressurebar", world.CYAN, 0.0, lights=False)
     kept["bar"] = _ball(stage, "s117_bar", (0.0, 0.0, -80.0), (0.55, 0.12, 0.16), kept["barmat"])
-    kept["vapmat"] = props._chalky(stage.paint("s117_vapm", "#dfe9f4", rough=1.0), "#dfe9f4", glow=0.35, see=0.55, soft=True)
+    kept["vapmat"] = props._chalky(stage.paint("s117_vapm", "#dfe9f4", rough=1.0), "#dfe9f4", glow=0.3, see=0.5, soft=True)
+    kept["vap"] = []  # smooth ellipsoid puffs (motes octahedra read as hard diamonds at this size)
+    for i in range(18):
+        _jr = 0.8 + 0.45 * abs(math.sin(i * 9.7))
+        kept["vap"].append(_ball(stage, "s117_vappuff%d" % i, (0.0, 0.0, -80.0), (0.55 * _jr, 0.55 * _jr, 0.24 * _jr), kept["vapmat"]))
     kept["gritmat"] = props._chalky(stage.paint("s117_gritm", "#b8bcc1", rough=1.0), "#b8bcc1", see=0.85, soft=True)
 
 
@@ -115,11 +119,12 @@ def tick(stage, t):
     pts, szs, gpts, gszs = [], [], [], []
     if f >= 120.0:
         u = fx.smooth(f, 120, 80)
-        for i in range(42):
+        for i, puff in enumerate(kept["vap"]):
             ang = i * 2.39996
             rr = 2.0 + 8.0 * u + 0.8 * math.sin(i * 7.0)
-            pts.append((podpos[0] + rr * math.cos(ang), podpos[1] + rr * math.sin(ang), G + 0.4 + 1.1 * u + 0.3 * math.sin(i * 3.3)))
-            szs.append(0.5 + 1.1 * u)
+            puff.location = (podpos[0] + rr * math.cos(ang), podpos[1] + rr * math.sin(ang), G + 0.4 + 1.1 * u + 0.3 * math.sin(i * 3.3))
+            _ps = 0.7 + 1.3 * u
+            puff.scale = (_ps, _ps, _ps)
         age = (f - 120.0) / 24.0
         for i in range(26):
             ang = i * 2.39996 + 0.4
@@ -130,7 +135,8 @@ def tick(stage, t):
             if gz > G:
                 gpts.append((gx, gy, gz))
                 gszs.append(0.09)
-    if pts:
-        props._motes(stage, "s117_vapour", np.array(pts, float), np.array(szs, float), material=kept["vapmat"], round_=True)
+    if f < 120.0 or f >= 215.0:
+        for puff in kept["vap"]:
+            puff.scale = (0.001, 0.001, 0.001)
     if gpts:
         props._motes(stage, "s117_grit", np.array(gpts, float), np.array(gszs, float), material=kept["gritmat"], round_=True)

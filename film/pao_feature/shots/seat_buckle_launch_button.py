@@ -53,7 +53,7 @@ def camera(t):
     f = t * 24.0
     down = fx.smooth(f, 0, 120)
     look = np.array([0.3, 0.6, 0.95]) * (1.0 - down) + np.array([0.35, 0.5, 0.8]) * down
-    return dict(at=(-0.3, -2.7, 1.5), look=(0.35, 0.2, 0.9), lens=35.0, blur=0.32)  # from open front: seated front 3/4, mini-dash left, cradle behind
+    return dict(at=(-0.85, -2.9, 1.5), look=(0.25, 0.25, 0.9), lens=35.0, blur=0.32)  # wider-left: mini-dash+sketch+button enter frame left
 
 
 def dress(stage):
@@ -62,18 +62,19 @@ def dress(stage):
     kept["helmet_rig"] = props.helmet(stage)
     from mathutils import Matrix as _Mx
     kept["seed"]["capsule"].matrix_world = _Mx.Translation(tuple(CRADLE_POS))  # seed home in cradle (S115 end state)
-    strapm = stage.paint("s116_strapm", "#8a5a34", rough=0.55, metal=0.2)
+    strapm = stage.paint("s116_strapm", "#b07a3e", rough=0.55, metal=0.2)  # lighter webbing reads against dark suit
     kept["strap"] = _box(stage, "s116_strap", (0.0, 0.0, -60.0), (0.66, 0.045, 0.17), strapm)
-    kept["buckle"] = _box(stage, "s116_buckle", (0.0, 0.0, -60.0), (0.11, 0.07, 0.13),
+    kept["buckle"] = _box(stage, "s116_buckle", (0.0, 0.0, -60.0), (0.16, 0.08, 0.18),
                           stage.paint("s116_bucklem", "#b9bec4", rough=0.35, metal=0.85))
     _dash = _box(stage, "s116_minidash", (-1.15, -0.55, 0.55), (0.55, 0.3, 0.85), stage.paint("s116_dashm", "#4a4f56", rough=0.5, metal=0.6))
     _dash.rotation_euler = (math.radians(-18.0), 0.0, 0.0)
     pic = stage.picture("s116_sketch", pictures.made("earth"), (-1.15, -0.72, 1.02), wide=0.34, turn=(65.0, 0.0, 0.0))  # pinned sketch on mini-dash (frame left)
     kept["btnmat"] = stage.glow("s116_btnring", world.GOLD, 1.2, lights=False)
-    pts = [(-0.92 + 0.12 * math.cos(a), -0.78 + 0.12 * math.sin(a) * 0.42, 0.98 + 0.12 * math.sin(a) * 0.91) for a in np.linspace(0, 2 * math.pi, 21)]  # ring tilted on dash slope
+    _stalk = _box(stage, "s116_btnstalk", (0.15, -1.05, 0.95), (0.09, 0.09, 0.6), stage.paint("s116_stalkm", "#4a4f56", rough=0.5, metal=0.6))  # button stalk under his pressing paw arc
+    pts = [(0.15 + 0.12 * math.cos(a), -1.05 + 0.12 * math.sin(a) * 0.42, 1.25 + 0.12 * math.sin(a) * 0.91) for a in np.linspace(0, 2 * math.pi, 21)]  # ring tilted on stalk top
     cs, ts = props._tube(pts, 0.018, around=8)
     stage.shape("s116_btnring", cs, ts, material=kept["btnmat"])
-    kept["btnball"] = _ball(stage, "s116_btnball", (-0.92, -0.78, 0.98), (0.085, 0.03, 0.085),
+    kept["btnball"] = _ball(stage, "s116_btnball", (0.15, -1.05, 1.25), (0.085, 0.03, 0.085),
                             stage.glow("s116_btnm", "#ffbf26", 1.0, lights=False))
     kept["lamp"] = stage.lamp(at=(0.0, 0.3, 2.5), strength=26, colour="#ffe2b8", size=0.4, name="s116_warm")
 
@@ -117,10 +118,10 @@ def tick(stage, t):
     # harness strap across his lap, pulled in f60-132, buckle clicks home f132
     pull = fx.smooth(f, 60, 72)
     cx = SEAT_AT[0] + 0.18 * (1.0 - pull)
-    kept["strap"].location = (cx, SEAT_AT[1] - 0.30, SEAT_AT[2] + 0.55)
+    kept["strap"].location = (cx, SEAT_AT[1] - 0.42, SEAT_AT[2] + 0.60)  # proud of belly fur
     kept["strap"].rotation_euler = (0.0, 0.0, 0.0)  # across lap facing south
     kept["strap"].scale = (0.25 + 0.75 * pull, 1.0, 1.0)
-    kept["buckle"].location = (SEAT_AT[0], SEAT_AT[1] - 0.33, SEAT_AT[2] + 0.55)
+    kept["buckle"].location = (SEAT_AT[0], SEAT_AT[1] - 0.45, SEAT_AT[2] + 0.60)
     kept["buckle"].scale = (1.0, 1.0, 1.0) if f >= 132.0 else (0.001, 0.001, 0.001)
     pressk = fx.smooth(f, 330, 6)
     stage.glows(kept["btnmat"], 1.2 + 3.2 * pressk)  # gold ring brightens on the press

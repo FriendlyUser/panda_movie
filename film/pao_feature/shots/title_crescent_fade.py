@@ -19,7 +19,7 @@ STILLS = (0.50, 5.00, 7.50, 7.75, 10.00, 13.75, 16.75, 17.46)
 
 POD0 = np.array([2.0, 150.0, moonset._ground(2.0, 150.0) + 150.0])
 POD1 = np.array([-6.0, 320.0, moonset._ground(-6.0, 320.0) + 380.0])
-TITLE_AT = np.array([-20.0, 62.0, 26.0])  # frame-left, sized to read at pull-back distance
+TITLE_AT = np.array([-34.0, 58.0, 44.0])  # frame-left in black sky (az -39 elev -6 from end camera)
 
 
 def _ball(stage, name, centre, radii, material):
@@ -75,8 +75,8 @@ def dress(stage):
     kept["title"] = stage.words("s120_pao", "PAO", at=tuple(TITLE_AT), size=9.0, material=kept["titlemat"], font="mono")
     kept["submat"] = stage.glow("s120_sub", "#e8ecf0", 0.0, lights=False)
     kept["sub"] = stage.words("s120_sub", "5,000 YEARS ABOVE EARTH", at=tuple(TITLE_AT + np.array([0.0, 0.0, -13.0])), size=2.6, material=kept["submat"], font="mono")
-    kept["halo"] = _ball(stage, "s120_halo", tuple(TITLE_AT + np.array([4.2, 0.4, 0.2])), (2.6, 0.5, 2.6),
-                         props._chalky(stage.paint("s120_halom", "#3a78ff", rough=1.0), "#3a78ff", glow=0.4, see=0.35, soft=True))  # Earth-blue halo on the O
+    kept["halo"] = _ball(stage, "s120_halo", tuple(TITLE_AT + np.array([5.4, 0.4, 0.2])), (2.6, 0.5, 2.6),
+                         props._chalky(stage.paint("s120_halom", "#3a78ff", rough=1.0), "#3a78ff", glow=0.4, see=0.35, soft=True))  # Earth-blue halo on the O (size 9 mono)
     kept["halo"].scale = (0.001, 0.001, 0.001)
     kept["fadeball"] = _ball(stage, "s120_fade", (0.0, 0.0, -80.0), (1.0, 1.0, 1.0),
                              stage.paint("s120_fadem", "#000000", rough=1.0))
@@ -92,7 +92,7 @@ def tick(stage, t):
     stage.glows(kept["titlemat"], 3.2 * tin)
     stage.glows(kept["submat"], 2.2 * fx.smooth(f, 186, 40))
     kept["title"].scale = (0.85 + 0.15 * tin,) * 3
-    kept["halo"].scale = (max(tin, 0.001),) * 3
+    kept["halo"].scale = (max(tin, 0.001),) * 3  # (halo centre offset set in dress)
     kept["sub"].location = tuple(TITLE_AT + np.array([0.0, 0.0, -13.0 + 2.0 * fx.smooth(f, 186, 40)]))
     # fade to black over the last 18 frames: a black shell eats the frame from the lens
     cam = camera(t)
