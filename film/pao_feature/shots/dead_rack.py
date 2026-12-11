@@ -17,7 +17,7 @@ SET = "loft"
 CUES = {"rack_revealed": 1.000, "empty_row": 4.000, "dust_puff": 7.500, "shoulders_dip": 12.000}
 STILLS = (1.00, 4.00, 7.50, 12.00,)
 
-PAO_AT = np.array([1.72, 0.15, 0.0])
+PAO_AT = np.array([1.57, 0.15, 0.0])  # stepped west: muzzle clears the top shelf west edge (x=2.01)
 RACK_X = 2.18
 
 
@@ -55,7 +55,7 @@ def camera(t):
     track = fx.smooth(f, 0, 240)
     at = np.array([0.55, -2.0 + 2.6 * track, 1.02])
     up = fx.smooth(f, 240, 45)  # tilt-up COMPLETE by the f288 cue: front-3/4 sad face in frame
-    at = at * (1.0 - up) + np.array([2.05, -0.95, 1.05]) * up + np.array([0.0, -0.9, 0.0]) * math.sin(up * math.pi)  # front-3/4 SE end west of rack plane
+    at = at * (1.0 - up) + np.array([1.85, -0.95, 1.05]) * up + np.array([0.0, -0.9, 0.0]) * math.sin(up * math.pi)  # end WEST of shelf west edge (x<2.01): no slice across muzzle
     look0 = np.array([RACK_X, -1.3 + 2.5 * track, 0.66]) * 0.62 + (PAO_AT + np.array([0.0, 0.0, 0.75])) * 0.38
     look1 = PAO_AT + np.array([0.32, -0.15, 0.70])  # aimed at his bowed lips (socket-verified)
     look = look0 * (1.0 - up) + look1 * up
@@ -144,7 +144,7 @@ def tick(stage, t):
             palm = np.array(stage.socket("palm_r").translation, float)
         except Exception:
             palm = PAO_AT + np.array([0.45, 0.1, 0.95])
-        lift.location = tuple(home * (1.0 - up) + palm * up + np.array([0.0, 0.0, 0.10 * math.sin(up * math.pi)]))  # arc UP off the shelf before pulling west: no slice
+        lift.location = tuple(home * (1.0 - up) + palm * up + np.array([0.0, 0.0, 0.04 * math.sin(up * math.pi)]))  # small arc off the shelf, meets palm timing
     else:
         lift.location = tuple(home)
     # vial nudge toward the rack middle

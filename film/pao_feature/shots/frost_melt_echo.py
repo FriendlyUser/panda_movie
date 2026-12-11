@@ -50,8 +50,6 @@ def dress(stage):
     except Exception:
         pass
     kept["greenlamp"] = stage.lamp(at=(1.67, 1.31, 0.85), strength=0, colour="#3dff7a", size=0.1, name="s087_green")
-    kept["vapour"] = fx.burst(12, 88, (1.62, 1.26, 0.80), speed=0.06, up=0.06, spread=(0.04, 0.04, 0.04), life=(1.2, 2.0), size=(0.005, 0.016))  # fine soft mist, not macro diamonds
-    kept["vapour_mat"] = props._chalky(stage.paint("s087_vapm", "#e4f0f6", rough=1.0), "#e4f0f6", see=0.3, soft=True)
 
 
 def act(t):
@@ -59,9 +57,9 @@ def act(t):
     f = t * 24.0
     pose = dict(moves.alive(t, seed=87), at=tuple(PAO_AT), heading=HDG)
     pose.update(props.ARMS["up"])
-    pose["head_nod"] = pose.get("head_nod", 0.0) + 3.0 * fx.smooth(f, 40, 60) - 4.0 * fx.smooth(f, 250, 60)  # mouth stays clear of the lid
+    pose["head_nod"] = pose.get("head_nod", 0.0) - 2.0 * fx.smooth(f, 40, 60) - 4.0 * fx.smooth(f, 250, 60)  # chin raised clear of the pull-ring  # mouth stays clear of the lid
     pose["breath"] = 0.5 + 0.5 * math.sin(2 * math.pi * t / 3.2)
-    pose["mouth"] = 0.18
+    pose["mouth"] = 0.0  # closed: no tooth/lid plunge into the jar
     pose["eyes"] = mf.lids(0.25 * fx.smooth(f, 200, 80), 0.0)
     trem = 0.8 * math.sin(f * 1.5) * (1.0 - fx.smooth(f, 132, 40))
     pose["arm_l"] = mf.arm(*(tuple(a + (trem if i == 1 else 0.0) for i, a in enumerate(props.ARMS["up"]["arm_l"]))))
@@ -78,7 +76,6 @@ def tick(stage, t):
         loftset.capsule(stage, False)
         seed = stage.kept["set"]["capsule"]
         props.carry(stage, seed, "up", t)
-        props.glow(stage, seed, 2.6)
     except Exception:
         pass
     try:
@@ -87,14 +84,13 @@ def tick(stage, t):
         cap = (pl + pr) / 2.0 + np.array([0.0, 0.0, 0.06])
     except Exception:
         cap = np.array([1.67, 1.31, 0.72])
-    glass = cap + FWD * 0.105
     melt = fx.smooth(f, 120, 12)  # exactly twelve frames, ragged edge from his breath (props.frost)
     try:
         _seed = stage.kept["set"]["capsule"]
         props.frost(stage, _seed, k=1.0 - 0.85 * melt)
         props.readout(stage, _seed, k=0.45 + 0.55 * (0.5 + 0.5 * math.sin(f * 0.22)) * fx.smooth(f, 132, 60))
         props.glow(stage, _seed, 1.4 + 1.2 * melt)
-        _uncurl = 0.55 + 0.60 * fx.smooth(f, 132, 115)
+        _uncurl = 0.55 + 0.40 * fx.smooth(f, 132, 115)  # capped 0.95: curl stays clear of the lid
         for _th in _seed.get("shoot", []):  # pivot about SHOOT_TIP so the curl grows UP out of the seed tip
             _th.scale = (_uncurl, _uncurl, _uncurl)
             _th.location = (0.0, 0.0, props.SHOOT_TIP * (1.0 - _uncurl))

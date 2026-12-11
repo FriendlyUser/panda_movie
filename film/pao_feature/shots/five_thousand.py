@@ -12,7 +12,6 @@ import kit.panda as _P
 
 from .. import moves, props
 from ..sets import loft as loftset
-from .pebble_seed_jars import _box
 
 FRAMES = 360
 SET = "loft"
@@ -81,8 +80,8 @@ def dress(stage):
     except Exception:
         pass
     _eyem = stage.glow("s088_eyem", "#232830", 0.25, lights=False)  # dim translucent-feel reflection silhouettes (not opaque paint)
-    kept["ghost_l"] = _ball(stage, "s088_ghost_l", (1.67, 1.31, 0.85), (0.030, 0.042, 0.008), _eyem)
-    kept["ghost_r"] = _ball(stage, "s088_ghost_r", (1.67, 1.31, 0.85), (0.030, 0.042, 0.008), _eyem)
+    kept["ghost_l"] = _ball(stage, "s088_ghost_l", (1.67, 1.31, 0.85), (0.022, 0.032, 0.008), _eyem)
+    kept["ghost_r"] = _ball(stage, "s088_ghost_r", (1.67, 1.31, 0.85), (0.022, 0.032, 0.008), _eyem)
     kept["ghost_l"].scale = kept["ghost_r"].scale = (0.001, 0.001, 0.001)
 
 
@@ -122,7 +121,7 @@ def tick(stage, t):
         for _gk, _sgn in (("ghost_l", -1), ("ghost_r", 1)):
             _g = kept[_gk]
             _g.scale = (_gs, _gs, _gs)
-            _g.location = tuple(_cap2 + FWD * 0.16 + RIGHT * (0.030 * _sgn) + np.array([0.0, 0.0, 0.10]))  # between paws and readout plane, centred over the seed top
+            _g.location = tuple(_cap2 + FWD * 0.075 + RIGHT * (0.045 * _sgn) + np.array([0.0, 0.0, 0.03]))  # NEON geometry: on the glass, in-frame above centre ray
             _g.rotation_euler = (0.0, math.radians(90.0), math.radians(-HDG))
     except Exception:
         pass
