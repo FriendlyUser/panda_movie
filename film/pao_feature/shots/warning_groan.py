@@ -18,7 +18,7 @@ CUES = {"lantern_swings": 1.000, "seismic_groan": 4.000, "eyes_to_belly": 7.000,
 STILLS = (1.00, 4.00, 7.00, 12.00,)
 
 PAO_AT = np.array([2.12, 1.59, 0.0])  # stepped clear of table, back clear of +x wall (2.50)
-WIN = np.array([0.0, -3.0, 1.45])
+WIN = np.array([2.6, 2.7, 2.35])  # broken corner / failing pane direction (not the front window)
 
 
 def camera(t):
@@ -26,7 +26,7 @@ def camera(t):
     f = t * 24.0
     at = np.array([0.35, -2.3, 1.3])
     tilt = mf.bump(f, 30, 170)  # toward window f30-200, snapped back by f228
-    look_pao = PAO_AT + np.array([-0.1, -0.05, 0.95])
+    look_pao = PAO_AT + np.array([-0.1, -0.05, 1.05])  # pitch raised: creeping cracks read behind him by f96
     look = look_pao * (1.0 - 0.45 * tilt) + WIN * (0.45 * tilt)  # MODERATE tilt: pane reads behind him, no 150deg whip into the mullion
     shake = 2.5 * math.sin(f * 0.9) * fx.smooth(f, 48, 20) * (1.0 - fx.smooth(f, 150, 60))
     at = at + np.array([0.01 * shake, 0.008 * math.cos(f * 0.8) * shake, 0.01 * shake])

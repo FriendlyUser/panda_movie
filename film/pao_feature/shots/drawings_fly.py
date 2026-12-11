@@ -141,8 +141,12 @@ def tick(stage, t):
             thing.matrix_world = Matrix.Translation(Vector(pos)) @ rot @ Matrix.Translation(-rest_pos) @ rest
             _sc = 1.0
             if u >= 0.92:  # ALL drawings scale out past the hole (no frozen hoverers at f252+)
-                _sc = max(0.05, 1.0 - 0.95 * fx.smooth(u, 0.92, 1.0))
+                _sc = max(0.05, 1.0 - 0.95 * fx.smooth(u, 0.92, 0.08))  # duration 0.08 (not end frame!) so scale-out completes by u=1
             thing.scale = (_sc, _sc, _sc)
+            try:
+                stage.hide(thing, u >= 0.98)  # gone past the hole: no frozen hoverers
+            except Exception:
+                pass
     except Exception:
         pass
     try:

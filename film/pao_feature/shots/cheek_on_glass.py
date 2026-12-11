@@ -54,7 +54,7 @@ def _ball(stage, name, centre, radii, material):
 def camera(t):
     """Very slow ten-degree orbit, then absolutely still."""
     f = t * 24.0
-    centre = CAP_T + np.array([0.02, 0.03, -0.06])
+    centre = CAP_T + np.array([0.02, 0.03, -0.14])  # lower: curved glass solid in lower third
     base_ang = math.atan2(FWD[1], FWD[0]) + math.radians(-5.0 + 10.0 * fx.smooth(f, 0, 155))
     r = 1.05  # pulled back: bowed face + capsule at chest both in frame
     at = centre + np.array([r * math.cos(base_ang), r * math.sin(base_ang), 0.30])  # slow 10deg orbit then still, wide enough to clear his arm/body
@@ -73,7 +73,7 @@ def act(t):
     pose = dict(moves.alive(t, seed=91), at=tuple(PAO_AT), heading=HDG)
     pose.update(props.ARMS["chest"])
     curl = fx.smooth(f, 0, 120)
-    pose["head_nod"] = pose.get("head_nod", 0.0) + 14.0 * curl
+    pose["head_nod"] = pose.get("head_nod", 0.0) + 10.0 * curl  # cheek meets glass side, chin clear of ring stem
     pose["head_tilt"] = 20.0 * curl  # cheek (not nose) meets the glass side
     pose["bow"] = pose.get("bow", 0.0) + 8.0 * curl
     pose["eyes"] = mf.lids(0.85 * fx.smooth(f, 110, 30), 0.0)  # eye closes at contact
@@ -81,7 +81,8 @@ def act(t):
     pose["crouch"] = pose.get("crouch", 0.0) + 2.0 * math.sin(f * 0.35) * rock
     flick = mf.bump(f, 270, 18)
     pose["ears"] = ((4 + 12 * flick, 2), (4, 2))  # one ear flicks at the wind
-    pose["mouth"] = 0.04 * fx.smooth(f, 348, 50)  # closed-mouth tender smile (no mouth hole into the cap)
+    if fx.smooth(f, 348, 50) > 0.01:
+        pose = moves.face(pose, "tender", 0.5 * fx.smooth(f, 348, 50))  # closed-mouth smile via face preset (no mouth hole)
     pose["breath"] = 0.5 + 0.5 * math.sin(2 * math.pi * t / 3.8)
     return pose
 
@@ -102,6 +103,5 @@ def tick(stage, t):
         _cap = (_pl + _pr) / 2.0 + np.array([0.0, 0.0, 0.06])
         kept["greenlamp"].location = tuple(_cap + np.array([0.0, 0.0, 0.10]))
         _fogk = 0.15 + 0.30 * mf.bump(f, 180, 110)  # breath fogs a spot on the glass, then clears
-        props.frost(stage, seed, k=_fogk)  # (single frost call; duplicate below removed)
     except Exception:
         pass

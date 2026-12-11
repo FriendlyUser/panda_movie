@@ -61,6 +61,7 @@ def dress(stage):
     except Exception:
         pic = None
     kept["planpic"] = pic
+    kept["pic_rest"] = pic.rotation_euler.copy() if pic is not None else None
     kept["flap"] = None  # corner flutter rides the picture itself (rotation rattle in tick)
     caster = _ball(stage, "s096_caster", (1.15, 0.35, 2.55), (0.16, 0.10, 0.19), stage.paint("s096_castm", "#101216", rough=1.0))  # unseen helmet-shaped shadow caster
     try:
@@ -88,13 +89,13 @@ def tick(stage, t):
         pass
     gust = 0.6 + 0.4 * math.sin(f * 0.22)
     _pic = kept.get("planpic")
-    if _pic is not None:  # whole sheet rattles in the draft (corner-first micro-rotation)
+    if _pic is not None and kept.get("pic_rest") is not None:  # absolute from cached rest (no cumulative drift)
         try:
-            _r0 = _pic.rotation_euler
+            _r0 = kept["pic_rest"]
             _pic.rotation_euler = (_r0.x + 0.02 * gust * math.sin(f * 1.9), _r0.y, _r0.z + 0.012 * gust * math.cos(f * 1.6))
         except Exception:
             pass
     sw = fx.smooth(f, 252, 95)
     _cs = 0.001 if f < 252 else 1.0  # off-beam (no shadow) until the sweep cue
     kept["caster"].scale = (_cs, _cs, _cs)
-    kept["caster"].location = (1.15 + 0.85 * sw, 0.35, 2.55 + 0.50 * sw)  # cast shadow sweeps Earth side upward, leaves out of frame by f347
+    kept["caster"].location = (1.10 + 0.50 * sw, 0.35, 1.95 + 0.50 * sw)  # ON the redlamp->Earth ray: cast shadow sweeps Earth's side upward by f347
