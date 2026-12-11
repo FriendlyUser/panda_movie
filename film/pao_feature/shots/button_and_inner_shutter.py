@@ -52,7 +52,7 @@ def camera(t):
     f = t * 24.0
     down = fx.smooth(f, 120, 60)
     look = np.array([0.35, 0.7, 0.75]) * (1.0 - down) + np.array([0.15, 0.9, 0.4]) * down
-    return dict(at=(-1.6, -2.2, 2.35), look=tuple(look), lens=32.0, blur=0.30)  # higher: grate top reads, button right
+    return dict(at=(-1.6, -2.2, 2.05), look=tuple(look), lens=32.0, blur=0.30)  # grate top reads, button right
 
 
 def dress(stage):
@@ -60,6 +60,8 @@ def dress(stage):
     kept["seed"] = props.capsule(stage)
     kept["helmet_rig"] = props.helmet(stage)
     kept["btnmat"] = stage.glow("airlock_button", world.GOLD, 1.2, lights=False)
+    cs, ts = props._tube([(1.2, 0.5, 0.02), (1.2, 0.5, 1.12)], 0.045, around=10)  # visible post under the button
+    stage.shape("s102_post", cs, ts, material=stage.paint("s102_postm", "#7a8087", rough=0.4, metal=0.85))
     steel = stage.paint("s102_steel", "#7a8087", rough=0.42, metal=0.85)
     stage.lamp(at=(-1.0, -1.5, 3.0), strength=45, colour="#ffe2b8", size=0.5, name="s102_fill")
     rim = stage.paint("s102_rim", "#3a3e44", rough=0.5, metal=0.7)
@@ -82,14 +84,14 @@ def dress(stage):
     kept["dustbits"] = []
     dustm = stage.paint("s102_dustm", "#9aa0a6", rough=1.0)
     for i in range(8):
-        kept["dustbits"].append(_box(stage, "s102_dust%d" % i, (0.0, 0.0, -60.0), (0.035, 0.035, 0.035), dustm))
+        kept["dustbits"].append(_box(stage, "s102_dust%d" % i, (0.0, 0.0, 0.0), (0.035, 0.035, 0.035), dustm))
 
 
 def act(t):
     f = t * 24.0
     kneel = fx.smooth(f, 120, 45)
     hug = fx.smooth(f, 300, 30)
-    at = np.array([0.05, 0.35, 0.0]) * (1.0 - kneel) + np.array([0.0, 0.85, -0.17]) * kneel
+    at = np.array([0.05, 0.35, 0.0]) * (1.0 - kneel) + np.array([0.0, 0.85, -0.12]) * kneel
     heading = moves.turned(0.0, 95.0, fx.smooth(f, 0, 55))
     heading = moves.turned(heading, 185.0, fx.smooth(f, 120, 45))
     pose = dict(moves.alive(t, seed=102), at=tuple(at), heading=heading)

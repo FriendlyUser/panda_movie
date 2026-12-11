@@ -20,7 +20,7 @@ CUES = {"iris_grind_open": 1.25, "dome_air_zero": 5.0, "final_air_plume": 6.25, 
 STILLS = (0.50, 1.25, 5.00, 6.25, 8.75, 12.50, 17.46)
 
 IRIS_C = np.array([0.0, 1.84, 1.9])
-GAUGE_AT = np.array([2.40, 1.3, 2.3])
+GAUGE_AT = np.array([2.05, 1.10, 1.95])  # on the locker front, facing camera, frame right
 
 
 def _ball(stage, name, centre, radii, material):
@@ -56,7 +56,7 @@ def _gauge_value(f):
 
 
 def camera(t):
-    return dict(at=(-1.4, -1.5, 0.35), look=(0.2, 1.84, 1.85), lens=28.0, blur=0.25)  # low from his left boots: ring high centre, button out of frame
+    return dict(at=(-0.6, -2.6, 0.5), look=(0.15, 1.84, 1.7), lens=28.0, blur=0.25)  # low beside his boots: ring high, Pao small bottom, gauge right
 
 
 def dress(stage):
@@ -80,21 +80,21 @@ def dress(stage):
     rng = np.random.default_rng(3)
     for i in range(46):
         a = rng.uniform(0, 2 * math.pi)
-        r = 1.25 * math.sqrt(rng.uniform(0.02, 1.0))
-        s = rng.uniform(0.012, 0.032)
+        r = 1.1 * math.sqrt(rng.uniform(0.05, 1.0))
+        s = rng.uniform(0.02, 0.05)
         _ball(stage, "s103_star%d" % i, (r * math.cos(a), 1.855, 1.9 + r * math.sin(a)), (s, s * 0.4, s), starm)
     kept["frostbits"] = []
     frostm = props._chalky(stage.paint("s103_frostm", "#dff2fa", rough=1.0), "#dff2fa", see=0.8, soft=True)
     for i in range(10):
-        kept["frostbits"].append(_box(stage, "s103_frost%d" % i, (0.0, 0.0, -60.0), (0.045, 0.045, 0.045), frostm))
+        kept["frostbits"].append(_box(stage, "s103_frost%d" % i, (0.0, 0.0, 0.0), (0.045, 0.045, 0.045), frostm))
     kept["plume"] = _ball(stage, "s103_plume", (0.0, 1.55, 0.9), (0.35, 0.35, 0.5),
                           props._chalky(stage.paint("s103_plumem", "#eef4fa", rough=1.0), "#eef4fa", see=0.55, soft=True))
     kept["streaks"] = []
     for i in range(4):
-        kept["streaks"].append(_box(stage, "s103_streak%d" % i, (0.0, 0.0, -60.0), (0.07, 0.07, 1.5), kept["plume"].data.materials[0]))
+        kept["streaks"].append(_box(stage, "s103_streak%d" % i, (0.0, 0.0, 0.0), (0.07, 0.07, 1.5), kept["plume"].data.materials[0]))
     steel = stage.paint("s103_steel", "#5a5f66", rough=0.4, metal=0.85)
-    _ball(stage, "s103_gaugerim", tuple(GAUGE_AT + np.array([0.03, 0.0, 0.0])), (0.05, 0.28, 0.28), steel)
-    _ball(stage, "s103_gaugeface", tuple(GAUGE_AT), (0.045, 0.24, 0.24),
+    _ball(stage, "s103_gaugerim", tuple(GAUGE_AT + np.array([0.0, 0.03, 0.0])), (0.28, 0.05, 0.28), steel)
+    _ball(stage, "s103_gaugeface", tuple(GAUGE_AT), (0.24, 0.045, 0.24),
           stage.paint("s103_gaugem", "#e0e1dc", rough=0.3))
     kept["needle"] = _box(stage, "s103_needle", (0.0, 0.0, 0.0), (0.015, 0.026, 0.17),
                           stage.paint("s103_needlem", "#c8302a", rough=0.4))
@@ -137,8 +137,8 @@ def tick(stage, t):
         sky.scale = (1.0, 1.0, 1.0)
     v = _gauge_value(f)
     a = math.radians(55.0 - (3.0 - v) * (110.0 / 3.0))
-    kept["needle"].location = tuple(GAUGE_AT + np.array([-0.055, math.sin(a) * 0.085, math.cos(a) * 0.085]))
-    kept["needle"].rotation_euler = (-a, 0.0, 0.0)
+    kept["needle"].location = tuple(GAUGE_AT + np.array([math.sin(a) * 0.085, -0.055, math.cos(a) * 0.085]))
+    kept["needle"].rotation_euler = (0.0, a, 0.0)
     pulse = 0.5 + 0.5 * math.sin(f * 0.35)
     stage.glows(kept["alarmmat"], 0.35 + 1.1 * pulse)  # keeps pulsing, silently, after f210
     try:

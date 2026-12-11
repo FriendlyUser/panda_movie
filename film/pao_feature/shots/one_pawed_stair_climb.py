@@ -21,7 +21,7 @@ STILLS = (0.00, 1.25, 5.00, 7.50, 10.00, 12.08)
 KEYS = [(0.0, (0.0, -2.95, 0.0)), (45.0, (0.0, -2.45, 0.09)), (90.0, (0.0, -2.02, 0.29)),
         (150.0, (0.0, -1.58, 0.42)), (210.0, (0.0, -1.32, 0.53)), (245.0, (0.0, -1.15, 0.38)),
         (299.0, (0.0, -0.72, 0.06))]
-GAUGE_AT = np.array([1.9, 1.92, 2.6])  # on the back wall upper right, facing the camera
+GAUGE_AT = np.array([1.75, 1.88, 2.75])  # back wall above the locker, facing the camera
 
 
 def _path(f):
@@ -66,8 +66,8 @@ def _ball(stage, name, centre, radii, material):
 
 def camera(t):
     f = t * 24.0
-    at = np.array([-3.4 + 0.04 * math.sin(f * 0.33), -7.6, 0.85 + 0.03 * math.sin(f * 0.41)])
-    look = np.array([0.1, -0.95, 1.15 + 0.8 * fx.smooth(f, 0, 299)])  # Pao small in lower third, tilt follows him up
+    at = np.array([-1.15 + 0.03 * math.sin(f * 0.33), -5.6, 0.62 + 0.02 * math.sin(f * 0.41)])
+    look = np.array([0.1, -0.95, 1.05 + 0.65 * fx.smooth(f, 0, 299)])  # frame filled by chamber mouth; tilt follows him up
     return dict(at=tuple(at), look=tuple(look), lens=24.0, blur=0.35)
 
 
@@ -95,7 +95,7 @@ def dress(stage):
     kept["papers"] = []
     paperm = stage.paint("s097_paper", "#e6dfca", rough=0.9, glow="#fff2d8", glows=0.4)
     for i in range(5):
-        kept["papers"].append(_box(stage, "s097_paper%d" % i, (0.0, 0.0, 0.0), (0.17, 0.008, 0.23), paperm))
+        kept["papers"].append(_box(stage, "s097_paper%d" % i, (0.0, 0.0, 0.0), (0.12, 0.008, 0.16), paperm))
     kept["tassel"] = _box(stage, "s097_tassel", (0.0, 0.0, 0.0), (0.05, 0.28, 0.05),
                           stage.paint("s097_tasselm", "#cfd4da", rough=0.9))
 
@@ -137,7 +137,7 @@ def tick(stage, t):
     stage.glows(kept["lantmat"], 1.5 + 0.5 * math.sin(f * 1.7) * math.sin(f * 0.23))
     for i, p in enumerate(kept["papers"]):
         u = ((f + i * 37.0) % 170.0) / 170.0
-        p.location = (-0.7 + 0.35 * i + 0.5 * math.sin(u * 9.0 + i), 1.2 - 6.8 * u, 1.9 - 1.7 * u + 0.3 * math.sin(u * 12.0 + i * 2.0))
+        p.location = (-0.6 + 0.3 * i + 0.45 * math.sin(u * 9.0 + i), 1.0 - 4.2 * u, 1.8 - 1.5 * u + 0.25 * math.sin(u * 12.0 + i * 2.0))  # stays inside the mouth
         p.rotation_euler = (u * 21.0 + i, u * 13.0, u * 17.0 + i * 0.7)
         s = max(0.02, fx.smooth(u, 0.0, 0.06) * (1.0 - fx.smooth(u, 0.94, 1.0)))
         p.scale = (s, s, s)

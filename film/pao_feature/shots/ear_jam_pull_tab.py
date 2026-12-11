@@ -10,7 +10,7 @@ import numpy as np
 from kit import fx
 from kit.panda import mf
 
-from .. import moves, props
+from .. import moves, props, world
 
 FRAMES = 270
 SET = "airlock"
@@ -58,7 +58,7 @@ def dress(stage):
 
 def act(t):
     f = t * 24.0
-    pose = dict(moves.alive(t, seed=99), at=tuple(_at(f)), heading=315.0)  # face three-quarter to camera while hauling the helmet down
+    pose = dict(moves.alive(t, seed=99), at=tuple(_at(f)), heading=95.0)  # profile to camera: face + jam read from the side
     pose["arm_r"] = mf.arm(*props.ARMS["chest"]["arm_r"])  # right paw never leaves the seed
     pat = 6.0 * math.sin(f * 0.35) * (1.0 - fx.smooth(f, 45, 8))
     reach = mf.arm(88.0 + pat, -18.0, 10.0, 10.0, 0.0)
@@ -70,7 +70,7 @@ def act(t):
     arm_l = mf.mix(arm_l, mf.arm(70.0, -14.0, 10.0, 10.0, 0.0), fx.smooth(f, 225, 18))
     pose["arm_l"] = arm_l
     pose["head_nod"] = pose.get("head_nod", 0.0) - 12.0 * fx.smooth(f, 90, 40) + 6.0 * mf.bump(f, 228, 16)
-    pose["head_yaw"] = pose.get("head_yaw", 0.0) - 24.0  # eyes up/back at the jamming rim
+    pose["head_yaw"] = pose.get("head_yaw", 0.0) - 15.0  # face turned a little toward camera, eyes up at the rim
     pose["breath"] = 0.5 + 0.5 * math.sin(2.0 * math.pi * t / 1.1)
     pose["mouth"] = 0.28 + 0.15 * math.sin(f * 0.8)
     pose = props.squeeze(_on(f), pose)
@@ -104,6 +104,9 @@ def tick(stage, t):
             rig["helmet"].matrix_world = m
     else:
         props.wear(stage, rig, on=on, t=t)
+        if f < 135.0:  # pack settles in S100, not yet here
+            stage.hide(rig["pack"], True)
+            stage.hide(rig["hose"], True)
 
 
 def pat_phase(f):

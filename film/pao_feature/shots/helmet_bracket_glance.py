@@ -60,6 +60,7 @@ def camera(t):
 def dress(stage):
     kept = stage.kept
     kept["seed"] = props.capsule(stage)
+    stage.glow("airlock_button", world.GOLD, 0.35, lights=False)  # button dim here: not this shot's beat
     kept["helmet_rig"] = props.helmet(stage)
     rig = kept["helmet_rig"]
     for key in ("pack", "hose"):
@@ -80,7 +81,7 @@ def act(t):
     at = at + np.array([0.0, 0.0, 0.05 * mf.bump(f, 0, 18)])  # landing settle
     heading = moves.turned(95.0, 240.0, fx.smooth(f, 108, 48))
     heading = moves.turned(heading, 258.0, cross)
-    heading = moves.turned(heading, 223.0, fx.smooth(f, 280, 30))
+    heading = moves.turned(heading, 205.0, fx.smooth(f, 280, 30))  # three-quarter to camera at the reach
     pose = dict(moves.alive(t, seed=98), at=tuple(at), heading=heading)
     walked = 2.31 * cross
     pose.update(acting.waddle(walked))

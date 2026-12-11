@@ -60,12 +60,12 @@ def dress(stage):
     kept = stage.kept
     kept["seed"] = props.capsule(stage)
     kept["helmet_rig"] = props.helmet(stage)
-    kept["fog"] = _ball(stage, "s101_fog", (0.0, 0.0, -60.0), (0.20, 0.035, 0.17),
-                        props._chalky(stage.paint("s101_fogm", "#dfeaf2", rough=1.0), "#dfeaf2", see=0.8, soft=True))
+    kept["fog"] = _ball(stage, "s101_fog", (0.0, 0.0, -60.0), (0.20, 0.04, 0.17),
+                        stage.paint("s101_fogm", "#e8f2f8", rough=1.0, glow="#dfeaf2", glows=0.20))
     kept["barmat"] = stage.glow("s101_bar", "#53e9ff", 0.0, lights=False)
     kept["bars"] = []
     for i in range(5):
-        kept["bars"].append(_box(stage, "s101_bar%d" % i, (0.0, 0.0, -60.0), (0.05, 0.016, 1.0), kept["barmat"]))
+        kept["bars"].append(_box(stage, "s101_bar%d" % i, (0.0, 0.0, 0.0), (0.05, 0.016, 1.0), kept["barmat"]))  # centre at origin: _box bakes centre into verts
     kept["alarmmat"] = stage.glow("s101_alarm", "#ff3524", 0.6, lights=False)
     _ball(stage, "s101_alarmball", (-0.4, 1.92, 2.45), (0.09, 0.05, 0.09), kept["alarmmat"])
 
@@ -105,7 +105,7 @@ def tick(stage, t):
         fog.location = tuple((head @ np.array([0.0, -0.30, 0.02, 1.0]))[:3])  # between nose and glass
         from mathutils import Matrix as _Mx
         fog.rotation_euler = tuple(_Mx(head[:3, :3].tolist()).to_euler())
-        fs = 1.0 - 0.78 * fx.smooth(f, 120, 65)
+        fs = 1.0 - 0.85 * fx.smooth(f, 120, 65)
         fs *= 0.92 + 0.08 * math.sin(2.0 * math.pi * t / 1.05)
         fog.scale = (fs, fs, fs)
         for i, bar in enumerate(kept["bars"]):
