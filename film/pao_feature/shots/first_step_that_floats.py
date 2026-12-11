@@ -58,6 +58,42 @@ def _ball(stage, name, centre, radii, material):
     return obj
 
 
+def _disc(stage, name, centre, r, thick, material):
+    segs = 48
+    verts = [(0.0, 0.0, thick / 2.0)]
+    for i in range(segs):
+        a = 2.0 * math.pi * i / segs
+        verts.append((r * math.cos(a), r * math.sin(a), thick / 2.0))
+    verts.append((0.0, 0.0, -thick / 2.0))
+    bot = len(verts) - 1
+    tris = []
+    for i in range(segs):
+        tris.append([0, 1 + i, 1 + (i + 1) % segs])
+        tris.append([bot, 1 + (i + 1) % segs, 1 + i])
+        n = segs
+        tris.append([1 + i, bot + 0, 1 + (i + 1) % segs])
+    # side wall needs its own bottom ring; rebuild properly:
+    verts = [(0.0, 0.0, thick / 2.0)]
+    for i in range(segs):
+        a = 2.0 * math.pi * i / segs
+        verts.append((r * math.cos(a), r * math.sin(a), thick / 2.0))
+    for i in range(segs):
+        a = 2.0 * math.pi * i / segs
+        verts.append((r * math.cos(a), r * math.sin(a), -thick / 2.0))
+    verts.append((0.0, 0.0, -thick / 2.0))
+    bot = len(verts) - 1
+    tris = []
+    for i in range(segs):
+        ni = (i + 1) % segs
+        tris.append([0, 1 + i, 1 + ni])
+        tris.append([1 + i, 1 + segs + i, 1 + segs + ni])
+        tris.append([1 + i, 1 + segs + ni, 1 + ni])
+        tris.append([bot, 1 + segs + ni, 1 + segs + i])
+    obj = stage.shape(name, np.array(verts, float), np.array(tris), material=material)
+    obj.location = centre
+    return obj
+
+
 def _at(f):
     drift = fx.smooth(f, 180, 300)
     return np.array([0.4 * drift, 1.84 + 0.4 * drift, _rise_z(f)])
@@ -80,10 +116,11 @@ def dress(stage):
             o.hide_render = o.hide_viewport = True
     stage.lamp(at=(6.0, -6.0, 14.0), strength=3200, colour="#cfd8e6", size=6.0, name="s104_sun")
     stage.lamp(at=(-5.0, -9.0, 3.0), strength=900, colour="#9db8e8", size=4.0, name="s104_fill")
+    stage.lamp(at=(-2.0, 6.0, 6.0), strength=1600, colour="#bcd2ff", size=3.0, name="s104_rim")  # starlight rim from behind-above
     kept["seed"] = props.capsule(stage)
     kept["helmet_rig"] = props.helmet(stage)
     steel = stage.paint("s104_steel", "#6d7278", rough=0.42, metal=0.85, glow="#565c63", glows=0.18)
-    _ball(stage, "s104_deck", (0.0, 1.84, -0.07), (2.4, 2.4, 0.07), steel)
+    _disc(stage, "s104_deck", (0.0, 1.84, -0.05), 3.1, 0.1, stage.paint("s104_deckm", "#757b83", rough=0.45, metal=0.7, glow="#5d636a", glows=0.22))
     pts = [(RING_C[0] + 1.05 * math.cos(a), RING_C[1] + 1.05 * math.sin(a), RING_C[2]) for a in np.linspace(0, 2 * math.pi, 25)]
     cs, ts = props._tube(pts, 0.13, around=10)
     stage.shape("s104_ring", cs, ts, material=steel)
@@ -102,7 +139,7 @@ def dress(stage):
     stage.mottle(moonm, "#767c84", scale=6.0, detail=5, bump=0.15, sharp=0.3)
     moon = _ball(stage, "s104_moonplain", (0.0, 20.0, -20.0), (120.0, 120.0, 2.0), moonm)
     moon.visible_shadow = False
-    _ball(stage, "s104_crown", (-18.0, 38.0, -30.0), (30.0, 30.0, 16.0),
+    _ball(stage, "s104_crown", (-14.0, 26.0, -26.0), (22.0, 22.0, 13.0),
           stage.paint("s104_crownm", "#3a3f47", rough=0.7, metal=0.3, glow="#454b54", glows=0.3))
     starm = props._chalky(stage.paint("s104_starm", "#e8f2ff", rough=1.0), "#e8f2ff", glow=0.8, see=0.95)
     rng = np.random.default_rng(4)

@@ -60,12 +60,12 @@ def dress(stage):
     kept = stage.kept
     kept["seed"] = props.capsule(stage)
     kept["helmet_rig"] = props.helmet(stage)
-    kept["fog"] = _ball(stage, "s101_fog", (0.0, 0.0, -60.0), (0.20, 0.04, 0.17),
-                        stage.paint("s101_fogm", "#e8f2f8", rough=1.0, glow="#dfeaf2", glows=0.20))
+    kept["fog"] = _ball(stage, "s101_fog", (0.0, 0.0, -60.0), (0.17, 0.04, 0.145),
+                        stage.paint("s101_fogm", "#e8f2f8", rough=1.0, glow="#dfeaf2", glows=0.16))
     kept["barmat"] = stage.glow("s101_bar", "#53e9ff", 0.0, lights=False)
     kept["bars"] = []
     for i in range(5):
-        kept["bars"].append(_box(stage, "s101_bar%d" % i, (0.0, 0.0, 0.0), (0.05, 0.016, 1.0), kept["barmat"]))  # centre at origin: _box bakes centre into verts
+        kept["bars"].append(_box(stage, "s101_bar%d" % i, (0.0, 0.0, 0.0), (0.038, 0.016, 1.0), kept["barmat"]))  # centre at origin: _box bakes centre into verts
     kept["alarmmat"] = stage.glow("s101_alarm", "#ff3524", 0.6, lights=False)
     _ball(stage, "s101_alarmball", (-0.4, 1.92, 2.45), (0.09, 0.05, 0.09), kept["alarmmat"])
 
@@ -96,7 +96,7 @@ def tick(stage, t):
     props.wear(stage, kept["helmet_rig"], on=1.0, t=t)
     wake = fx.smooth(f, 60, 25)
     beat = 0.75 + 0.25 * math.sin(f * 2.0 * math.pi / 15.0) * fx.smooth(f, 240, 20)
-    stage.glows(kept["barmat"], 3.2 * wake * beat)
+    stage.glows(kept["barmat"], 1.7 * wake * beat)
     muffle = 1.0 - 0.6 * fx.smooth(f, 180, 40)
     stage.glows(kept["alarmmat"], (0.7 + 0.5 * math.sin(f * 0.3)) * muffle)
     try:
@@ -109,7 +109,7 @@ def tick(stage, t):
         fs *= 0.92 + 0.08 * math.sin(2.0 * math.pi * t / 1.05)
         fog.scale = (fs, fs, fs)
         for i, bar in enumerate(kept["bars"]):
-            hmax = 0.06 + 0.035 * i
+            hmax = 0.075 + 0.022 * i
             h = max(0.012, hmax * fx.smooth(f, 60 + i * 9, 45) * (0.9 + 0.1 * math.sin(f * 0.7 + i * 1.7)))
             off = np.array([-0.10 + 0.05 * i, -0.30, -0.24 + h / 2.0, 1.0])  # in front of chin, inside the glass
             bar.location = tuple((head @ off)[:3])

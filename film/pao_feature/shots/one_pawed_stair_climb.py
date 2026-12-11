@@ -80,13 +80,13 @@ def dress(stage):
     for i, (py, pz) in enumerate(((-2.8, 0.78), (-1.12, 1.34))):
         cs, ts = props._tube([(-1.05, py, 0.05), (-1.05, py, pz)], 0.028, around=8)
         stage.shape("s097_post%d" % i, cs, ts, material=steel)
-    _ball(stage, "s097_gaugerim", tuple(GAUGE_AT + np.array([0.0, 0.03, 0.0])), (0.30, 0.05, 0.30), steel)
-    _ball(stage, "s097_gaugeface", tuple(GAUGE_AT), (0.26, 0.045, 0.26),
+    _ball(stage, "s097_gaugerim", tuple(GAUGE_AT + np.array([0.0, 0.04, 0.0])), (0.36, 0.05, 0.36), steel)
+    _ball(stage, "s097_gaugeface", tuple(GAUGE_AT), (0.32, 0.045, 0.32),
           stage.paint("s097_gaugem", "#e0e1dc", rough=0.3))
     hub = _ball(stage, "s097_gaugehub", tuple(GAUGE_AT + np.array([0.0, -0.06, 0.0])), (0.045, 0.03, 0.045),
                 stage.paint("s097_hubm", "#26282c", rough=0.5))
     hub.visible_shadow = False
-    kept["needle"] = _box(stage, "s097_needle", (0.0, 0.0, 0.0), (0.015, 0.028, 0.19),
+    kept["needle"] = _box(stage, "s097_needle", (0.0, 0.0, 0.0), (0.015, 0.03, 0.24),
                           stage.paint("s097_needlem", "#c8302a", rough=0.4))
     kept["redlamp"] = stage.lamp(at=(0.0, -0.2, 3.05), strength=20, colour="#ff2a20", size=0.4, name="s097_red")
     kept["lantmat"] = stage.glow("s097_lantglow", world.GOLD, 1.8, lights=False)
@@ -128,7 +128,7 @@ def tick(stage, t):
     props.glow(stage, seed, 1.4)
     v = _gauge_value(f)
     a = math.radians(55.0 - (18.0 - v) * (110.0 / 18.0))
-    kept["needle"].location = tuple(GAUGE_AT + np.array([math.sin(a) * 0.09, -0.055, math.cos(a) * 0.09]))
+    kept["needle"].location = tuple(GAUGE_AT + np.array([math.sin(a) * 0.11, -0.055, math.cos(a) * 0.11]))
     kept["needle"].rotation_euler = (0.0, a, 0.0)
     try:
         kept["redlamp"].data.energy = 16.0 + 13.0 * (0.5 + 0.5 * math.sin(f * 0.42))

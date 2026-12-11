@@ -60,7 +60,7 @@ def camera(t):
 def dress(stage):
     kept = stage.kept
     kept["seed"] = props.capsule(stage)
-    stage.glow("airlock_button", world.GOLD, 0.35, lights=False)  # button dim here: not this shot's beat
+    stage.glow("airlock_button", world.GOLD, 0.08, lights=False)  # button dim here: not this shot's beat
     kept["helmet_rig"] = props.helmet(stage)
     rig = kept["helmet_rig"]
     for key in ("pack", "hose"):
@@ -88,7 +88,8 @@ def act(t):
     pose["arm_r"] = mf.arm(*props.ARMS["chest"]["arm_r"])  # right paw pressed to the seed throughout
     reach = fx.smooth(f, 280, 24)
     if reach > 0.01:
-        pose["arm_l"] = mf.mix(mf.arm(8.0, 10.0, 12.0, 10.0, 0.0), mf.arm(85.0, -15.0, 10.0, 10.0, 0.0), reach)
+        _r2 = mf.mix(mf.arm(*props.ARMS["up"]["arm_l"]), mf.arm(70.0, -25.0, 10.0, 10.0, 0.0), 0.55)
+        pose["arm_l"] = mf.mix(mf.arm(8.0, 10.0, 12.0, 10.0, 0.0), _r2, reach)  # left paw stretches up toward the rim
     else:
         pose["arm_l"] = mf.arm(8.0, 10.0, 12.0, 10.0, 0.0)
     glance = fx.smooth(f, 50, 30) * (1.0 - fx.smooth(f, 100, 25))
