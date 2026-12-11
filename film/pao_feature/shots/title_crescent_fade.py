@@ -19,7 +19,7 @@ STILLS = (0.50, 5.00, 7.50, 7.75, 10.00, 13.75, 16.75, 17.46)
 
 POD0 = np.array([2.0, 150.0, moonset._ground(2.0, 150.0) + 150.0])
 POD1 = np.array([-6.0, 320.0, moonset._ground(-6.0, 320.0) + 380.0])
-TITLE_AT = np.array([-45.0, 95.0, 60.0])
+TITLE_AT = np.array([-20.0, 62.0, 26.0])  # frame-left, sized to read at pull-back distance
 
 
 def _ball(stage, name, centre, radii, material):
@@ -72,9 +72,9 @@ def dress(stage):
     for _k in ("helmet", "pack", "hose"):
         stage.hide(kept["helmet_rig"][_k], True)
     kept["titlemat"] = stage.glow("s120_title", "#f6f4ee", 0.0, lights=False)
-    kept["title"] = stage.words("s120_pao", "PAO", at=tuple(TITLE_AT), size=7.0, material=kept["titlemat"], font="mono")
+    kept["title"] = stage.words("s120_pao", "PAO", at=tuple(TITLE_AT), size=9.0, material=kept["titlemat"], font="mono")
     kept["submat"] = stage.glow("s120_sub", "#e8ecf0", 0.0, lights=False)
-    kept["sub"] = stage.words("s120_sub", "5,000 YEARS ABOVE EARTH", at=tuple(TITLE_AT + np.array([0.0, 0.0, -11.0])), size=2.0, material=kept["submat"], font="mono")
+    kept["sub"] = stage.words("s120_sub", "5,000 YEARS ABOVE EARTH", at=tuple(TITLE_AT + np.array([0.0, 0.0, -13.0])), size=2.6, material=kept["submat"], font="mono")
     kept["halo"] = _ball(stage, "s120_halo", tuple(TITLE_AT + np.array([4.2, 0.4, 0.2])), (2.6, 0.5, 2.6),
                          props._chalky(stage.paint("s120_halom", "#3a78ff", rough=1.0), "#3a78ff", glow=0.4, see=0.35, soft=True))  # Earth-blue halo on the O
     kept["halo"].scale = (0.001, 0.001, 0.001)
@@ -93,7 +93,7 @@ def tick(stage, t):
     stage.glows(kept["submat"], 2.2 * fx.smooth(f, 186, 40))
     kept["title"].scale = (0.85 + 0.15 * tin,) * 3
     kept["halo"].scale = (max(tin, 0.001),) * 3
-    kept["sub"].location = tuple(TITLE_AT + np.array([0.0, 0.0, -11.0 + 2.0 * fx.smooth(f, 186, 40)]))
+    kept["sub"].location = tuple(TITLE_AT + np.array([0.0, 0.0, -13.0 + 2.0 * fx.smooth(f, 186, 40)]))
     # fade to black over the last 18 frames: a black shell eats the frame from the lens
     cam = camera(t)
     at = np.array(cam["at"], float)

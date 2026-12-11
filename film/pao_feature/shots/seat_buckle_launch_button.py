@@ -53,7 +53,7 @@ def camera(t):
     f = t * 24.0
     down = fx.smooth(f, 0, 120)
     look = np.array([0.3, 0.6, 0.95]) * (1.0 - down) + np.array([0.35, 0.5, 0.8]) * down
-    return dict(at=(-1.6, -2.2, 1.6), look=tuple(look), lens=35.0, blur=0.32)
+    return dict(at=(-0.3, -2.7, 1.5), look=(0.35, 0.2, 0.9), lens=35.0, blur=0.32)  # from open front: seated front 3/4, mini-dash left, cradle behind
 
 
 def dress(stage):
@@ -66,12 +66,14 @@ def dress(stage):
     kept["strap"] = _box(stage, "s116_strap", (0.0, 0.0, -60.0), (0.66, 0.045, 0.17), strapm)
     kept["buckle"] = _box(stage, "s116_buckle", (0.0, 0.0, -60.0), (0.11, 0.07, 0.13),
                           stage.paint("s116_bucklem", "#b9bec4", rough=0.35, metal=0.85))
-    pic = stage.picture("s116_sketch", pictures.made("earth"), (-0.55, 1.33, 1.62), wide=0.34, turn=(72.0, 0.0, 0.0))
+    _dash = _box(stage, "s116_minidash", (-1.15, -0.55, 0.55), (0.55, 0.3, 0.85), stage.paint("s116_dashm", "#4a4f56", rough=0.5, metal=0.6))
+    _dash.rotation_euler = (math.radians(-18.0), 0.0, 0.0)
+    pic = stage.picture("s116_sketch", pictures.made("earth"), (-1.15, -0.72, 1.02), wide=0.34, turn=(65.0, 0.0, 0.0))  # pinned sketch on mini-dash (frame left)
     kept["btnmat"] = stage.glow("s116_btnring", world.GOLD, 1.2, lights=False)
-    pts = [(0.5 + 0.12 * math.cos(a), 1.40, 1.42 + 0.12 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 21)]
+    pts = [(-0.92 + 0.12 * math.cos(a), -0.78 + 0.12 * math.sin(a) * 0.42, 0.98 + 0.12 * math.sin(a) * 0.91) for a in np.linspace(0, 2 * math.pi, 21)]  # ring tilted on dash slope
     cs, ts = props._tube(pts, 0.018, around=8)
     stage.shape("s116_btnring", cs, ts, material=kept["btnmat"])
-    kept["btnball"] = _ball(stage, "s116_btnball", (0.5, 1.40, 1.42), (0.085, 0.03, 0.085),
+    kept["btnball"] = _ball(stage, "s116_btnball", (-0.92, -0.78, 0.98), (0.085, 0.03, 0.085),
                             stage.glow("s116_btnm", "#ffbf26", 1.0, lights=False))
     kept["lamp"] = stage.lamp(at=(0.0, 0.3, 2.5), strength=26, colour="#ffe2b8", size=0.4, name="s116_warm")
 
@@ -79,9 +81,9 @@ def dress(stage):
 def act(t):
     f = t * 24.0
     climb = fx.smooth(f, 0, 59)
-    at = np.array([0.2, 0.35, 0.0]) * (1.0 - climb) + SEAT_AT * climb
+    at = np.array([0.35, -1.5, 0.0]) * (1.0 - climb) + SEAT_AT * climb  # starts south-west of seat, climbs in
     at = at + np.array([0.0, 0.0, 0.10 * mf.bump(f, 18, 22)])  # step up into the seat
-    pose = dict(moves.alive(t, seed=116), at=tuple(at), heading=175.0)
+    pose = dict(moves.alive(t, seed=116), at=tuple(at), heading=180.0 + 180.0 * fx.smooth(f, 20, 39))  # climbs north-facing, turns to face south (seat backrest behind)
     walk = acting_waddle = None
     step = fx.smooth(f, 0, 59)
     pose["foot_l"] = (0.0, 6.0 * step, 10.0 * step, 8.0, -15.0)  # legs swing up into the seat
@@ -93,10 +95,9 @@ def act(t):
     pose["arm_r"] = mf.mix(pose["arm_r"], mf.arm(-8.0, 45.0, 20.0, 12.0, 0.0), pat)  # pats strapped tummy once
     notice = fx.smooth(f, 180, 30)
     hover = fx.smooth(f, 240, 30)
-    arm_l = mf.mix(mf.arm(10.0, 8.0, 12.0, 10.0, 0.0), mf.arm(45.0, 25.0, 14.0, 12.0, 0.0), notice)  # paw lifts toward sketch
-    press = mf.arm(62.0, 22.0, 8.0, 12.0, 0.0)
-    arm_l = mf.mix(arm_l, press, fx.smooth(f, 300, 30))  # then to the launch button f330
-    pose["arm_l"] = arm_l
+    pose["arm_l"] = mf.arm(10.0, 8.0, 12.0, 10.0, 0.0)
+    pose["arm_r"] = mf.mix(pose["arm_r"], mf.arm(48.0, 30.0, 14.0, 12.0, 0.0), notice)  # right paw lifts toward sketch (west)
+    pose["arm_r"] = mf.mix(pose["arm_r"], mf.arm(64.0, 26.0, 8.0, 12.0, 0.0), fx.smooth(f, 300, 30))  # then presses the launch button f330
     pose["head_yaw"] = pose.get("head_yaw", 0.0) - 16.0 * notice + 10.0 * fx.smooth(f, 290, 40)
     pose["head_nod"] = pose.get("head_nod", 0.0) + 6.0 * pat
     pose["breath"] = 0.5 + 0.5 * math.sin(2.0 * math.pi * t / 2.6) * (1.0 - 0.85 * fx.smooth(f, 330, 20))  # held breath at press
@@ -117,7 +118,7 @@ def tick(stage, t):
     pull = fx.smooth(f, 60, 72)
     cx = SEAT_AT[0] + 0.18 * (1.0 - pull)
     kept["strap"].location = (cx, SEAT_AT[1] - 0.30, SEAT_AT[2] + 0.55)
-    kept["strap"].rotation_euler = (0.0, 0.0, math.radians(175.0))
+    kept["strap"].rotation_euler = (0.0, 0.0, 0.0)  # across lap facing south
     kept["strap"].scale = (0.25 + 0.75 * pull, 1.0, 1.0)
     kept["buckle"].location = (SEAT_AT[0], SEAT_AT[1] - 0.33, SEAT_AT[2] + 0.55)
     kept["buckle"].scale = (1.0, 1.0, 1.0) if f >= 132.0 else (0.001, 0.001, 0.001)

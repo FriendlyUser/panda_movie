@@ -59,7 +59,7 @@ def _ball(stage, name, centre, radii, material):
 def camera(t):
     f = t * 24.0
     rise = _rise(f)
-    at = np.array([22.0, 36.0, G + 3.5 + rise * 0.35])
+    at = np.array([24.0, 42.0, G + 4.0 + rise * 0.3])  # OUTSIDE the dome SE of pod: hull front + hatch seal read, no rib cage
     look = POD2 + np.array([0.0, 0.0, 4.0 + rise * 0.8])
     return dict(at=tuple(at), look=tuple(look), lens=28.0, blur=0.28)
 

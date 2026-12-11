@@ -52,8 +52,8 @@ def _ball(stage, name, centre, radii, material):
 def camera(t):
     f = t * 24.0
     push = fx.smooth(f, 0, 300)
-    at = np.array([1.15, -3.0, 1.55]) * (1.0 - push) + np.array([0.75, -2.2, 1.35]) * push
-    return dict(at=tuple(at), look=(0.0, 0.75, 0.85), lens=40.0 + 10.0 * push, blur=0.34)
+    at = np.array([0.15, -2.0, 1.6]) * (1.0 - push) + np.array([0.3, -1.5, 1.45]) * push  # centre gap between seat backs: Pao + cradle clean
+    return dict(at=tuple(at), look=(0.0, 0.65, 0.8), lens=40.0 + 10.0 * push, blur=0.34)
 
 
 def dress(stage):

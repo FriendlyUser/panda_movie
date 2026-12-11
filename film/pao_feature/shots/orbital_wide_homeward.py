@@ -18,7 +18,7 @@ CUES = {"moon_falls_behind": 2.500, "earth_fills_ahead": 7.500, "sunrise_gold_ho
 STILLS = (0.50, 2.50, 7.50, 10.00, 12.50, 13.71)
 
 POD0 = np.array([14.0, 58.0, moonset._ground(14.0, 58.0) + 60.0])  # S117 end state (lifted 60m)
-POD1 = np.array([2.0, 150.0, moonset._ground(2.0, 150.0) + 150.0])
+POD1 = np.array([2.0, 150.0, moonset._ground(2.0, 150.0) + 230.0])  # higher arc: the climb reads against the plain
 
 
 def _podpos(f):

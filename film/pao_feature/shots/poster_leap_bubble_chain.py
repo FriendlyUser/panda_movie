@@ -20,9 +20,9 @@ STILLS = (0.50, 1.25, 3.75, 6.25, 8.75, 10.00, 13.75, 16.25, 18.71)
 _EDGE = moonset.PLACES["edge"]
 RIM_AT = np.array(_EDGE["at"], float)
 KEYS = [(0.0, tuple(RIM_AT + np.array([0.0, 0.0, -0.30]))), (30.0, tuple(RIM_AT + np.array([0.1, 0.4, 0.35]))),
-        (90.0, (-1.0, 9.0, 3.2)), (150.0, (-2.2, 12.0, 5.6)), (210.0, (-3.6, 15.5, 6.4)),
-        (270.0, (-5.2, 19.0, 6.2)), (330.0, (-6.8, 22.5, 5.4)), (390.0, (-8.2, 25.5, 4.6)),
-        (449.0, (-9.0, 27.5, 4.0))]
+        (90.0, (-0.8, 5.5, 2.6)), (150.0, (-1.6, 8.0, 4.2)), (210.0, (-2.6, 10.5, 4.6)),
+        (270.0, (-3.6, 13.0, 4.2)), (330.0, (-4.4, 15.5, 3.4)), (390.0, (-5.0, 17.5, 2.6)),
+        (449.0, (-5.4, 19.0, 2.0))]  # arc compressed toward camera: he fills ~35% at apex (spec poster)
 
 
 def _path(f):
@@ -33,8 +33,36 @@ def _path(f):
     return np.array(KEYS[-1][1], float)
 
 
+def _ball(stage, name, centre, radii, material):
+    rings, segs = 8, 16
+    verts = [(0.0, 0.0, radii[2])]
+    for j in range(1, rings):
+        phi = math.pi * j / rings
+        for i in range(segs):
+            th = 2 * math.pi * i / segs
+            verts.append((radii[0] * math.sin(phi) * math.cos(th), radii[1] * math.sin(phi) * math.sin(th), radii[2] * math.cos(phi)))
+    verts.append((0.0, 0.0, -radii[2]))
+    bot = len(verts) - 1
+    tris = []
+    for i in range(segs):
+        tris.append([0, 1 + (i + 1) % segs, 1 + i])
+    for j in range(1, rings - 1):
+        a0 = 1 + (j - 1) * segs
+        b0 = 1 + j * segs
+        for i in range(segs):
+            ni = (i + 1) % segs
+            tris.append([a0 + i, b0 + ni, b0 + i]); tris.append([a0 + i, a0 + ni, b0 + ni])
+    lb = 1 + (rings - 2) * segs
+    for i in range(segs):
+        tris.append([bot, lb + i, lb + (i + 1) % segs])
+    obj = stage.shape(name, np.array(verts, float), np.array(tris), material=material)
+    obj.location = centre
+    obj.visible_shadow = False
+    return obj
+
+
 def camera(t):
-    return dict(at=(3.2, -2.2, RIM_AT[2] + 0.4), look=(-2.5, 10.0, 3.4), lens=24.0, blur=0.25)  # lock-off low over rim, Earth high right
+    return dict(at=(1.2, 0.8, RIM_AT[2] + 1.1), look=(-1.8, 7.0, 3.2), lens=24.0, blur=0.25)  # lock-off low over rim close to arc, Earth high right
 
 
 def dress(stage):

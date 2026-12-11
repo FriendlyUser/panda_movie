@@ -39,7 +39,8 @@ def _path(f):
 def camera(t):
     f = t * 24.0
     pos = _path(f)
-    return dict(at=tuple(pos + np.array([4.2, -5.2, 1.5])), look=tuple(pos + np.array([0.0, 0.4, 0.9])), lens=28.0, blur=0.30)
+    anchor = _path(min(f, 240.0))  # track stops at ramp landing: camera holds as he enters the hatch
+    return dict(at=tuple(anchor + np.array([2.6, -3.4, 1.1])), look=tuple(pos + np.array([0.0, 0.4, 0.9])), lens=28.0, blur=0.30)
 
 
 def dress(stage):

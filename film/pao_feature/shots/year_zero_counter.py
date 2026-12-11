@@ -64,9 +64,10 @@ def dress(stage):
     kept["digitmat"] = stage.glow("s118_digits", "#53e9ff", 2.2, lights=False)
     stage.words("s118_counter", "5,000", at=(0.0, 1.31, 1.62), size=0.17, material=kept["digitmat"], turn=(72.0, 0.0, 0.0), font="mono")
     kept["dewmat"] = props._chalky(stage.paint("s118_dewm", "#dff4ff", rough=0.25), "#dff4ff", glow=0.55, see=0.85, soft=True)
-    kept["dew"] = _ball(stage, "s118_dew", (0.0, 0.9, 0.94), (0.014, 0.014, 0.018), kept["dewmat"])
+    kept["dew"] = _ball(stage, "s118_dew", (0.02, 0.9, 0.90), (0.010, 0.010, 0.013), kept["dewmat"])  # on the curl tip inside the glass
     kept["dew"].scale = (0.001, 0.001, 0.001)
     stage.lamp(at=(0.0, 0.3, 2.5), strength=24, colour="#ffe2b8", size=0.4, name="s118_warm")
+    stage.glow("pod_screen", world.CYAN, 0.55, lights=False)  # dim set screen so the digits read hot against it
 
 
 def tick(stage, t):
