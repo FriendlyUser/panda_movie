@@ -59,7 +59,7 @@ def _ramp_at(s):
 def camera(t):
     """Slow tilt up the trunk to the lantern speck, then settling back down to him."""
     f = t * 24.0
-    up = fx.smooth(f, 60, 130) * (1.0 - fx.smooth(f, 190, 70))
+    up = fx.smooth(f, 110, 82) * (1.0 - fx.smooth(f, 192, 60))  # bark-dust beat stays at the foot; lantern framing ON f192
     at = np.array([-1.5, -14.5, 1.6])  # SE of the foot, clear of the grove stalks
     look_lo = np.array([-4.4, -9.7, 1.9])  # follows him a few steps up the first flight
     look = look_lo * (1.0 - up) + LANTERN * up
@@ -68,10 +68,13 @@ def camera(t):
 
 def dress(stage):
     kept = stage.kept
-    kept["flake"] = _ball(stage, "s073_flake", (-5.4, -9.6, 3.2), (0.09, 0.07, 0.015), stage.paint("s073_flakem", "#6b5136", rough=1.0))
+    _fp, _fh = _ramp_at(0.046)
+    kept["flake_start"] = _fp + np.array([0.0, 0.0, 1.9])
+    kept["flake"] = _ball(stage, "s073_flake", tuple(kept["flake_start"]), (0.09, 0.07, 0.015), stage.paint("s073_flakem", "#9a7a52", rough=1.0))
     kept["dust"] = fx.burst(20, 73, (-5.6, -9.8, 2.6), speed=0.06, up=-0.12, spread=(0.7, 0.7, 0.5), life=(2.5, 4.0), size=(0.03, 0.08))
     kept["dust_mat"] = props._chalky(stage.paint("s073_dustm", "#8a7a5f", rough=1.0), "#8a7a5f", see=0.5, soft=True)
     kept["puff"] = fx.burst(12, 74, (-5.4, -9.6, 1.3), speed=0.5, up=0.15, spread=(0.12, 0.12, 0.1), life=(0.5, 0.9), size=(0.04, 0.09))
+    kept["puff_origin"] = np.array([-5.4, -9.6, 1.3])
 
 
 def act(t):
@@ -119,7 +122,12 @@ def tick(stage, t):
         pass
     flake = kept["flake"]
     if f < 288:
-        flake.location = (-5.4 - 0.002 * f, -9.6, 3.2 - 0.0062 * f)
+        try:
+            _nose0 = np.array(stage.socket("nose").translation, float)
+        except Exception:
+            _nose0 = kept["flake_start"] - np.array([0.0, 0.0, 1.9]) + np.array([0.15, -0.1, 1.05])
+        _k = fx.smooth(f, 200, 88)
+        flake.location = tuple(kept["flake_start"] * (1.0 - _k) + (_nose0 + np.array([0.0, 0.0, 0.7])) * _k + np.array([0.03 * math.sin(f * 0.4), 0.0, 0.0]))
         flake.rotation_euler = (0.4 * math.sin(f * 0.3), 0.2 * math.cos(f * 0.23), 0.5)
     elif f < 330:
         try:
@@ -141,6 +149,11 @@ def tick(stage, t):
     if f >= 304:
         dtp = (t - 312 / 24.0) % 0.8
         places, there = fx.fly(kept["puff"], dtp, pull=0.3, floor=0.5)
+        try:  # breath puff anchored at his actual nose on the ramp
+            _nose1 = np.array(stage.socket("nose").translation, float)
+            places[there] = places[there] + (_nose1 - kept["puff_origin"])
+        except Exception:
+            pass
         if np.any(there):
             thing = props._motes(stage, "s073_puff", places[there], fx.fade(kept["puff"], dtp)[there] * mf.bump(f, 304, 20), material=kept["dust_mat"], round_=True)
             stage.hide(thing, False)

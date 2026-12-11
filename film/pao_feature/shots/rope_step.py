@@ -38,8 +38,8 @@ def camera(t):
     f = t * 24.0
     pao, _h = _at(f)
     sway = 0.05 * math.sin(f * 0.11)
-    base = pao + np.array([1.5, -3.0, 0.8 + sway])
-    look = pao + np.array([0.0, 0.0, 0.12])  # tight on feet and slats to start
+    base = pao + np.array([2.3, -3.4, 0.95 + sway])  # clear of fork planks/posts
+    look = pao + np.array([0.0, 0.0, 0.12 + 0.5 * fx.smooth(f, 90, 70)])  # feet/slats tight, rising to body as lens widens
     ins = fx.smooth(f, 92, 14) * (1.0 - fx.smooth(f, 158, 14))
     ins_at = pao + np.array([1.3, -1.6, 0.35])  # close on the south foot rope beside his feet
     ins_look = pao + np.array([-0.3, -0.62, -0.05])
@@ -51,14 +51,17 @@ def camera(t):
 
 def dress(stage):
     kept = stage.kept
-    # the doomed hemp strand on the south foot rope: taut tube that pings and parts
-    p0, _h = _at(150)
-    strand_c = p0 + np.array([0.0, -0.62, 0.10])
-    a = strand_c + np.array([-0.35, 0.0, 0.02])
-    b = strand_c + np.array([0.35, 0.0, 0.02])
-    cs, ts = props._tube([tuple(a), tuple((a + b) / 2 + np.array([0.0, 0.0, 0.015])), tuple(b)], 0.014, around=6)
-    kept["strand"] = stage.shape("s077_strand", cs, ts, material=stage.paint("s077_strandm", "#cbb98a", rough=1.0))
-    kept["strand"].visible_shadow = False
+    # doomed hemp strand ON the south foot rope (span d=-0.62): two local halves that ping taut then part
+    strand_c = np.array(domeset.span("hero", 0.42, d=-0.62, up=0.03), float).reshape(-1)[:3]
+    kept["strand_c"] = strand_c
+    _sm = stage.paint("s077_strandm", "#cbb98a", rough=1.0)
+    for _nm, _sgn in (("s077_strandL", -1), ("s077_strandR", 1)):
+        _pts = [(0.0, 0.0, 0.0), (_sgn * 0.18, 0.0, 0.012), (_sgn * 0.35, 0.0, 0.0)]
+        _cs, _ts = props._tube(_pts, 0.013, around=6)
+        _o = stage.shape(_nm, _cs, _ts, material=_sm)
+        _o.location = tuple(strand_c)
+        _o.visible_shadow = False
+        kept[_nm] = _o
     kept["puff"] = fx.burst(10, 78, tuple(strand_c), speed=0.3, up=0.2, spread=(0.1, 0.1, 0.1), life=(0.4, 0.8), size=(0.03, 0.07))
     kept["dust_mat"] = props._chalky(stage.paint("s077_dustm", "#b8a888", rough=1.0), "#b8a888", see=0.5, soft=True)
     _bp, _bh = _at(120)
@@ -99,9 +102,12 @@ def tick(stage, t):
     except Exception:
         pass
     ping = fx.smooth(f, 114, 26)  # strand draws taut...
-    part = fx.smooth(f, 144, 10)  # ...then parts with a tiny puff
-    kept["strand"].scale = (1.0 - 0.92 * part, 1.0, 1.0)
-    kept["strand"].location = (-0.3 * part, 0.0, -0.05 * part)
+    part = fx.smooth(f, 138, 8)  # ...then parts cleanly into two recoiling halves BY f144
+    _sc = kept["strand_c"]
+    kept["s077_strandL"].scale = (1.0 + 0.25 * ping, 1.0, 1.0 - 0.35 * part)
+    kept["s077_strandR"].scale = (1.0 + 0.25 * ping, 1.0, 1.0 - 0.35 * part)
+    kept["s077_strandL"].location = tuple(_sc + np.array([-0.16 * part, 0.0, -0.09 * part]))
+    kept["s077_strandR"].location = tuple(_sc + np.array([0.16 * part, 0.0, -0.09 * part]))
     if f >= 140:
         dtp = (t - 144 / 24.0) % 0.7
         places, there = fx.fly(kept["puff"], dtp, pull=0.4, floor=22.0)

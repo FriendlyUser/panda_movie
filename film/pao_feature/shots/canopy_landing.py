@@ -50,7 +50,7 @@ def camera(t):
     pao, _h = _pos(f)
     k = fx.smooth(f, 0, 300)
     th = math.radians(-47.0 + 85.0 * k)  # shoulder arc: orbit at constant radius, never through Pao
-    rr = 3.26 * (1.0 - 0.25 * k)
+    rr = 3.26 * (1.0 - 0.12 * k)  # wider arc clears the fork strut at his shoulder
     at = pao + np.array([rr * math.cos(th), rr * math.sin(th), 1.5 - 0.2 * k])
     look0 = pao + np.array([0.0, 0.0, 1.0])
     look1 = BR_B + np.array([0.0, 0.0, 0.8])
@@ -62,9 +62,23 @@ def dress(stage):
     kept = stage.kept
     # warm gold pool spilling from the far porch window end of the bridge
     kept["goldpt"] = None
-    kept["wind"] = fx.burst(18, 77, tuple(FORK_AT + np.array([2.5, 0.5, 1.6])), speed=0.1, up=0.0, spread=(0.4, 0.8, 0.5), life=(1.2, 2.0), size=(0.02, 0.045))
+    kept["wind"] = fx.burst(18, 77, tuple(FORK_AT + np.array([2.5, 0.5, 1.6])), speed=0.1, up=0.0, spread=(0.4, 0.8, 0.5), life=(1.2, 2.0), size=(0.008, 0.018))
     kept["wind_mat"] = props._chalky(stage.paint("s076_windm", "#d7e2ee", rough=1.0), "#d7e2ee", see=0.4, soft=True)
     stage.lamp(at=tuple(BR_B + np.array([0.0, 0.0, 1.4])), strength=60, colour="#ffb347", size=0.4, name="s076_porchgold")
+    stage.lamp(at=tuple(FORK_AT + np.array([2.2, -2.2, 3.0])), strength=120, colour="#d8e2f0", size=1.0, name="s076_rim")  # rim fill on Pao
+    _pc = BR_A + np.array([1.2, 2.2, 2.6])  # frost fracture lines on a frame-right pane shard
+    _pu = np.array([0.7, -0.7, 0.0]); _pu = _pu / np.linalg.norm(_pu)
+    _pm = stage.glow("s076_panem", "#cfe6ff", 0.8, lights=False)
+    for _k in range(8):
+        _a = _k * math.pi / 4.0 + 0.3
+        _dir = _pu * math.cos(_a) + np.array([0.0, 0.0, 1.0]) * math.sin(_a)
+        _cs2, _ts2 = props._tube([tuple(_pc), tuple(_pc + _dir * 0.95)], 0.012, around=5)
+        _ln = stage.shape("s076_pane%d" % _k, _cs2, _ts2, material=_pm)
+        _ln.visible_shadow = False
+    _ring = [tuple(_pc + _pu * (0.55 * math.cos(a)) + np.array([0.0, 0.0, 0.55 * math.sin(a)])) for a in np.linspace(0, 2 * math.pi, 17)]
+    _rcs, _rts = props._tube(_ring, 0.01, around=5)
+    _rg2 = stage.shape("s076_panering", _rcs, _rts, material=_pm)
+    _rg2.visible_shadow = False
 
 
 def act(t):
@@ -105,5 +119,5 @@ def tick(stage, t):
         if np.any(there):
             pp = places[there].copy()
             pp[:, 0] -= dtf * 2.2  # sideways gust
-            thing = props._motes(stage, "s076_wind", pp, fx.fade(kept["wind"], dtf)[there] * fx.smooth(f, 48, 20), material=kept["wind_mat"], round_=True)
+            thing = props._motes(stage, "s076_wind", pp, fx.fade(kept["wind"], dtf)[there] * fx.smooth(f, 48, 20) * 0.55, material=kept["wind_mat"], round_=True)
             stage.hide(thing, False)

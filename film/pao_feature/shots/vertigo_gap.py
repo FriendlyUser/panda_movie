@@ -62,10 +62,10 @@ def camera(t):
     f = t * 24.0
     drift = 0.10 * math.sin(f * 0.02) * (1.0 - fx.smooth(f, 200, 30))
     orb = np.array([math.sin(drift), -math.cos(drift) * 0.0, 0.0])
-    at0 = PAO0 - TANG * 2.6 + np.array([0.0, 0.0, 2.6]) + orb * 0.8
-    look0 = GAP + TANG * 9.0 + np.array([0.0, 0.0, -17.0])  # through the gap to the valley floor far below
-    pull = fx.smooth(f, 228, 28)
-    at1 = PAO0 - OUTW * 0.2 + OUTW * 1.9 + np.array([0.0, 0.0, 1.35])
+    at0 = PAO0 - TANG * 3.4 + np.array([0.0, 0.0, 3.2]) + orb * 0.8
+    look0 = GAP + TANG * 7.0 + np.array([0.0, 0.0, -13.0])  # through the gap to the valley floor, Pao in top of frame
+    pull = fx.smooth(f, 180, 40)
+    at1 = PAO0 + OUTW * 0.55 + np.array([0.0, 0.0, 1.2])  # inside the outer rail for the held face
     look1 = PAO0 + np.array([0.0, 0.0, 1.05])
     at = at0 * (1.0 - pull) + at1 * pull
     look = look0 * (1.0 - pull) + look1 * pull
@@ -82,6 +82,11 @@ def dress(stage):
         p.rotation_euler = (0.0, 0.0, -yaw + math.pi / 2.0 + (0.06 if i else -0.05))
     _ball(stage, "s075_gapdark", tuple(GAP + np.array([0.0, 0.0, 0.015])), (1.0, 0.17, 0.02), stage.paint("s075_gapm", "#14100c", rough=1.0))
     kept["mote"] = fx.burst(3, 76, tuple(GAP + np.array([0.0, 0.0, 0.3])), speed=0.02, up=-0.2, spread=(0.15, 0.15, 0.05), life=(6.0, 8.0), size=(0.05, 0.09))
+    for _o in list(stage.scene.objects):  # REAL hole: hide the set planks at the gap
+        if "ramp_plank" in _o.name and _o.type == "MESH":
+            _loc = _o.matrix_world.translation
+            if math.hypot(_loc.x - GAP[0], _loc.y - GAP[1]) < 0.42 and abs(_loc.z - GAP[2]) < 1.2:
+                stage.hide(_o, True)
     stage.lamp(at=tuple(GAP + TANG * 3.0 + np.array([0.0, 0.0, 5.0])), strength=260, colour="#9db8dd", size=2.5, name="s075_fill")  # Earthlight shaft down the drop
     kept["mote_mat"] = props._chalky(stage.paint("s075_motem", "#cfd8e2", rough=1.0), "#cfd8e2", see=0.4, soft=True)
 

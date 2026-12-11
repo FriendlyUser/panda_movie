@@ -51,7 +51,7 @@ def camera(t):
     out = _outward(at)
     tang = np.array([math.sin(math.radians(heading)), -math.cos(math.radians(heading)), 0.0])
     stop = fx.smooth(f, 48, 25) * (1.0 - fx.smooth(f, 200, 30))  # dwell on the notch
-    cam = at + out * 3.0 + tang * 0.4 + np.array([0.0, 0.0, 0.65 + 0.12 * math.sin(f * 0.4)])  # beside him: profile + notch post both framed
+    cam = at + out * 3.0 + tang * 0.4 + np.array([0.0, 0.0, 1.05 + 0.12 * math.sin(f * 0.4)])  # above the rails: no bar across his eyes
     look = at + out * 0.45 + np.array([0.0, 0.0, 0.85])  # bias toward the notch post
     roll = math.radians(8.0) * (1.0 - stop) + math.radians(2.0) * math.sin(f * 0.21) * (1.0 - stop)
     return dict(at=tuple(cam), look=tuple(look), lens=28.0, blur=0.4, roll=roll)
@@ -59,10 +59,10 @@ def camera(t):
 
 def dress(stage):
     kept = stage.kept
-    at55, _h = _ramp_at(0.55)
+    at55, _h = _ramp_at(0.535)
     out = _outward(at55)
     tang = np.array([out[1], -out[0], 0.0])
-    base = at55 + out * 1.02
+    base = at55 + out * 0.82  # post right at his dwell position, paw touches the mark
     post_mat = stage.paint("s074_postm", "#4c463e", rough=1.0)
     pts = [(0.0, 0.0, 0.0), (0.005, 0.0, 0.6), (0.01, 0.005, 1.15)]
     cs, ts = props._tube(pts, 0.06, around=8)
@@ -76,13 +76,13 @@ def dress(stage):
     notch.location = tuple(ctr)
     notch.rotation_euler = (0.0, 0.0, math.atan2(inw[1], inw[0]))
     notch.visible_shadow = False
-    star_c = ctr + tang * 0.16 + np.array([0.0, 0.0, 0.05])
-    sv = []
+    star_c = ctr + tang * 0.17 + np.array([0.0, 0.0, 0.06])
+    sv = [tuple(star_c)]  # small FLAT star flush on the post face (tang/up plane, facing inw)
     for i in range(10):
-        rr = 0.13 if i % 2 == 0 else 0.058
-        a = math.pi * i / 5.0 + 0.3
-        sv.append((star_c[0] + rr * math.cos(a) * inw[0] + rr * math.sin(a) * tang[0], star_c[1] + rr * math.cos(a) * inw[1] + rr * math.sin(a) * tang[1], star_c[2] + rr * math.sin(a) * 0.0 + rr * math.cos(a) * 0.0 + (rr if i % 2 == 0 else rr * 0.45)))
-    star = stage.shape("s074_star", np.array(sv, float), np.array([[0, i, i + 1] for i in range(1, 9)]), material=stage.paint("s074_starm", "#cfc8b4", rough=0.9))
+        rr = 0.045 if i % 2 == 0 else 0.02
+        a = math.pi * i / 5.0 + math.pi / 2.0
+        sv.append(tuple(star_c + tang * (rr * math.cos(a)) + np.array([0.0, 0.0, rr * math.sin(a)])))
+    star = stage.shape("s074_star", np.array(sv, float), np.array([[0, 1 + i, 1 + (i + 1) % 10] for i in range(10)]), material=stage.paint("s074_starm", "#cfc8b4", rough=0.9))
     star.visible_shadow = False
     # frayed rope loops hanging off the post, swaying after he passes
     loop_pts = [(0.02 * math.sin(a), 0.10 * math.cos(a), -0.10 - 0.10 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 13)]
@@ -110,7 +110,7 @@ def act(t):
     out = _outward(at55)
     hdg_notch = math.degrees(math.atan2(out[0], -out[1]))
     sgn = 1.0 if abs(heading) < 90 else -1.0
-    if dwell < 1.0:
+    if dwell > 0.0:  # boundary fix: turn fully to the notch through the whole dwell
         hdg = heading
         dh = (hdg_notch - hdg + 180.0) % 360.0 - 180.0
         heading = hdg + dh * dwell

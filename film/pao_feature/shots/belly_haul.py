@@ -18,7 +18,7 @@ CUES = {"eyes_shut": 1.000, "belly_haul": 6.500, "slat_gives": 8.500, "rolls_to_
 STILLS = (1.00, 6.50, 8.50, 12.50, 16.50,)
 
 BR_B = np.array(domeset.bridge(1.0)["at"], float)
-PORCH = BR_B + np.array([0.8, 0.0, 0.05])
+PORCH = BR_B + np.array([-0.8, 0.0, 0.05])  # WEST onto the porch timber (sign fix)
 
 
 def _ball(stage, name, centre, radii, material):
@@ -74,14 +74,13 @@ def camera(t):
 
 def dress(stage):
     kept = stage.kept
-    p70, _h = _at70 = (np.array(domeset.bridge(0.70)["at"], float), -88.5)
+    p70, _h = _at70 = (np.array(domeset.bridge(0.93)["at"], float), -88.5)  # slat behind his f204 position
     slat = _ball(stage, "s079_slat", tuple(p70 + np.array([-0.7, 0.0, -0.05])), (0.6, 0.32, 0.03), stage.paint("s079_slatm", "#54402e", rough=1.0))
     slat.rotation_euler = (0.0, 0.0, math.radians(90))
     kept["slat"] = slat
     kept["slat_home"] = np.array(slat.location)
     kept["dust"] = fx.burst(16, 80, tuple(PORCH + np.array([0.0, 0.0, 0.4])), speed=0.35, up=0.3, spread=(0.5, 0.4, 0.3), life=(1.0, 2.0), size=(0.04, 0.10))
     kept["dust_mat"] = props._chalky(stage.paint("s079_dustm", "#c8b088", rough=1.0), "#c8b088", see=0.5, soft=True)
-    kept["sweat"] = fx.burst(4, 81, tuple(PORCH + np.array([-6.0, -1.0, 0.8])), speed=0.05, up=-0.2, spread=(0.1, 0.1, 0.05), life=(0.8, 1.2), size=(0.03, 0.05))
     stage.lamp(at=tuple(BR_B + np.array([0.4, 0.6, 1.8])), strength=90, colour="#ffb347", size=0.5, name="s079_gold")
 
 
@@ -89,14 +88,14 @@ def act(t):
     """Eyes shut haul over paws, hind leg kicks up, belly drags, roll to deck, panting in gold, sits up like a tired king."""
     f = t * 24.0
     at, heading = _pos(f)
-    haul = fx.smooth(f, 0, 228)
+    haul = 1.0  # already hauling from the S078 hang at f0
     roll = fx.smooth(f, 250, 73)
     sit = fx.smooth(f, 371, 49)
     pose = dict(moves.alive(t, seed=79), at=tuple(at), heading=heading)
     pose["eyes"] = mf.lids(0.85 * (1.0 - roll) + 0.1 * roll, 0.0)  # squeezed shut, cracking open in the gold
     pose["ears"] = ((16, 18), (16, 18))  # pinned back
-    pose["bow"] = 30.0 * haul * (1.0 - roll) + 10.0 * (1.0 - haul)
-    pose["crouch"] = pose.get("crouch", 0.0) + 10.0 * haul * (1.0 - roll)
+    pose["bow"] = 45.0 * haul * (1.0 - roll) + 10.0 * (1.0 - haul)  # belly-down haul, not upright walk
+    pose["crouch"] = pose.get("crouch", 0.0) + 16.0 * haul * (1.0 - roll)
     cyc1 = 0.5 + 0.5 * math.sin(f * 0.55)
     cyc2 = 0.5 + 0.5 * math.sin(f * 0.55 + 2.2)
     pose["arm_l"] = mf.mix(pose.get("arm_l", mf.arm(8, 10, 0, 10)), mf.arm(60, 50, 20, 24), cyc1 * (1.0 - roll) + roll * 0.4)
@@ -105,7 +104,7 @@ def act(t):
     fr = list(pose.get("foot_r", (0.0, 0.0, 0.0, 0.0, 0.0)))
     fr[2] = 20.0 * legup
     pose["foot_r"] = tuple(fr)
-    pose["tip"] = -85.0 * roll * (1.0 - sit)
+    pose["tip"] = 26.0 * haul * (1.0 - roll) - 85.0 * roll * (1.0 - sit)  # pitched forward hauling, then onto his back
     pose["pivot"] = 118.0 * roll * (1.0 - sit)
     spread = fx.smooth(f, 270, 40) * (1.0 - sit)
     pose["arm_l"] = mf.mix(pose["arm_l"], mf.arm(15, 55, 45, 12), spread)

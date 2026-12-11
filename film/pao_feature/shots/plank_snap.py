@@ -47,7 +47,7 @@ def _ball(stage, name, centre, radii, material):
 
 
 def _s_of_f(f):
-    return 0.50 + 0.10 * fx.smooth(f, 0, 42)
+    return 0.60 + 0.06 * fx.smooth(f, 0, 42)  # crack at the hero bridge gap (0.655-0.695)
 
 
 def _at(f):
@@ -61,23 +61,23 @@ def camera(t):
     pao, _h = _at(f)
     drop = fx.smooth(f, 48, 5) * 0.35 * math.exp(-max(0.0, f - 48) / 22.0) * math.cos(max(0.0, f - 48) * 1.1) if f >= 48 else 0.0
     shake = 0.05 * math.sin(f * 0.9) * fx.smooth(f, 48, 20) + 0.02 * math.sin(f * 0.6)
-    cam = pao + np.array([1.9, -3.2, -0.35 + drop + shake])
-    look = pao + np.array([-0.6, 0.0, 0.3])
+    cam = pao + np.array([2.4, -3.8, -1.1 + drop + shake])
+    look = pao + np.array([-0.4, 0.0, -0.35])  # wider/lower: tumbling plank + splinters in frame
     return dict(at=tuple(cam), look=tuple(look), lens=35.0, blur=0.4)
 
 
 def dress(stage):
     kept = stage.kept
-    p58, _h = _at(20)
-    # Kibo's dry-rotted replacement plank (darker grain) + its single knot loop
-    plank = _ball(stage, "s078_plank", tuple(p58 + np.array([0.15, 0.0, 0.015])), (0.62, 0.34, 0.035), stage.paint("s078_plankm", "#4a3b2c", rough=1.0))
-    plank.rotation_euler = (0.0, 0.0, math.radians(90))
+    p58 = np.array(domeset.bridge(0.67)["at"], float)
+    # Kibo's dry-rotted replacement plank (rectangular, darker grain) spanning the gap's east edge + single knot
+    from .pebble_seed_jars import _box
+    plank = _box(stage, "s078_plank", p58 + np.array([0.0, 0.0, 0.02]), (0.34, 1.24, 0.045), stage.paint("s078_plankm", "#4a3b2c", rough=1.0))
     kept["plank"] = plank
     kept["plank_home"] = np.array(plank.location)
     knot_pts = [(0.09 * math.cos(a), 0.09 * math.sin(a), 0.02 * math.sin(a * 2)) for a in np.linspace(0, 2 * math.pi, 13)]
     kcs, kts = props._tube(knot_pts, 0.022, around=6)
     knot = stage.shape("s078_knot", kcs, kts, material=stage.paint("s078_knotm", "#8a7a5c", rough=1.0))
-    knot.location = tuple(p58 + np.array([0.72, -0.30, 0.06]))
+    knot.location = tuple(p58 + np.array([0.10, -0.55, 0.05]))
     knot.visible_shadow = False
     kept["knot"] = knot
     # loose slat that swings and knocks his knee late in the shot
@@ -96,15 +96,15 @@ def act(t):
     press = fx.smooth(f, 0, 42)
     fall = fx.smooth(f, 54, 30)
     hang = fx.smooth(f, 84, 24)
-    pose = dict(moves.alive(t, seed=78), at=tuple(at + np.array([0.0, 0.0, -0.55 * hang])), heading=heading)
+    pose = dict(moves.alive(t, seed=78), at=tuple(at + np.array([0.0, 0.0, -0.8 * hang])), heading=heading)  # lower half drops INTO the gap
     pose["bow"] = 18.0 * press + 22.0 * fall
     pose["head_yaw"] = 34.0 * press * (1.0 - fall)  # looks back over his shoulder at the wrong moment
     pose["head_nod"] = pose.get("head_nod", 0.0) - 12.0 * fall
     pose["mouth"] = 0.7 * mf.bump(f, 52, 18)  # yelp
-    pose["arm_l"] = mf.mix(pose.get("arm_l", mf.arm(8, 10, 0, 10)), mf.arm(115, 25, 12, 26, -60), hang)
-    pose["arm_r"] = mf.mix(pose.get("arm_r", mf.arm(8, 10, 0, 10)), mf.arm(115, 25, 12, 26, -60), hang)
-    pose["arm_l"] = mf.mix(pose["arm_l"], mf.arm(125, 30, 15, 28, -60), hang * mf.bump(f, 190, 60))  # starts to pull
-    pose["arm_r"] = mf.mix(pose["arm_r"], mf.arm(125, 30, 15, 28, -60), hang * mf.bump(f, 190, 60))
+    pose["arm_l"] = mf.mix(pose.get("arm_l", mf.arm(8, 10, 0, 10)), mf.arm(90, 70, 60, 26, -45), hang)
+    pose["arm_r"] = mf.mix(pose.get("arm_r", mf.arm(8, 10, 0, 10)), mf.arm(90, 70, 60, 26, -45), hang)
+    pose["arm_l"] = mf.mix(pose["arm_l"], mf.arm(95, 75, 60, 28, -45), hang * mf.bump(f, 190, 60))  # starts to pull
+    pose["arm_r"] = mf.mix(pose["arm_r"], mf.arm(95, 75, 60, 28, -45), hang * mf.bump(f, 190, 60))
     if fall > 0.01:
         pose = moves.face(pose, "scared", fall)
     kick = fx.smooth(f, 130, 20)

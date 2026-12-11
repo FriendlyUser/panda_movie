@@ -28,7 +28,7 @@ def camera(t):
     f = t * 24.0
     breathe = 0.03 * math.sin(2 * math.pi * t / 1.6) * (1.0 - fx.smooth(f, 156, 80))
     pan = fx.smooth(f, 288, 120)
-    at = np.array([3.1, -7.6, 1.35 + breathe]) * (1.0 - pan) + np.array([2.6, -7.0, 1.45]) * pan
+    at = np.array([3.1, -7.6, 1.9 + breathe]) * (1.0 - pan) + np.array([2.6, -7.0, 2.0]) * pan  # higher: porch rail crosses low, not his neck
     look0 = np.array([0.9, -3.2, 0.95])
     look1 = np.array([1.2, -3.0, 1.05])
     look = look0 * (1.0 - pan) + look1 * pan
@@ -40,12 +40,13 @@ def dress(stage):
     kept["spill"] = stage.lamp(at=(1.2, -2.3, 1.3), strength=0, colour="#ffc878", size=0.6, name="s080_spill")
     kept["dust"] = fx.burst(16, 81, (1.2, -3.1, 0.8), speed=0.1, up=0.05, spread=(0.5, 0.3, 0.6), life=(2.0, 3.5), size=(0.03, 0.08))
     kept["dust_mat"] = props._chalky(stage.paint("s080_dustm", "#d8c8a8", rough=1.0), "#d8c8a8", see=0.5, soft=True)
-    _sv = [(-1.0, -0.03, 0.02), (0.0, -0.03, 0.02), (0.0, 0.03, 0.02), (-1.0, 0.03, 0.02), (-1.0, -0.03, 2.02), (0.0, -0.03, 2.02), (0.0, 0.03, 2.02), (-1.0, 0.03, 2.02)]
-    _st2 = [[0, 1, 5], [0, 5, 4], [2, 3, 7], [2, 7, 6], [4, 5, 6], [4, 6, 7], [0, 2, 1], [0, 3, 2], [3, 0, 4], [3, 4, 7], [1, 2, 6], [1, 6, 5]]
-    slab = stage.shape("s080_doorleaf", np.array(_sv, float), np.array(_st2), material=stage.paint("s080_doorm", "#6e5a44", rough=0.9))  # own hinged leaf: set leaf never covers the doorway from outside
-    slab.location = (1.7, -3.02, 0.0)  # hinge at the door's east jamb
-    kept["door_leaf"] = slab
-    kept["door_rest"] = slab.rotation_euler.copy()
+    kept["door_leaf"] = None
+    for _o in stage.scene.objects:
+        if _o.name == "loft_door":
+            kept["door_leaf"] = _o
+            kept["door_rest_q"] = _o.rotation_quaternion.copy()
+            kept["door_rest"] = _o.rotation_euler.copy()
+            break  # NEON: GLB imports default QUATERNION mode - rotate the REAL leaf by quaternion
 
 
 def act(t):
@@ -54,7 +55,7 @@ def act(t):
     if f < 288:
         pose = dict(mf.sitting(), **moves.alive(t, seed=80), at=SIT_AT)
         pose.pop("yaw", None)
-        pose["heading"] = 168.0  # back 3/4 to camera, face toward door/window
+        pose["heading"] = 195.0  # profile to SE camera, face toward door/window
         slump = fx.smooth(f, 0, 40)
         pose["bow"] = pose.get("bow", 0.0) + 12.0 * slump
         pose["head_nod"] = pose.get("head_nod", 0.0) + 18.0 * slump - 16.0 * fx.smooth(f, 72, 60)
@@ -67,10 +68,10 @@ def act(t):
     rise = fx.smooth(f, 288, 60)
     pose = dict(mf.sitting(), **moves.alive(t, seed=80), at=SIT_AT)
     pose.pop("yaw", None)
-    pose["heading"] = moves.turned(168.0, 182.0, rise)
+    pose["heading"] = moves.turned(195.0, 182.0, rise)
     sit_crouch = pose.get("crouch", 0.0)
     pose["crouch"] = sit_crouch * (1.0 - rise)
-    push = fx.smooth(f, 348, 30)
+    push = fx.smooth(f, 285, 35)  # paws ON the door by the f300 cue
     at = np.array(SIT_AT) * (1.0 - fx.smooth(f, 288, 120)) + np.array(DOOR_AT) * fx.smooth(f, 288, 120)
     pose["at"] = tuple(at)
     pose["arm_l"] = mf.mix(pose.get("arm_l", mf.arm(8, 10, 0, 10)), mf.arm(25, 65, 25, 20), push)
@@ -92,7 +93,9 @@ def tick(stage, t):
     if kept.get("door_leaf") is not None:
         op = fx.smooth(f, 348, 110)
         try:
-            kept["door_leaf"].rotation_euler = (kept["door_rest"].x, kept["door_rest"].y, kept["door_rest"].z - 1.9 * op)  # hinged slab swings inward as he shoves
+            from mathutils import Quaternion
+            _q = Quaternion((0.0, 0.0, 1.0), 1.745 * (1.0 - op)) @ kept["door_rest_q"]
+            kept["door_leaf"].rotation_quaternion = _q  # real loft_door: closed at op=0 (undo inst -100deg), swung open by f420
         except Exception:
             pass
     try:
