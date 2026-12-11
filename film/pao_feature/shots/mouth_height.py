@@ -1,17 +1,68 @@
-"""S086 mouth_height - stub generated from the act file; real performance to be authored in its sequence pass.
+"""Mouth height: jaw opens, tooth glints, capsule rises to his mouth; breath washes the glass; he holds, trembling, eyes half-closed, capsule touches his lower lip.
 
-Act file: act4_the_climb_and_the_choice.md. Set tag loft (set module loft), palette green, cyan, amber. Transition: ['dissolve', 0.25, 'S087'].
-"""
+S086. Close profile 50mm slow push with a slight tilt down to the belly and
+back (loft set; capsule carried "up")."""
+import math
+
+import numpy as np
+
+from kit import fx
+from kit.panda import mf
+
+from .. import moves, props
+from ..sets import loft as loftset
 
 FRAMES = 330
 SET = "loft"
 CUES = {"jaw_opens": 0.750, "capsule_at_mouth": 2.000, "chord_thins": 4.000, "held_note": 13.000}
 STILLS = (0.75, 2.00, 4.00, 13.00,)
 
+PAO_AT = np.array([1.98, 1.5, 0.0])
+CAP_T = np.array([1.67, 1.31, 0.72])
+
 
 def camera(t):
-    """Placeholder camera (stub pass): a plain wide view of the set middle. The act
-    file's Framing/Camera prose replaces this in the sequence pass.
-    """
-    return dict(at=(0.0, -8.0, 2.0), look=(0.0, 0.0, 1.0), lens=35.0)
+    """Slow push in on the jaw with a slight tilt down toward the belly and back."""
+    f = t * 24.0
+    k = fx.smooth(f, 0, 320)
+    at = np.array([0.78, 0.28, 1.02]) * (1.0 - k) + np.array([1.12, 0.66, 0.98]) * k
+    dip = math.sin(fx.smooth(f, 120, 180) * math.pi) * 0.10 * (1.0 - fx.smooth(f, 240, 60))
+    look = CAP_T + np.array([0.06, 0.05, 0.16 - dip])
+    return dict(at=tuple(at), look=tuple(look), lens=50.0, blur=0.45)
 
+
+def dress(stage):
+    kept = stage.kept
+    kept["greenlamp"] = stage.lamp(at=tuple(CAP_T + np.array([0.0, 0.0, 0.12])), strength=26, colour="#3dff7a", size=0.10, name="s086_green")
+    kept["rimlamp"] = stage.lamp(at=(0.9, 0.2, 1.6), strength=70, colour="#ffc878", size=0.5, name="s086_rim")
+
+
+def act(t):
+    """Jaw opens over the rising capsule; breath over glass; hold with trembling paws, eyes half-close; onto his lower lip."""
+    f = t * 24.0
+    pose = dict(moves.alive(t, seed=86), at=tuple(PAO_AT), heading=-58.0)
+    pose.update(props.ARMS["up"])
+    pose["mouth"] = 0.85 * fx.smooth(f, 0, 59) * (1.0 - 0.35 * fx.smooth(f, 228, 60))
+    pose["head_nod"] = pose.get("head_nod", 0.0) + 4.0 * fx.smooth(f, 48, 40) + 7.0 * fx.smooth(f, 228, 50)  # breath washes, then down to the lip
+    hold = fx.smooth(f, 132, 40)
+    pose["eyes"] = mf.lids(0.45 * hold, 0.0)
+    trem = 1.2 * math.sin(f * 1.7) * hold
+    pose["arm_l"] = mf.arm(*(tuple(a + (trem if i == 1 else 0.0) for i, a in enumerate(props.ARMS["up"]["arm_l"]))))
+    pose["arm_r"] = mf.arm(*(tuple(a + (trem if i == 1 else 0.0) for i, a in enumerate(props.ARMS["up"]["arm_r"]))))
+    pose["breath"] = 0.5 + 0.5 * math.sin(2 * math.pi * t / 3.0)
+    return pose
+
+
+def tick(stage, t):
+    kept = stage.kept
+    f = t * 24.0
+    try:
+        loftset.lantern(stage, 0.9, swing=0.8 * math.sin(2 * math.pi * t / 4.6))
+        loftset.dust(stage, t)
+        loftset.capsule(stage, False)
+        seed = stage.kept["set"]["capsule"]
+        props.carry(stage, seed, "up", t)
+        props.glow(stage, seed, 2.4 + 0.8 * math.sin(f * 0.2))
+        stage.lit(kept["greenlamp"], 26.0 + 10.0 * math.sin(f * 0.15))
+    except Exception:
+        pass
