@@ -49,12 +49,13 @@ def camera(t):
     f = t * 24.0
     pao, _h = _pos(f)
     k = fx.smooth(f, 0, 300)
-    th = math.radians(-47.0 + 85.0 * k)  # shoulder arc: orbit at constant radius, never through Pao
-    rr = 3.26 * (1.0 - 0.12 * k)  # wider arc clears the fork strut at his shoulder
+    th = math.radians(-47.0 + 57.0 * k)  # shoulder arc: orbit at constant radius, never through Pao (ends ese of him, head in frame)
+    rr = 3.26 * (1.0 - 0.05 * k)
     at = pao + np.array([rr * math.cos(th), rr * math.sin(th), 1.5 + 0.55 * fx.smooth(f, 150, 80)])  # lifts clear of the fork strut late
     look0 = pao + np.array([0.0, 0.0, 1.0])
     look1 = BR_B + np.array([0.0, 0.0, 0.8])
-    look = look0 * (1.0 - k) + look1 * k
+    kl = fx.smooth(f, 0, 430)  # look lags harder: head/shoulders stay in frame at f216
+    look = look0 * (1.0 - kl) + look1 * kl
     return dict(at=tuple(at), look=tuple(look), lens=28.0, blur=0.4)
 
 
@@ -68,15 +69,15 @@ def dress(stage):
     stage.lamp(at=tuple(FORK_AT + np.array([2.2, -2.2, 3.0])), strength=120, colour="#d8e2f0", size=1.0, name="s076_rim")  # rim fill on Pao
     _pc = np.array([-13.0, 17.0, 31.5])  # on the dome glass, lower into the f120 frame-right
     _pu = np.array([0.7, -0.7, 0.0]); _pu = _pu / np.linalg.norm(_pu)
-    _pm = stage.glow("s076_panem", "#cfe6ff", 0.8, lights=False)
+    _pm = stage.glow("s076_panem", "#aebfd4", 0.35, lights=False)  # subtle icy frost, not neon
     for _k in range(8):
         _a = _k * math.pi / 4.0 + 0.3
         _dir = _pu * math.cos(_a) + np.array([0.0, 0.0, 1.0]) * math.sin(_a)
-        _cs2, _ts2 = props._tube([tuple(_pc), tuple(_pc + _dir * 4.5)], 0.06, around=5)
+        _cs2, _ts2 = props._tube([tuple(_pc), tuple(_pc + _dir * 1.1)], 0.012, around=5)  # confined to ONE pane triangle
         _ln = stage.shape("s076_pane%d" % _k, _cs2, _ts2, material=_pm)
         _ln.visible_shadow = False
-    _ring = [tuple(_pc + _pu * (2.6 * math.cos(a)) + np.array([0.0, 0.0, 2.6 * math.sin(a)])) for a in np.linspace(0, 2 * math.pi, 17)]
-    _rcs, _rts = props._tube(_ring, 0.05, around=5)
+    _ring = [tuple(_pc + _pu * (0.55 * math.cos(a)) + np.array([0.0, 0.0, 0.55 * math.sin(a)])) for a in np.linspace(0, 2 * math.pi, 17)]
+    _rcs, _rts = props._tube(_ring, 0.012, around=5)
     _rg2 = stage.shape("s076_panering", _rcs, _rts, material=_pm)
     _rg2.visible_shadow = False
 

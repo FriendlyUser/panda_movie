@@ -71,7 +71,7 @@ def dress(stage):
     p58 = np.array(domeset.bridge(0.67)["at"], float)
     # Kibo's dry-rotted replacement plank (rectangular, darker grain) spanning the gap's east edge + single knot
     from .pebble_seed_jars import _box
-    plank = _box(stage, "s078_plank", p58 + np.array([0.0, 0.0, 0.02]), (0.34, 1.24, 0.045), stage.paint("s078_plankm", "#4a3b2c", rough=1.0))
+    plank = _box(stage, "s078_plank", p58 + np.array([0.0, 0.0, 0.02]), (0.34, 1.24, 0.045), stage.paint("s078_plankm", "#8a6f4d", rough=1.0))  # brighter dry wood: reads against starfield
     kept["plank"] = plank
     kept["plank_home"] = np.array(plank.location)
     knot_pts = [(0.09 * math.cos(a), 0.09 * math.sin(a), 0.02 * math.sin(a * 2)) for a in np.linspace(0, 2 * math.pi, 13)]
@@ -84,7 +84,7 @@ def dress(stage):
     slat = _box(stage, "s078_slat", p58 + np.array([1.05, 0.45, -0.25]), (0.30, 1.1, 0.04), stage.paint("s078_slatm", "#5d4b38", rough=1.0))
     kept["slat"] = slat
     kept["splinters"] = fx.burst(16, 79, tuple(p58 + np.array([0.3, 0.0, 0.15])), speed=0.5, up=0.3, spread=(0.3, 0.3, 0.2), life=(0.8, 1.6), size=(0.04, 0.10))
-    kept["splinter_mat"] = stage.paint("s078_splinterm", "#6b543c", rough=1.0)
+    kept["splinter_mat"] = stage.paint("s078_splinterm", "#9a7c55", rough=1.0)
     stage.lamp(at=tuple(p58 + np.array([0.0, -4.0, 2.0])), strength=220, colour="#c8d4e2", size=1.5, name="s078_fill")
 
 
@@ -134,8 +134,8 @@ def tick(stage, t):
         plank.location = tuple(home + np.array([0.0, 0.0, -0.03 * bow]))
     else:
         dt = (f - 48) / 24.0
-        plank.location = tuple(home + np.array([0.18 * dt, 0.05 * dt, -0.9 * dt * dt]))  # slower tumble: caught mid-fall at f72
-        plank.rotation_euler = (dt * 1.2, dt * 0.4, dt * 0.7)
+        plank.location = tuple(home + np.array([0.18 * dt, 0.05 * dt, -1.6 * dt * dt]))  # clean drop into open starfield, broadside by f72
+        plank.rotation_euler = (dt * 1.4, 0.3, dt * 0.5)
     kept["knot"].scale = (max(0.05, 1.0 - fx.smooth(f, 48, 8)),) * 3
     sway = fx.smooth(f, 180, 20)
     kept["slat"].rotation_euler = (0.5 * sway * math.sin(f * 0.35), 0.0, 0.3 * sway * math.sin(f * 0.3 + 1.0))

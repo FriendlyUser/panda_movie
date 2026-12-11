@@ -67,7 +67,7 @@ def camera(t):
     f = t * 24.0
     pao, _h = _pos(f)
     settle = fx.smooth(f, 324, 60)
-    cam = pao + np.array([0.6, -3.1, 0.85]) + np.array([1.8, 0.6, 0.9]) * fx.smooth(f, 250, 60) + np.array([0.0, -0.9, 0.5]) * settle  # east/above porch beams for the roll
+    cam = pao + np.array([0.6, -3.1, 0.85]) + np.array([1.2, 1.9, 1.1]) * fx.smooth(f, 250, 60) + np.array([0.0, -0.9, 0.5]) * settle  # INSIDE the porch rail for the roll
     look = pao + np.array([0.0, 0.0, 0.45])
     return dict(at=tuple(cam), look=tuple(look), lens=35.0, blur=0.4)
 

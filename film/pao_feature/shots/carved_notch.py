@@ -51,7 +51,7 @@ def camera(t):
     out = _outward(at)
     tang = np.array([math.sin(math.radians(heading)), -math.cos(math.radians(heading)), 0.0])
     stop = fx.smooth(f, 48, 25) * (1.0 - fx.smooth(f, 200, 30))  # dwell on the notch
-    cam = at - out * 2.0 - tang * 1.2 + np.array([0.0, 0.0, 1.05 + 0.12 * math.sin(f * 0.4)])  # trunk-side orbit: his face AND the carved post face both read
+    cam = at - out * 0.55 + tang * 2.4 + np.array([0.0, 0.0, 1.05 + 0.12 * math.sin(f * 0.4)])  # AHEAD-side orbit: front 3/4 face + inward post face together
     look = at + out * 0.45 + np.array([0.0, 0.0, 0.85])  # bias toward the notch post
     roll = math.radians(8.0) * (1.0 - stop) + math.radians(2.0) * math.sin(f * 0.21) * (1.0 - stop)
     return dict(at=tuple(cam), look=tuple(look), lens=28.0, blur=0.4, roll=roll)
@@ -118,7 +118,8 @@ def act(t):
     pose["crouch"] = pose.get("crouch", 0.0) + (4.0 * abs(math.sin(f * 0.7)) * moving) + 3.0 * fx.smooth(f, 312, 40)
     pose["rock"] = 2.5 * math.sin(f * 0.7) * moving
     trace = mf.bump(f, 130, 80)
-    pose["arm_r"] = mf.mix(pose.get("arm_r", mf.arm(8, 10, 0, 10)), mf.arm(35, 62, 15, 22), trace)  # paw reaches FORWARD onto the mark
+    pose["arm_r"] = mf.mix(pose.get("arm_r", mf.arm(8, 10, 0, 10)), mf.arm(30, 60, 25, 22), trace)  # both paws forward onto the mark at notch height
+    pose["arm_l"] = mf.mix(pose.get("arm_l", mf.arm(8, 10, 0, 10)), mf.arm(30, 60, 10, 22), trace)
     pose["head_nod"] = pose.get("head_nod", 0.0) - 8.0 * trace
     pose["head_tilt"] = 9.0 * mf.bump(f, 150, 60)
     pose["mouth"] = 0.25 * mf.bump(f, 168, 30)  # small soft huff at memory

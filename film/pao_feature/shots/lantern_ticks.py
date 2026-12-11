@@ -28,8 +28,8 @@ def camera(t):
     f = t * 24.0
     breathe = 0.03 * math.sin(2 * math.pi * t / 1.6) * (1.0 - fx.smooth(f, 156, 80))
     pan = fx.smooth(f, 288, 120)
-    at = np.array([3.1, -7.6, 1.9 + breathe]) * (1.0 - pan) + np.array([2.6, -7.0, 2.0]) * pan  # higher: porch rail crosses low, not his neck
-    look0 = np.array([0.9, -3.2, 0.95])
+    at = np.array([3.9, -4.7, 1.6 + breathe]) * (1.0 - pan) + np.array([3.4, -4.55, 1.65]) * pan  # INSIDE the porch rail, pulled back for profile framing
+    look0 = np.array([1.35, -3.45, 0.95])  # between Pao and the door: both framed
     look1 = np.array([1.2, -3.0, 1.05])
     look = look0 * (1.0 - pan) + look1 * pan
     return dict(at=tuple(at), look=tuple(look), lens=35.0, blur=0.4)
@@ -55,7 +55,7 @@ def act(t):
     if f < 288:
         pose = dict(mf.sitting(), **moves.alive(t, seed=80), at=SIT_AT)
         pose.pop("yaw", None)
-        pose["heading"] = 255.0  # profile toward the round window (-x side)
+        pose["heading"] = 160.0  # true profile from this camera (85deg off axis), face toward door/window side
         slump = fx.smooth(f, 0, 40)
         pose["bow"] = pose.get("bow", 0.0) + 12.0 * slump
         pose["head_nod"] = pose.get("head_nod", 0.0) + 18.0 * slump - 16.0 * fx.smooth(f, 72, 60)
@@ -68,14 +68,14 @@ def act(t):
     rise = fx.smooth(f, 255, 45)  # standing with paws coming up by the f300 cue
     pose = dict(moves.alive(t, seed=80), at=SIT_AT)
     pose.pop("yaw", None)
-    pose["heading"] = moves.turned(255.0, 182.0, rise)
+    pose["heading"] = moves.turned(160.0, 182.0, rise)
     sit_crouch = pose.get("crouch", 0.0)
     pose["crouch"] = sit_crouch * (1.0 - rise)
     push = fx.smooth(f, 285, 35)  # paws ON the door by the f300 cue
     at = np.array(SIT_AT) * (1.0 - fx.smooth(f, 255, 95)) + np.array(DOOR_AT) * fx.smooth(f, 255, 95)
     pose["at"] = tuple(at)
-    pose["arm_l"] = mf.mix(pose.get("arm_l", mf.arm(8, 10, 0, 10)), mf.arm(25, 65, 25, 20), push)
-    pose["arm_r"] = mf.mix(pose.get("arm_r", mf.arm(8, 10, 0, 10)), mf.arm(25, 65, 25, 20), push)
+    pose["arm_l"] = mf.mix(pose.get("arm_l", mf.arm(8, 10, 0, 10)), mf.arm(20, 62, 8, 22), push)  # tucked forward ONTO the leaf, no T-splay
+    pose["arm_r"] = mf.mix(pose.get("arm_r", mf.arm(8, 10, 0, 10)), mf.arm(20, 62, 8, 22), push)
     pose["bow"] = 14.0 * push
     step = fx.smooth(f, 408, 72)
     pose["at"] = tuple(np.array(pose["at"]) * (1.0 - step) + np.array(INSIDE_AT) * step)
