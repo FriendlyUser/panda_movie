@@ -23,8 +23,8 @@ PAO_AT = np.array([-9.55, -18.5, terrain.ground(-9.55, -18.5)])
 FLOP_AT = np.array([-9.85, -18.1, terrain.ground(-9.85, -18.1)])
 
 
-def _ball(stage, name, centre, radii, material):
-    rings, segs = 8, 16
+def _ball(stage, name, centre, radii, material, segs=16):
+    rings = 8
     verts = []
     for j in range(rings + 1):
         phi = math.pi * j / rings
@@ -71,9 +71,9 @@ def dress(stage):
         _rg.visible_shadow = False
         _rg.parent = _st
         _rg.location = (0.0, 0.0, 0.0)
-    ashm = stage.paint("s070_ashm", "#8d8f94", rough=1.0)
-    kept["ashbed"] = _ball(stage, "s070_ashbed", tuple(FLOP_AT + np.array([0.0, 0.0, -0.10])), (1.30, 1.15, 0.20), ashm)  # wide soft drift, he seats INTO it
-    _ball(stage, "s070_ashbed2", tuple(FLOP_AT + np.array([-0.7, 0.5, -0.08])), (0.70, 0.60, 0.16), ashm)
+    ashm = stage.paint("s070_ashm", "#7e8288", rough=1.0)
+    kept["ashbed"] = _ball(stage, "s070_ashbed", tuple(FLOP_AT + np.array([0.0, 0.0, -0.10])), (1.30, 1.15, 0.20), ashm, segs=32)  # wide soft drift, he seats INTO it
+    _ball(stage, "s070_ashbed2", tuple(FLOP_AT + np.array([-0.7, 0.5, -0.08])), (0.70, 0.60, 0.16), ashm, segs=32)
     kept["puff"] = fx.burst(24, 70, tuple(FLOP_AT + np.array([0.0, 0.0, 0.25])), speed=0.4, up=0.35, spread=(0.5, 0.45, 0.25), life=(1.0, 2.0), size=(0.08, 0.20))
     kept["puff_mat"] = props._chalky(stage.paint("s070_puffm", "#a3a5a8", rough=1.0), "#a3a5a8", see=0.5, soft=True)
 
@@ -96,6 +96,7 @@ def act(t):
     stare = fx.smooth(f, 101, 25) * (1.0 - fx.smooth(f, 141, 20))
     pose["head_nod"] = pose.get("head_nod", 0.0) + 9.0 * stare
     flop = fx.smooth(f, 125, 34)  # landing + puff ON the f150 cue
+    pose["heading"] = moves.turned(25.0, 85.0, flop)  # flops side-on: face clear of feet for the dull read
     pose["tip"] = -88.0 * flop
     pose["pivot"] = 118.0 * flop
     at = PAO_AT * (1.0 - flop) + FLOP_AT * flop
@@ -104,7 +105,7 @@ def act(t):
     pose["arm_r"] = mf.mix(pose["arm_r"], mf.arm(18, 55, -18, 10), flop)
     canopy = fx.smooth(f, 231, 25)
     pose["head_nod"] = pose.get("head_nod", 0.0) - 12.0 * canopy
-    pose["head_yaw"] = 55.0 * canopy  # face turns back toward camera for the dull-blink read
+    pose["head_yaw"] = 30.0 * canopy  # face turns back toward camera for the dull-blink read
     dull = fx.smooth(f, 271, 30)
     pose["eyes"] = mf.lids(0.55 * dull + 0.18 * math.sin(f * 0.22) * dull, 0.0)
     pose["pupil"] = 0.85
@@ -120,9 +121,9 @@ def tick(stage, t):
         domeset.door(stage, 1.0)
     except Exception:
         pass
-    if f >= 150:  # a puff of ash rises around him as he lands in it
+    if f >= 144:  # puff bursts ON the f150 cue
         dtf = (t - 150 / 24.0) % 1.8
         places, there = fx.fly(kept["puff"], dtf, pull=fx.EARTH, floor=FLOP_AT[2] + 0.05)
         if np.any(there):
-            thing = props._motes(stage, "s070_puff", places[there], fx.fade(kept["puff"], dtf)[there] * fx.smooth(f, 148, 12) * (1.0 - fx.smooth(f, 270, 30)), material=kept["puff_mat"], round_=True)
+            thing = props._motes(stage, "s070_puff", places[there], fx.fade(kept["puff"], dtf)[there] * fx.smooth(f, 143, 10) * (1.0 - fx.smooth(f, 270, 30)), material=kept["puff_mat"], round_=True)
             stage.hide(thing, False)

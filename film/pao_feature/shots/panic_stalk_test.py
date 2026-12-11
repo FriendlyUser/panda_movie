@@ -19,9 +19,9 @@ CUES = {"shard_shatter": 2.250, "hollow_snap": 6.750, "dust_rain": 11.500, "grov
 STILLS = (2.25, 6.75, 11.50, 14.00,)
 
 S1 = np.array([-8.6, -17.8, terrain.ground(-8.6, -17.8)])  # within 2.1 m of CLEARING
-S2 = np.array([-8.8, -20.0, terrain.ground(-8.8, -20.0)])
+S2 = np.array([-8.55, -19.35, terrain.ground(-8.55, -19.35)])  # offset off the SE camera->Pao sightline
 S3 = np.array([-11.0, -17.7, terrain.ground(-11.0, -17.7)])
-KEYS = [(0, (-9.3, -18.4)), (40, (-9.15, -18.35)), (90, (-9.15, -18.35)), (150, (-9.35, -19.45)), (180, (-9.35, -19.45)), (240, (-11.55, -18.25)), (290, (-11.55, -18.25)), (340, (-10.0, -18.0)), (420, (-10.0, -18.0))]
+KEYS = [(0, (-9.3, -18.4)), (40, (-9.15, -18.35)), (90, (-9.15, -18.35)), (150, (-9.35, -19.45)), (180, (-9.35, -19.45)), (240, (-10.4, -18.3)), (290, (-10.4, -18.3)), (340, (-10.0, -18.0)), (420, (-10.0, -18.0))]
 
 
 def _pos(f):
@@ -54,11 +54,25 @@ def _stalk(stage, name, base, length, mat, ring_mat):
     return o
 
 
+CAMKEYS = [(0, (-6.6, -21.4)), (90, (-6.8, -20.6)), (180, (-6.9, -21.3)), (290, (-7.2, -20.8)), (420, (-7.6, -21.0))]  # anchored in the proven SE corridor
+
+
+def _campos(f):
+    for (f0, p0), (f1, p1) in zip(CAMKEYS, CAMKEYS[1:]):
+        if f <= f1:
+            u = fx.smooth(f, f0, max(1.0, f1 - f0))
+            x = p0[0] * (1 - u) + p1[0] * u
+            y = p0[1] * (1 - u) + p1[1] * u
+            return np.array([x, y, terrain.ground(x, y) + 1.25])
+    x, y = CAMKEYS[-1][1]
+    return np.array([x, y, terrain.ground(x, y) + 1.25])
+
+
 def camera(t):
-    """Quick pan/tilt following him, settling at the end as he sinks."""
+    """Anchored SE corridor camera panning/tilting to track him, settling as he sinks."""
     f = t * 24.0
     pao = _pos(f)
-    return dict(at=tuple(pao + np.array([3.2, -2.0, 1.15])), look=tuple(pao + np.array([0.0, 0.1, 0.95])), lens=32.0, blur=0.4)
+    return dict(at=tuple(_campos(f)), look=tuple(pao + np.array([0.0, 0.1, 0.95])), lens=32.0, blur=0.4)
 
 
 def dress(stage):

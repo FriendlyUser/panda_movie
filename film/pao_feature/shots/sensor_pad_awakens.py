@@ -21,7 +21,7 @@ STILLS = (4.50, 6.00, 9.75, 11.00, 13.25,)
 
 STUMP = np.array([-10.2, -19.0, terrain.ground(-10.2, -19.0)])
 PAO_AT = np.array([-9.85, -18.1, terrain.ground(-9.85, -18.1)])
-DIG = np.array([-9.55, -17.55, terrain.ground(-9.55, -17.55)])  # NE of his hip, at his extended fore-paw, pad visible clear of body
+DIG = np.array([-9.36, -18.31, terrain.ground(-9.36, -18.31)])  # at palm_l socket (diag-verified), paw rests over pad
 LANTERN = np.array(world.LANTERN, float)
 CABLE = [tuple(DIG + np.array([0.0, 0.0, 0.03])), (-6.8, -14.2, terrain.ground(-6.8, -14.2) + 0.025), (-4.2, -10.8, terrain.ground(-4.2, -10.8) + 0.025), (-1.9, -7.4, terrain.ground(-1.9, -7.4) + 0.025), (0.2, -4.8, terrain.ground(0.2, -4.8) + 0.15), (1.1, -4.3, 6.0), (1.8, -4.2, 13.0), (2.1, -4.1, 20.0), (1.9, -4.0, 27.0), (1.3, -3.9, 34.0), (0.7, -3.8, 40.0), tuple(LANTERN + np.array([0.0, 0.0, -0.4]))]
 
@@ -122,9 +122,9 @@ def act(t):
     pose["pivot"] = 118.0
     pose["arm_l"] = mf.arm(18, 55, -18, 10)
     pose["arm_r"] = mf.arm(18, 55, -18, 10)
-    brush = fx.smooth(f, 41, 20) * (1.0 - fx.smooth(f, 101, 16))
+    brush = fx.smooth(f, 41, 20) * (1.0 - fx.smooth(f, 150, 14))  # paw HOLDS on the pad through the tick/pulse (f101-155)
     sweep = math.sin(f * 0.7) * brush
-    pose["arm_r"] = mf.mix(pose["arm_r"], mf.arm(45, 62 + 20 * sweep, 52, 26), max(0.0, brush))  # fore-paw extended onto the pad
+    pose["arm_l"] = mf.mix(pose["arm_l"], mf.arm(18, 55 + 18 * sweep, -18, 12), max(0.0, brush))  # left fore-paw drags across the pad on the ground
     pose["head_nod"] = pose.get("head_nod", 0.0) + 10.0 * fx.smooth(f, 71, 24) - 18.0 * fx.smooth(f, 150, 40)
     pose["eyes"] = mf.lids(0.4 * (1.0 - fx.smooth(f, 71, 20)), 0.0)
     pose["pupil"] = 1.2

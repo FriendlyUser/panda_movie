@@ -78,11 +78,14 @@ def dress(stage):
         _rg.location = (0.0, 0.0, 0.0)
     _hm = stage.paint("s069_holem", "#2e2a24", rough=1.0)
     for _i, (_dx, _dy, _r) in enumerate(((-0.12, 0.05, 0.20), (0.10, -0.06, 0.17), (0.0, 0.14, 0.15))):  # irregular layered hole, no pole-pinch disc
-        _ball(stage, "s069_hole%d" % _i, tuple(DIG + np.array([_dx, _dy, 0.015])), (_r, _r * 0.85, 0.045), _hm)
+        _ob = _ball(stage, "s069_hole%d" % _i, tuple(DIG + np.array([_dx, _dy, 0.015])), (_r, _r * 0.85, 0.045), _hm)
+        _ob.rotation_euler = (1.5708, 0.0, 0.0)  # poles sideways: no pinch dots on top
     _mm = stage.paint("s069_moundm", "#6a655a", rough=1.0)
     kept["mound"] = _ball(stage, "s069_mound", tuple(DIG + np.array([0.38, 0.12, 0.045])), (0.30, 0.28, 0.10), _mm)
+    kept["mound"].rotation_euler = (1.5708, 0.0, 0.0)
     for _i, (_dx, _dy, _r) in enumerate(((0.18, 0.22, 0.15), (0.52, -0.05, 0.13), (0.30, -0.12, 0.12))):  # scattered dirt lumps round the dig pile
-        _ball(stage, "s069_moundb%d" % _i, tuple(DIG + np.array([_dx, _dy, 0.04])), (_r, _r * 0.9, 0.07), _mm)
+        _ob = _ball(stage, "s069_moundb%d" % _i, tuple(DIG + np.array([_dx, _dy, 0.04])), (_r, _r * 0.9, 0.07), _mm)
+        _ob.rotation_euler = (1.5708, 0.0, 0.0)
     kept["dust"] = fx.burst(30, 69, tuple(DIG + np.array([0.0, 0.0, 0.25])), speed=0.55, up=0.8, spread=(0.3, 0.3, 0.4), life=(0.9, 1.9), size=(0.07, 0.18))
     kept["dust_mat"] = props._chalky(stage.paint("s069_dustm", "#9a968e", rough=1.0), "#9a968e", see=0.5, soft=True)
     kept["cloud"] = fx.burst(36, 70, tuple(PAO_AT + np.array([0.1, 0.15, 0.7])), speed=0.12, up=0.15, spread=(0.35, 0.3, 0.4), life=(1.8, 3.0), size=(0.12, 0.26))
@@ -99,10 +102,10 @@ def act(t):
     harder = fx.smooth(f, 281, 12) * (1.0 - fx.smooth(f, 361, 10))
     amp = dig1 + 1.4 * harder
     cyc = math.sin(f * 0.85)
-    pose["arm_l"] = mf.mix(pose.get("arm_l", mf.arm(8, 10, 0, 10)), mf.arm(-5, 68, 30, 28), min(1.0, amp * (0.75 + 0.25 * cyc)))  # claws DOWN into the hole (bent capped at checker limit 30)
-    pose["arm_r"] = mf.mix(pose.get("arm_r", mf.arm(8, 10, 0, 10)), mf.arm(-5, 68, 30, 28), min(1.0, amp * (0.75 - 0.25 * cyc)))
-    pose["arm_l"] = mf.mix(pose["arm_l"], mf.arm(5, 75, 35, 28), min(1.0, amp) * (0.5 + 0.5 * cyc))
-    pose["arm_r"] = mf.mix(pose["arm_r"], mf.arm(5, 75, 35, 28), min(1.0, amp) * (0.5 - 0.5 * cyc))
+    pose["arm_l"] = mf.mix(pose.get("arm_l", mf.arm(8, 10, 0, 10)), mf.arm(-12, 68, 30, 28), min(1.0, amp * (0.75 + 0.25 * cyc)))  # claws DOWN into the hole (bent capped at checker limit 30)
+    pose["arm_r"] = mf.mix(pose.get("arm_r", mf.arm(8, 10, 0, 10)), mf.arm(-12, 68, 30, 28), min(1.0, amp * (0.75 - 0.25 * cyc)))
+    pose["arm_l"] = mf.mix(pose["arm_l"], mf.arm(-8, 75, 35, 28), min(1.0, amp) * (0.5 + 0.5 * cyc))
+    pose["arm_r"] = mf.mix(pose["arm_r"], mf.arm(-8, 75, 35, 28), min(1.0, amp) * (0.5 - 0.5 * cyc))
     pose["head_nod"] = pose.get("head_nod", 0.0) + 16.0 * min(1.0, amp) + 8.0 * drop
     pose["bow"] = pose.get("bow", 0.0) + 26.0 * min(1.0, amp)  # torso leaned over the hole
     pose["crouch"] = pose.get("crouch", 0.0) + 5.0 * min(1.0, amp) * (0.6 + 0.4 * cyc)

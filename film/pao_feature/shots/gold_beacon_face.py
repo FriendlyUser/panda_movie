@@ -48,13 +48,13 @@ def camera(t):
     """Push-in on his face, reverse arc over his shoulder to the beacon, back to his profile as he rises."""
     f = t * 24.0
     push = fx.smooth(f, 0, 160)
-    at_a = np.array([-8.7, -19.8, PAO_AT[2] + 2.0]) * (1.0 - push) + np.array([-8.6, -20.4, PAO_AT[2] + 1.8]) * push  # high over upturned face lying, easing low-front as he sits up to wipe
+    at_a = np.array([-9.6, -19.2, PAO_AT[2] + 2.2]) * (1.0 - push) + np.array([-8.8, -20.2, PAO_AT[2] + 1.85]) * push  # over/beside his head down at upturned eyes, easing low-front for the wipe
     rise_c = fx.smooth(f, 161, 40)
     look_a = PAO_AT + np.array([-0.4 * (1.0 - rise_c), 0.25 * (1.0 - rise_c), 0.42 + 0.5 * rise_c])
     rev = fx.smooth(f, 238, 42) * (1.0 - fx.smooth(f, 320, 50))  # camera swings back first...
-    rev_look = fx.smooth(f, 255, 45) * (1.0 - fx.smooth(f, 320, 50))  # ...look follows, so Pao stays ahead of the view plane
+    rev_look = fx.smooth(f, 242, 45) * (1.0 - fx.smooth(f, 320, 50))  # ...look lags camera only 4f (diag-verified far>=0.47)
     at_b = np.array([-9.9, -22.0, PAO_AT[2] + 1.6])  # stalk-free sightline over shoulder to trunk+beacon
-    look_b = np.array([-0.8, -5.2, 36.0])
+    look_b = np.array([-0.8, -5.2, 41.0])  # lantern squarely in frame by f264
     at = at_a * (1.0 - rev) + at_b * rev
     look = look_a * (1.0 - rev_look) + look_b * rev_look
     prof = fx.smooth(f, 330, 50)
