@@ -11,13 +11,13 @@ import numpy as np
 from kit import fx
 from kit.panda import mf
 
-from .. import moves, props
+from .. import moves, props, world
 from .pebble_seed_jars import _box
 
 FRAMES = 420
 SET = "airlock"
 CUES = {"iris_grind_open": 1.25, "dome_air_zero": 5.0, "final_air_plume": 6.25, "total_silence": 8.75, "solitary_breath_returns": 12.5}
-STILLS = (0.50, 1.25, 5.00, 6.25, 8.75, 12.50, 17.46)
+STILLS = (0.50, 1.25, 5.00, 6.25, 7.50, 8.75, 12.50, 17.46)  # 7.50s = mid-plume verification
 
 IRIS_C = np.array([0.0, 1.84, 1.9])
 GAUGE_AT = np.array([2.05, 1.10, 1.95])  # on the locker front, facing camera, frame right
@@ -62,6 +62,7 @@ def camera(t):
 def dress(stage):
     kept = stage.kept
     kept["seed"] = props.capsule(stage)
+    stage.glow("airlock_button", world.GOLD, 0.25, lights=False)  # continuity: dimmed in S102, stays dimmed
     kept["helmet_rig"] = props.helmet(stage)
     from mathutils import Vector as _V
     kept["blades"] = []
@@ -83,10 +84,7 @@ def dress(stage):
         r = 1.1 * math.sqrt(rng.uniform(0.05, 1.0))
         s = rng.uniform(0.02, 0.05)
         _ball(stage, "s103_star%d" % i, (r * math.cos(a), 1.855, 1.9 + r * math.sin(a)), (s, s * 0.4, s), starm)
-    kept["frostbits"] = []
-    frostm = props._chalky(stage.paint("s103_frostm", "#dff2fa", rough=1.0), "#dff2fa", see=0.8, soft=True)
-    for i in range(10):
-        kept["frostbits"].append(_box(stage, "s103_frost%d" % i, (0.0, 0.0, 0.0), (0.045, 0.045, 0.045), frostm))
+    kept["frostmat"] = props._chalky(stage.paint("s103_frostm", "#dff2fa", rough=1.0), "#dff2fa", see=0.85, soft=True)  # round motes, not cubes
     kept["plume"] = _ball(stage, "s103_plume", (0.0, 1.55, 0.9), (0.35, 0.35, 0.5),
                           props._chalky(stage.paint("s103_plumem", "#eef4fa", rough=1.0), "#eef4fa", see=0.55, soft=True))
     kept["streaks"] = []
@@ -130,8 +128,10 @@ def tick(stage, t):
     openk = fx.smooth(f, 10, 140)
     from mathutils import Matrix as _Mx103
     for o, mw, d in kept["blades"]:
-        delta = _Mx103.Translation((d[0] * openk * 0.52, d[1] * openk * 0.52, d[2] * openk * 0.52))
-        o.matrix_world = delta @ mw  # world-space radial slide, parenting-proof
+        delta = _Mx103.Translation((d[0] * openk * 0.68, d[1] * openk * 0.68, d[2] * openk * 0.68))
+        o.matrix_world = delta @ mw  # radial slide out along the rim...
+        _bs = 1.0 - 0.5 * openk
+        o.scale = (_bs, _bs, _bs)  # ...while shrinking into the rim: clean circle, no protruding tabs
     sky = stage.scene.objects.get("s103_skydisc")
     if sky is not None:
         sky.scale = (1.0, 1.0, 1.0)
@@ -145,21 +145,23 @@ def tick(stage, t):
         kept["alarm"].data.energy = 3.0 + 6.0 * pulse
     except Exception:
         pass
-    for i, bit in enumerate(kept["frostbits"]):
-        if f < 210.0:
+    _fpts, _fsz = [], []
+    if f < 210.0:  # frost shedding from blade edges, falling in the ring plane
+        for i in range(10):
             u = ((f + i * 17.0) % 90.0) / 90.0
             ang = i * 2.4
-            bit.location = (0.85 * math.cos(ang), 1.84, 1.9 + 0.85 * math.sin(ang) - 1.55 * u)  # falls in the ring plane
-            bit.scale = (1.0, 1.0, 1.0)
-        elif f < 300.0:
-            bit.scale = (0.001, 0.001, 0.001)
-        else:  # frost crystals disperse into vacuum like disappearing sparks
-            u = (f - 300.0) / 110.0
+            _fpts.append((0.85 * math.cos(ang), 1.84, 1.9 + 0.85 * math.sin(ang) - 1.55 * u))
+            _fsz.append(0.05)
+    elif f >= 300.0:  # frost crystals disperse into vacuum like disappearing sparks
+        u = (f - 300.0) / 110.0
+        for i in range(10):
             ang = i * 2.4 + u * 0.8
             rr = 0.3 + 1.5 * u
-            bit.location = (rr * math.cos(ang), 1.84 - 0.35 * u, 1.9 + rr * math.sin(ang))  # sparks disperse in the ring plane
-            s = max(0.02, 1.0 - u)
-            bit.scale = (s, s, s)
+            _fpts.append((rr * math.cos(ang), 1.84 - 0.35 * u, 1.9 + rr * math.sin(ang)))
+            _fsz.append(0.05 * max(0.05, 1.0 - u))
+    if not _fpts:
+        _fpts, _fsz = [(0.0, 0.0, -60.0)], [0.001]
+    props._motes(stage, "s103_frost", np.array(_fpts, float), np.array(_fsz, float), material=kept["frostmat"], round_=True)
     plume = kept["plume"]
     if 150.0 <= f < 210.0:
         u = fx.smooth(f, 150, 58)

@@ -72,7 +72,7 @@ def dress(stage):
     kept["ring"] = _ball(stage, "s100_frostring", (PAO_AT[0], PAO_AT[1], 0.80), (0.30, 0.30, 0.035),
                          props._chalky(stage.paint("s100_frostrm", "#dff2fa", rough=0.9), "#dff2fa", see=0.75, soft=True))
     kept["fog"] = _ball(stage, "s100_fog", (0.0, 0.0, -60.0), (0.26, 0.05, 0.22),
-                        stage.paint("s100_fogm", "#e8f2f8", rough=1.0, glow="#dfeaf2", glows=0.30))
+                        props._chalky(stage.paint("s100_fogm", "#dfeaf2", rough=1.0), "#dfeaf2", see=0.22, soft=True))  # translucent, never opaque
 
 
 def act(t):
@@ -99,9 +99,10 @@ def tick(stage, t):
     kept = stage.kept
     f = t * 24.0
     seed = kept["seed"]
-    props.carry(stage, seed, "chest", t)
+    props.carry(stage, seed, "paw_r", t)  # anchored to clamped right paw (left arm flails/touches)
     props.glow(stage, seed, 1.5)
     rig = kept["helmet_rig"]
+    props.visor(stage, rig, k=0.0)  # O2 readout stays dark until S101
     props.wear(stage, rig, on=_on(f), t=t)
     if f < 150.0:  # pack settles only after the pop
         stage.hide(rig["pack"], True)
@@ -118,7 +119,7 @@ def tick(stage, t):
         fog.rotation_euler = tuple(head[:3, :3].transpose()[0]) if False else fold_rot(head)
     except Exception:
         pass
-    fs = (0.55 + 0.45 * (mf.bump(f, 55, 40) + mf.bump(f, 75, 40))) * (1.0 - fx.smooth(f, 150, 80))
+    fs = (0.55 + 0.45 * (mf.bump(f, 55, 40) + mf.bump(f, 75, 40))) * (1.0 - fx.smooth(f, 150, 80)) * fx.smooth(f, 50, 25)  # only once helmet has descended
     fog.scale = (max(fs, 0.001), max(fs, 0.001), max(fs, 0.001))
 
 

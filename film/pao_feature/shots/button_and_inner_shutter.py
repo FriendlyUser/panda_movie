@@ -91,19 +91,19 @@ def act(t):
     f = t * 24.0
     kneel = fx.smooth(f, 120, 45)
     hug = fx.smooth(f, 300, 30)
-    at = np.array([0.05, 0.35, 0.0]) * (1.0 - kneel) + np.array([0.0, 0.85, -0.12]) * kneel
+    at = np.array([0.62, 0.45, 0.0]) * (1.0 - kneel) + np.array([0.0, 0.32, 0.0]) * kneel  # start near post; kneels on deck at pit edge, leaning over
     heading = moves.turned(0.0, 95.0, fx.smooth(f, 0, 55))
     heading = moves.turned(heading, 185.0, fx.smooth(f, 120, 45))
     pose = dict(moves.alive(t, seed=102), at=tuple(at), heading=heading)
     pose["arm_r"] = mf.arm(*props.ARMS["chest"]["arm_r"])  # seed paw stays clamped
     wind = mf.arm(30.0, -10.0, 24.0, 10.0, 0.0)
     slap = mf.arm(78.0, 12.0, 6.0, 10.0, 0.0)
-    arm_l = mf.mix(mf.arm(10.0, 8.0, 12.0, 10.0, 0.0), wind, fx.smooth(f, 55, 18))
-    arm_l = mf.mix(arm_l, slap, fx.smooth(f, 72, 13))
-    arm_l = mf.mix(arm_l, mf.arm(*props.ARMS["chest"]["arm_l"]), fx.smooth(f, 105, 30))
+    arm_l = mf.mix(mf.arm(10.0, 8.0, 12.0, 10.0, 0.0), wind, fx.smooth(f, 44, 14))
+    arm_l = mf.mix(arm_l, slap, fx.smooth(f, 56, 6))  # strike lands f60 = button_clunk cue
+    arm_l = mf.mix(arm_l, mf.arm(*props.ARMS["chest"]["arm_l"]), fx.smooth(f, 84, 24))
     pose["arm_l"] = arm_l
-    pose["bow"] = pose.get("bow", 0.0) + 24.0 * kneel * (1.0 - hug)
-    pose["head_nod"] = pose.get("head_nod", 0.0) + 14.0 * kneel * (1.0 - hug) + 4.0 * mf.bump(f, 75, 9)
+    pose["bow"] = pose.get("bow", 0.0) + 30.0 * kneel * (1.0 - hug)  # leaning over the pit from its edge
+    pose["head_nod"] = pose.get("head_nod", 0.0) + 18.0 * kneel * (1.0 - hug) + 4.0 * mf.bump(f, 60, 9)
     pose["breath"] = 0.5 + 0.5 * math.sin(2.0 * math.pi * t / 1.4)
     pose["mouth"] = 0.14
     return pose
@@ -113,10 +113,10 @@ def tick(stage, t):
     kept = stage.kept
     f = t * 24.0
     seed = kept["seed"]
-    props.carry(stage, seed, "chest", t)
+    props.carry(stage, seed, "paw_r", t)  # seed anchored to clamped paw during the slap
     props.glow(stage, seed, 1.4)
     props.wear(stage, kept["helmet_rig"], on=1.0, t=t)
-    pressed = fx.smooth(f, 85, 4)
+    pressed = fx.smooth(f, 60, 3)  # dim exactly on the slap/cue
     stage.glows(kept["btnmat"], 1.2 + (0.25 - 1.2) * pressed)
     close = fx.smooth(f, 126, 174)
     for leaf, sgn in zip(kept["leaves"], (-1, 1)):

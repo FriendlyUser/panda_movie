@@ -18,9 +18,9 @@ SET = "airlock"
 CUES = {"wind_roar": 0.0, "gauge_18": 1.25, "gauge_14": 5.0, "gauge_10": 10.0}
 STILLS = (0.00, 1.25, 5.00, 7.50, 10.00, 12.08)
 
-KEYS = [(0.0, (0.0, -2.95, 0.0)), (45.0, (0.0, -2.45, 0.09)), (90.0, (0.0, -2.02, 0.29)),
-        (150.0, (0.0, -1.58, 0.42)), (210.0, (0.0, -1.32, 0.53)), (245.0, (0.0, -1.15, 0.38)),
-        (299.0, (0.0, -0.72, 0.06))]
+KEYS = [(0.0, (-0.5, -2.95, 0.0)), (45.0, (-0.5, -2.45, 0.09)), (90.0, (-0.5, -2.02, 0.29)),
+        (150.0, (-0.5, -1.58, 0.42)), (210.0, (-0.5, -1.32, 0.53)), (245.0, (-0.5, -1.15, 0.53)),
+        (299.0, (-0.5, -0.8, 0.15))]  # hauled up over the lip, stays above the top tread line
 GAUGE_AT = np.array([1.75, 1.88, 2.75])  # back wall above the locker, facing the camera
 
 
@@ -66,14 +66,15 @@ def _ball(stage, name, centre, radii, material):
 
 def camera(t):
     f = t * 24.0
-    at = np.array([-1.15 + 0.03 * math.sin(f * 0.33), -5.6, 0.62 + 0.02 * math.sin(f * 0.41)])
-    look = np.array([0.1, -0.95, 1.05 + 0.65 * fx.smooth(f, 0, 299)])  # frame filled by chamber mouth; tilt follows him up
+    at = np.array([-1.15 + 0.03 * math.sin(f * 0.33), -5.6, 1.02 + 0.02 * math.sin(f * 0.41)])
+    look = np.array([0.1, -0.95, 0.95 + 0.5 * fx.smooth(f, 0, 299)])  # deck surface beyond steps reads at the end
     return dict(at=tuple(at), look=tuple(look), lens=24.0, blur=0.35)
 
 
 def dress(stage):
     kept = stage.kept
     kept["seed"] = props.capsule(stage)
+    stage.glow("airlock_button", world.GOLD, 0.25, lights=False)  # dim: not this shot's beat
     steel = stage.paint("s097_steel", "#5a5f66", rough=0.4, metal=0.85)
     cs, ts = props._tube([(-1.05, -2.8, 0.78), (-1.05, -1.9, 1.06), (-1.05, -1.12, 1.34)], 0.035, around=8)
     stage.shape("s097_rail", cs, ts, material=steel)
@@ -109,7 +110,7 @@ def act(t):
     pose = dict(moves.alive(t, seed=97), at=tuple(at), heading=180.0)
     pose.update(acting.waddle(f * 0.34))
     pose["arm_r"] = mf.arm(*props.ARMS["chest"]["arm_r"])  # right paw clamped over the seed
-    pose["arm_l"] = mf.arm(15.0 + 10.0 * gust, -52.0 - 9.0 * gust, 18.0, 10.0, 0.0)  # left paw on the rail
+    pose["arm_l"] = mf.arm(15.0 + 10.0 * gust, 48.0 + 9.0 * gust, 18.0, 10.0, 0.0)  # left paw reaching to the rail at x=-1.05 (Pao at x=-0.5)
     pose["head_yaw"] = pose.get("head_yaw", 0.0) - 6.0 - 14.0 * fx.smooth(f, 20, 40)  # eyes on the gauge
     pose["head_nod"] = pose.get("head_nod", 0.0) - 14.0 + 4.0 * math.sin(f * 0.9) * climb
     pose["head_tilt"] = pose.get("head_tilt", 0.0) + 9.0 * gust
@@ -124,7 +125,7 @@ def tick(stage, t):
     kept = stage.kept
     f = t * 24.0
     seed = kept["seed"]
-    props.carry(stage, seed, "chest", t)
+    props.carry(stage, seed, "paw_r", t)  # one-paw carry: seed anchored to clamped right paw
     props.glow(stage, seed, 1.4)
     v = _gauge_value(f)
     a = math.radians(55.0 - (18.0 - v) * (110.0 / 18.0))

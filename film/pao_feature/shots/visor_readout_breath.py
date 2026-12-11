@@ -61,13 +61,10 @@ def dress(stage):
     kept["seed"] = props.capsule(stage)
     kept["helmet_rig"] = props.helmet(stage)
     kept["fog"] = _ball(stage, "s101_fog", (0.0, 0.0, -60.0), (0.15, 0.04, 0.13),
-                        stage.paint("s101_fogm", "#e8f2f8", rough=1.0, glow="#dfeaf2", glows=0.14))
-    kept["barmat"] = stage.glow("s101_bar", "#53e9ff", 0.0, lights=False)
-    kept["bars"] = []
-    for i in range(5):
-        kept["bars"].append(_box(stage, "s101_bar%d" % i, (0.0, 0.0, 0.0), (0.038, 0.016, 1.0), kept["barmat"]))  # centre at origin: _box bakes centre into verts
+                        props._chalky(stage.paint("s101_fogm", "#dfeaf2", rough=1.0), "#dfeaf2", see=0.35, soft=True))  # translucent soft fog
+    kept["alarmlamp"] = stage.lamp(at=(-0.8, 1.5, 1.85), strength=0.0, colour="#ff2a20", size=0.3, name="s101_redlamp")  # pulsing red beyond the glass (visible)
     kept["alarmmat"] = stage.glow("s101_alarm", "#ff3524", 0.6, lights=False)
-    _ball(stage, "s101_alarmball", (-0.4, 1.92, 2.45), (0.09, 0.05, 0.09), kept["alarmmat"])
+    _ball(stage, "s101_alarmball", (-1.1, 1.92, 1.7), (0.08, 0.04, 0.08), kept["alarmmat"])  # in frame left of his head
 
 
 def act(t):
@@ -91,29 +88,25 @@ def tick(stage, t):
     kept = stage.kept
     f = t * 24.0
     seed = kept["seed"]
-    props.carry(stage, seed, "chest", t)
+    props.carry(stage, seed, "paw_r", t)  # anchored to seed paw (left paw goes to glass late)
     props.glow(stage, seed, 1.4)
     props.wear(stage, kept["helmet_rig"], on=1.0, t=t)
-    wake = fx.smooth(f, 60, 25)
-    beat = 0.75 + 0.25 * math.sin(f * 2.0 * math.pi / 15.0) * fx.smooth(f, 240, 20)
-    stage.glows(kept["barmat"], 1.7 * wake * beat)
+    beatp = fx.smooth(f, 240, 20) * (0.5 + 0.5 * math.sin(f * 2.0 * math.pi / 15.0))
+    props.visor(stage, kept["helmet_rig"], k=fx.smooth(f, 60, 20) * (1.0 - 0.18 * beatp), fill=fx.smooth(f, 60, 59) * (1.0 - 0.15 * beatp))  # wake f60-119, heartbeat pulse f240+
     muffle = 1.0 - 0.6 * fx.smooth(f, 180, 40)
-    stage.glows(kept["alarmmat"], (0.7 + 0.5 * math.sin(f * 0.3)) * muffle)
+    stage.glows(kept["alarmmat"], (0.7 + 0.5 * math.sin(f * 0.3)) * muffle * 1.6)
+    try:
+        kept["alarmlamp"].data.energy = 7.0 * (0.5 + 0.5 * math.sin(f * 0.3)) * muffle
+    except Exception:
+        pass
     try:
         head = props._np(stage.socket("head"))
         fog = kept["fog"]
         fog.location = tuple((head @ np.array([0.0, -0.30, 0.02, 1.0]))[:3])  # between nose and glass
         from mathutils import Matrix as _Mx
         fog.rotation_euler = tuple(_Mx(head[:3, :3].tolist()).to_euler())
-        fs = 1.0 - 0.85 * fx.smooth(f, 120, 65)
+        fs = 1.0 - 0.92 * fx.smooth(f, 120, 65)
         fs *= 0.92 + 0.08 * math.sin(2.0 * math.pi * t / 1.05)
         fog.scale = (fs, fs, fs)
-        for i, bar in enumerate(kept["bars"]):
-            hmax = 0.075 + 0.022 * i
-            h = max(0.012, hmax * fx.smooth(f, 60 + i * 9, 45) * (0.9 + 0.1 * math.sin(f * 0.7 + i * 1.7)))
-            off = np.array([-0.14 + 0.07 * i, -0.30, -0.24 + h / 2.0, 1.0])  # spread across the chin, inside the glass
-            bar.location = tuple((head @ off)[:3])
-            bar.rotation_euler = tuple(_Mx(head[:3, :3].tolist()).to_euler())
-            bar.scale = (1.0, 1.0, h)
     except Exception:
         pass

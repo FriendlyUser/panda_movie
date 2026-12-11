@@ -61,7 +61,7 @@ def act(t):
     pose = dict(moves.alive(t, seed=99), at=tuple(_at(f)), heading=95.0)  # profile to camera: face + jam + seed read; left arm stretches up
     pose["arm_r"] = mf.arm(*props.ARMS["chest"]["arm_r"])  # right paw never leaves the seed
     pat = 6.0 * math.sin(f * 0.35) * (1.0 - fx.smooth(f, 45, 8))
-    reach = mf.mix(mf.arm(*props.ARMS["up"]["arm_l"]), mf.arm(72.0 + pat, -25.0, 10.0, 10.0, 0.0), 0.55)  # proven up-pose toward the tab
+    reach = mf.arm(80.0 + pat, 34.0, 9.0, 12.0, 0.0)  # free arm extended clearly up-forward to the tab (touchdown-proven reach)
     tug = mf.arm(38.0, -30.0, 16.0, 10.0, 0.0)
     flap = mf.arm(55.0 + 14.0 * math.sin(f * 0.5), -22.0, 12.0, 10.0, 0.0)
     arm_l = reach
@@ -82,8 +82,9 @@ def tick(stage, t):
     kept = stage.kept
     f = t * 24.0
     seed = kept["seed"]
-    props.carry(stage, seed, "chest", t)
+    props.carry(stage, seed, "paw_r", t)  # seed anchored to clamped right paw while left arm works
     props.glow(stage, seed, 1.4)
+    props.visor(stage, rig, k=0.0)  # readout dark until S101 wakes it
     rig = kept["helmet_rig"]
     on = _on(f)
     if f < 80.0:
@@ -105,9 +106,8 @@ def tick(stage, t):
             rig["helmet"].matrix_world = m
     else:
         props.wear(stage, rig, on=on, t=t)
-        if f < 135.0:  # pack settles in S100, not yet here
-            stage.hide(rig["pack"], True)
-            stage.hide(rig["hose"], True)
+        stage.hide(rig["pack"], True)  # pack+hose hidden for ALL of S099 (settle beat is S100)
+        stage.hide(rig["hose"], True)
 
 
 def pat_phase(f):
