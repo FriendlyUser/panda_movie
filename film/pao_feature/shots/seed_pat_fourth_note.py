@@ -20,15 +20,15 @@ STILLS = (0.50, 1.25, 5.00, 6.50, 8.50, 10.00, 12.50, 14.96)
 
 PAO_AT = np.array([2.5, 2.8, moonset.deck(3.75)])
 HOVER = mf.arm(25.0, 35.0, 20.0, 10.0, 0.0)   # paw hanging toward belly (S108 end)
-HIGH = mf.arm(38.0, 48.0, 22.0, 12.0, 0.0)    # lifted clear of the glass
-PAT = mf.arm(2.0, 52.0, 20.0, 12.0, 0.0)      # palm flat on the capsule
+HIGH = mf.arm(-5.0, 56.0, 14.0, 14.0, 0.0)    # clean lift clearly off the glass (NEON)
+PAT = mf.arm(*props.ARMS["chest"]["arm_l"])  # anchored to the proven paw-on-capsule pose (NEON)
 
 
 def camera(t):
     f = t * 24.0
     push = fx.smooth(f, 240, 60)
-    at = np.array([2.45, -0.3 + 0.18 * push, PAO_AT[2] + 0.78])  # push-IN toward Pao (was reversed pull-out)
-    look = np.array([2.5, 2.79, PAO_AT[2] + 0.72 + 0.05 * fx.smooth(f, 60, 120) - 0.03 * push])  # chest+seed+paw in frame, helmet glass above
+    at = np.array([2.45, -0.3 + 0.18 * push, PAO_AT[2] + 0.58])  # dropped 0.20m (NEON): capsule never clips on push-in
+    look = np.array([2.5, 2.79, PAO_AT[2] + 0.52 + 0.05 * fx.smooth(f, 60, 120) - 0.03 * push])  # chest+seed+paws lower-mid third, helmet glass above
     return dict(at=tuple(at), look=tuple(look), lens=60.0, blur=0.42)
 
 

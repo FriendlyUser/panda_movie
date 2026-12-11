@@ -53,7 +53,7 @@ def _ball(stage, name, centre, radii, material):
 
 
 def camera(t):
-    return dict(at=(-0.78, 2.58, PAO_AT[2] + 1.9), look=(16.2, 185.3, POD_AT[2] + 4.0), lens=35.0, blur=0.5)  # behind-left of gate helmet: pod centre clear of posts  # lens09
+    return dict(at=(-0.35, 2.58, PAO_AT[2] + 1.9), look=(16.2, 185.3, POD_AT[2] + 4.0), lens=35.0, blur=0.5)  # nudged +0.43m right into gate gap: post clears pod (NEON)
 
 
 def dress(stage):
