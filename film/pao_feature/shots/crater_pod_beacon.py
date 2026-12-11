@@ -18,7 +18,8 @@ SET = "moon"
 CUES = {"beacon_ping": 1.250, "pod_reveal": 2.000, "cyan_band_wake": 4.000, "hatch_welcome_glow": 9.250}
 STILLS = (0.50, 1.25, 2.00, 4.00, 5.55, 7.50, 9.25, 11.21)
 
-PAO_AT = np.array([2.5, 2.8, moonset.deck(3.75)])
+_GATE = moonset.PLACES["gate"]  # at the railing gate on the pod sightline (bearing 5deg, r5.7)
+PAO_AT = np.array(_GATE["at"], float)
 _pb = moonset.bearing(5.0, 186.0)
 POD_AT = (_pb[0], _pb[1], moonset._ground(_pb[0], _pb[1]))  # TRUE pod place (visible over rim); scaled up to read
 
@@ -52,7 +53,7 @@ def _ball(stage, name, centre, radii, material):
 
 
 def camera(t):
-    return dict(at=(0.95, -1.15, PAO_AT[2] + 1.53), look=(16.2, 185.3, POD_AT[2] + 4.0), lens=35.0, blur=0.5)  # behind-left of helmet on pod axis: helmet soft frame-right, true pod centre
+    return dict(at=(-0.78, 2.58, PAO_AT[2] + 1.9), look=(16.2, 185.3, POD_AT[2] + 4.0), lens=35.0, blur=0.5)  # behind-left of gate helmet: pod centre clear of posts  # lens09
 
 
 def dress(stage):
@@ -61,17 +62,17 @@ def dress(stage):
     kept["helmet_rig"] = props.helmet(stage)
     moonset.pod_at(stage, at=POD_AT, heading=0.0, size=6.0)  # true place, 6x cheat: resolves as a ship at 186m
     kept["bandmat"] = stage.glow("s111_band", world.CYAN, 0.0, lights=False)
-    pts = [(POD_AT[0] + 6.9 * math.cos(a), POD_AT[1] + 6.9 * math.sin(a), POD_AT[2] + 10.2) for a in np.linspace(0, 2 * math.pi, 25)]
+    pts = [(POD_AT[0] + 6.4 * math.cos(a), POD_AT[1] + 6.4 * math.sin(a), POD_AT[2] + 10.2) for a in np.linspace(0, 2 * math.pi, 25)]  # hugging the 6x hull skin (6*_hull(1.7)~6.35)
     cs, ts = props._tube(pts, 0.35, around=8)
     stage.shape("s111_bandring", cs, ts, material=kept["bandmat"])
     kept["winmat"] = stage.glow("s111_windows", world.CYAN, 0.0, lights=False)
-    for i, dx in enumerate((-4.7, 4.7)):
-        _ball(stage, "s111_win%d" % i, (POD_AT[0] + dx, POD_AT[1] - 6.9, POD_AT[2] + 13.0), (0.9, 0.3, 0.9), kept["winmat"])
+    for i, dx in enumerate((-3.4, 3.4)):
+        _ball(stage, "s111_win%d" % i, (POD_AT[0] + dx, POD_AT[1] - 6.3, POD_AT[2] + 10.2), (0.7, 0.25, 0.7), kept["winmat"])  # on the band line
 
 
 def act(t):
     f = t * 24.0
-    pose = dict(moves.alive(t, seed=111), at=tuple(PAO_AT), heading=170.0)  # facing the pod over the slope
+    pose = dict(moves.alive(t, seed=111), at=tuple(PAO_AT), heading=_GATE["heading"])  # at the gate facing the pod over the slope
     pose["arm_r"] = mf.arm(*props.ARMS["chest"]["arm_r"])
     pose["arm_l"] = mf.arm(*props.ARMS["chest"]["arm_l"])  # still, seed glowing against his chest
     pose["ears"] = ((14.0, 3.0), (14.0, 3.0))  # ears up, perfectly still
@@ -94,4 +95,5 @@ def tick(stage, t):
     stage.glows(kept["bandmat"], 3.0 * wake)  # cyan band wakes and runs with light
     stage.glows(kept["winmat"], 2.2 * fx.smooth(f, 180, 45))  # windows glow cyan late
     moonset.pod_door(stage, 1.0, glows=fx.smooth(f, 180, 42))  # open hatch, warm welcome glow
-    moonset.beacon(stage, t, k=wake, hue=world.GOLD)  # gold roof beacon blinking
+    moonset.pod_lamp(stage, t, k=wake)  # exact 30f gold beat + size^2 light wash (not beacon())
+    moonset.plumes(stage, t, pane=0.0)

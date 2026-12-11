@@ -18,15 +18,17 @@ SET = "moon"
 CUES = {"sister_domes_sprawl": 2.500, "pipeline_ghost_plume": 7.500, "last_red_beacon_dies": 15.000}
 STILLS = (0.50, 2.50, 5.00, 7.50, 10.00, 12.50, 15.00, 17.46)
 
-PAO_AT = np.array([2.5, 2.8, moonset.deck(3.75)])
+_BRINK = moonset.PLACES["brink"]  # bearing 180, r5.7: far railing looking south over the ruins
+PAO_AT = np.array(_BRINK["at"], float)
 
 
 def camera(t):
     f = t * 24.0
     drift = fx.smooth(f, 0, 360)
-    at = np.array([3.4, -1.2, 1.8]) * (1.0 - drift) + np.array([1.2, -1.6, 1.5]) * drift  # lower: Pao mid stays in 35mm frustum
-    look = np.array([-6.0, 60.0, 0.5])  # lower look + longer lens: sister domes read bigger mid-frame
-    return dict(at=tuple(at), look=tuple(look), lens=35.0, blur=0.18)
+    base = np.array(moonset._eye(150.0, 0.5, 2.9), float)  # set's own ruin-view eye (NEON)
+    at = base + np.array([0.9 - 1.8 * drift, 0.0, 0.25 - 0.4 * drift])  # slow drift, settling on the dying beacon
+    look = moonset._aim(tuple(base), 172.0, -13.5)
+    return dict(at=tuple(at), look=tuple(look), lens=28.0, blur=0.18)
 
 
 def dress(stage):
@@ -37,11 +39,11 @@ def dress(stage):
 
 def act(t):
     f = t * 24.0
-    pose = dict(moves.alive(t, seed=106), at=tuple(PAO_AT), heading=180.0)
+    pose = dict(moves.alive(t, seed=106), at=tuple(PAO_AT), heading=0.0)  # facing south over the sister domes
     pose["arm_r"] = mf.arm(*props.ARMS["chest"]["arm_r"])
     pose["arm_l"] = mf.arm(*props.ARMS["chest"]["arm_l"])
-    pose["head_yaw"] = pose.get("head_yaw", 0.0) + 12.0 * math.sin(t * 0.28)  # slow scan of the dead colony
-    pose["head_nod"] = pose.get("head_nod", 0.0) - 4.0
+    pose = moves.look_at(pose, moonset.PLACES["ruins"][0])  # gaze on the nearest shattered dome
+    pose = moves.face(pose, "sad", 0.6)
     pose["breath"] = 0.5 + 0.5 * math.sin(2.0 * math.pi * t / 2.4)
     pose["mouth"] = 0.05
     pose["eyes"] = mf.lids(0.15, 0.03)
@@ -58,3 +60,4 @@ def tick(stage, t):
     moonset.iris(stage, 1.0)
     moonset.plumes(stage, t, pane=0.0)  # dome empty: only the torn pipes breathe
     moonset.beacons(stage, t, alive=1.0 - fx.smooth(f, 295, 65))  # last beacon stutters and dies by f360
+    moonset.beacon(stage, t, k=0.0)  # pod beacon dark here: only the red mast light lives, then dies

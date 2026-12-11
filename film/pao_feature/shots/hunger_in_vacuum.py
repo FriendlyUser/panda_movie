@@ -10,7 +10,7 @@ import numpy as np
 from kit import fx
 from kit.panda import mf
 
-from .. import moves, props
+from .. import moves, props, sky
 from ..sets import moon as moonset
 
 FRAMES = 330
@@ -19,34 +19,6 @@ CUES = {"tummy_rumble_vacuum": 5.000, "string_note_drops": 7.500, "paw_drifts_be
 STILLS = (0.50, 2.50, 5.00, 7.50, 10.00, 11.25, 13.71)
 
 PAO_AT = np.array([2.5, 2.8, moonset.deck(3.75)])
-
-
-def _ball(stage, name, centre, radii, material):
-    rings, segs = 8, 16
-    verts = [(0.0, 0.0, radii[2])]
-    for j in range(1, rings):
-        phi = math.pi * j / rings
-        for i in range(segs):
-            th = 2 * math.pi * i / segs
-            verts.append((radii[0] * math.sin(phi) * math.cos(th), radii[1] * math.sin(phi) * math.sin(th), radii[2] * math.cos(phi)))
-    verts.append((0.0, 0.0, -radii[2]))
-    bot = len(verts) - 1
-    tris = []
-    for i in range(segs):
-        tris.append([0, 1 + (i + 1) % segs, 1 + i])
-    for j in range(1, rings - 1):
-        a0 = 1 + (j - 1) * segs
-        b0 = 1 + j * segs
-        for i in range(segs):
-            ni = (i + 1) % segs
-            tris.append([a0 + i, b0 + ni, b0 + i]); tris.append([a0 + i, a0 + ni, b0 + ni])
-    lb = 1 + (rings - 2) * segs
-    for i in range(segs):
-        tris.append([bot, lb + i, lb + (i + 1) % segs])
-    obj = stage.shape(name, np.array(verts, float), np.array(tris), material=material)
-    obj.location = centre
-    obj.visible_shadow = False
-    return obj
 
 
 def camera(t):
@@ -58,8 +30,6 @@ def dress(stage):
     kept = stage.kept
     kept["seed"] = props.capsule(stage)
     kept["helmet_rig"] = props.helmet(stage)
-    kept["earth"] = _ball(stage, "s108_earth", (0.0, 0.0, -60.0), (0.19, 0.028, 0.19),
-                          props._chalky(stage.paint("s108_earthm", "#3a78ff", rough=0.6), "#3a78ff", glow=0.45, see=0.30, soft=True))
 
 
 def act(t):
@@ -88,11 +58,4 @@ def tick(stage, t):
     props.wear(stage, kept["helmet_rig"], on=1.0, t=t)
     moonset.iris(stage, 1.0)
     moonset.plumes(stage, t, pane=0.0)
-    try:
-        head = props._np(stage.socket("head"))
-        from mathutils import Matrix as _Mx
-        kept["earth"].location = tuple((head @ np.array([0.02, -0.32, 0.06, 1.0]))[:3])
-        kept["earth"].rotation_euler = tuple(_Mx(head[:3, :3].tolist()).to_euler())
-        kept["earth"].scale = (0.85, 0.85, 0.85)
-    except Exception:
-        pass
+    props.mirror(stage, kept["helmet_rig"], towards=sky.EARTH, flat=0.5, k=0.2)  # subtle real reflection high on visor

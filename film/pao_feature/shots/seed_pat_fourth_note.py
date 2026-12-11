@@ -24,38 +24,10 @@ HIGH = mf.arm(38.0, 48.0, 22.0, 12.0, 0.0)    # lifted clear of the glass
 PAT = mf.arm(2.0, 52.0, 20.0, 12.0, 0.0)      # palm flat on the capsule
 
 
-def _ball(stage, name, centre, radii, material):
-    rings, segs = 8, 16
-    verts = [(0.0, 0.0, radii[2])]
-    for j in range(1, rings):
-        phi = math.pi * j / rings
-        for i in range(segs):
-            th = 2 * math.pi * i / segs
-            verts.append((radii[0] * math.sin(phi) * math.cos(th), radii[1] * math.sin(phi) * math.sin(th), radii[2] * math.cos(phi)))
-    verts.append((0.0, 0.0, -radii[2]))
-    bot = len(verts) - 1
-    tris = []
-    for i in range(segs):
-        tris.append([0, 1 + (i + 1) % segs, 1 + i])
-    for j in range(1, rings - 1):
-        a0 = 1 + (j - 1) * segs
-        b0 = 1 + j * segs
-        for i in range(segs):
-            ni = (i + 1) % segs
-            tris.append([a0 + i, b0 + ni, b0 + i]); tris.append([a0 + i, a0 + ni, b0 + ni])
-    lb = 1 + (rings - 2) * segs
-    for i in range(segs):
-        tris.append([bot, lb + i, lb + (i + 1) % segs])
-    obj = stage.shape(name, np.array(verts, float), np.array(tris), material=material)
-    obj.location = centre
-    obj.visible_shadow = False
-    return obj
-
-
 def camera(t):
     f = t * 24.0
     push = fx.smooth(f, 240, 60)
-    at = np.array([2.45, -0.3 - 0.18 * push, PAO_AT[2] + 0.78])
+    at = np.array([2.45, -0.3 + 0.18 * push, PAO_AT[2] + 0.78])  # push-IN toward Pao (was reversed pull-out)
     look = np.array([2.5, 2.79, PAO_AT[2] + 0.72 + 0.05 * fx.smooth(f, 60, 120) - 0.03 * push])  # chest+seed+paw in frame, helmet glass above
     return dict(at=tuple(at), look=tuple(look), lens=60.0, blur=0.42)
 

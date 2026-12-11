@@ -10,7 +10,7 @@ import numpy as np
 from kit import acting, fx
 from kit.panda import mf
 
-from .. import moves, props, world
+from .. import moves, props, sky, world
 from ..sets import moon as moonset
 
 FRAMES = 270
@@ -19,8 +19,8 @@ CUES = {"beacon_ping_close": 2.500, "heartbeat_locks_30": 3.000, "resolute_nod":
 STILLS = (0.50, 2.50, 3.00, 4.50, 7.50, 8.75, 10.00, 11.21)
 
 START_AT = np.array([2.5, 2.8, moonset.deck(3.75)])
-_rim = moonset.bearing(12.0, 6.7)
-RIM_AT = np.array([_rim[0], _rim[1], moonset.deck(6.7)])
+_EDGE = moonset.PLACES["edge"]  # bearing 5deg r6.6 on the heavy ring, past the open gate
+RIM_AT = np.array(_EDGE["at"], float)
 
 
 def _pos(f):
@@ -71,18 +71,16 @@ def dress(stage):
     kept["seed"] = props.capsule(stage)
     kept["helmet_rig"] = props.helmet(stage)
     kept["goldmat"] = stage.glow("s112_gold", world.GOLD, 0.0, lights=False)
-    kept["gold"] = _ball(stage, "s112_goldball", (0.0, 0.0, -60.0), (0.045, 0.02, 0.045), kept["goldmat"])
-    kept["earth"] = _ball(stage, "s112_earth", (0.0, 0.0, -60.0), (0.075, 0.018, 0.075),
-                          props._chalky(stage.paint("s112_earthm", "#3a78ff", rough=0.6), "#3a78ff", glow=0.45, see=0.35, soft=True))
+    kept["gold"] = _ball(stage, "s112_goldball", (0.0, 0.0, -60.0), (0.022, 0.01, 0.022), kept["goldmat"])  # small visor-edge blink, not a chin disc
 
 
 def act(t):
     f = t * 24.0
     pos = _pos(f)
     walk = fx.smooth(f, 135, 44)
-    heading = moves.turned(352.0, 168.0, walk)
+    heading = moves.turned(352.0, _EDGE["heading"], walk)
     pose = dict(moves.alive(t, seed=112), at=tuple(pos), heading=heading)
-    dist = 4.05 * walk
+    dist = float(np.linalg.norm(RIM_AT[:2] - START_AT[:2])) * walk
     pose.update(acting.waddle(dist))
     pose["arm_r"] = mf.arm(*props.ARMS["chest"]["arm_r"])  # seed hugged at his chest
     pose["arm_l"] = mf.arm(*props.ARMS["chest"]["arm_l"])
@@ -108,15 +106,19 @@ def tick(stage, t):
     props.wear(stage, kept["helmet_rig"], on=1.0, t=t)
     moonset.iris(stage, 1.0)
     moonset.plumes(stage, t, pane=0.0)
-    moonset.beacon(stage, t, k=1.0, hue=world.GOLD)  # the pod's gold blink, 30-frame beat
-    blink = fx.pulse(t, every=1.25, on=0.22, soft=0.06)  # its reflection low-left in the visor
-    stage.glows(kept["goldmat"], 0.5 + 3.0 * blink)
+    moonset.lamp(stage, t, k=1.0)  # pod gold lamp: exact film-frame 30f sync (FIRST_BLINK)
+    _shot = getattr(stage, "shot", None)
+    _fr = round(t * 24) + (_shot.start if _shot is not None else 0)
+    _since = ((_fr - 907) % 30) / 24.0
+    _lvl = 0.12 + 0.88 * math.exp(-_since / 0.22)  # same envelope as lamp(): visor blink locks to roof blink
+    stage.glows(kept["goldmat"], 3.2 * _lvl)
+    props.mirror(stage, kept["helmet_rig"], towards=sky.EARTH, flat=0.5, k=0.18)  # real Earth high on visor, off his eyes
     try:
         head = props._np(stage.socket("head"))
         from mathutils import Matrix as _Mx
-        kept["gold"].location = tuple((head @ np.array([-0.13, -0.31, -0.10, 1.0]))[:3])
+        kept["gold"].location = tuple((head @ np.array([-0.17, -0.31, -0.12, 1.0]))[:3])  # at the glass edge
         kept["gold"].rotation_euler = tuple(_Mx(head[:3, :3].tolist()).to_euler())
-        kept["earth"].location = tuple((head @ np.array([0.07, -0.305, 0.09, 1.0]))[:3])
-        kept["earth"].rotation_euler = tuple(_Mx(head[:3, :3].tolist()).to_euler())
+        _gs = 0.6 + 0.7 * _lvl
+        kept["gold"].scale = (_gs, _gs, _gs)
     except Exception:
         pass
