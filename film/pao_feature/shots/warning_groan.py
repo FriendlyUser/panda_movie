@@ -24,7 +24,7 @@ WIN = np.array([2.6, 2.7, 2.35])  # broken corner / failing pane direction (not 
 def camera(t):
     """Slowly tilting toward the window, then snapping back to Pao."""
     f = t * 24.0
-    at = np.array([0.35, -2.3, 1.3])
+    at = np.array([0.2, -0.5, 1.5])  # on the broken-corner -> PANE diagonal (loft VIEWS crack): cracks read behind him
     tilt = mf.bump(f, 30, 170)  # toward window f30-200, snapped back by f228
     look_pao = PAO_AT + np.array([-0.1, -0.05, 1.05])  # pitch raised: creeping cracks read behind him by f96
     look = look_pao * (1.0 - 0.45 * tilt) + WIN * (0.45 * tilt)  # MODERATE tilt: pane reads behind him, no 150deg whip into the mullion
@@ -63,7 +63,7 @@ def tick(stage, t):
     try:
         swing = 13.0 * math.sin(2 * math.pi * t / 1.9) * (1.0 - fx.smooth(f, 47, 80)) + 2.5 * math.sin(2 * math.pi * t / 4.6)
         loftset.lantern(stage, 1.0, swing=swing)  # swings SHARPLY at f0-47, settling after
-        loftset.crack(stage, 0.12 + 0.5 * fx.smooth(f, 228, 110))  # cracks creep outward late
+        loftset.crack(stage, 0.30 + 0.55 * fx.smooth(f, 180, 110))  # creeping cracks visible behind him by f288
         loftset.dust(stage, t)
         loftset.capsule(stage, False)
         seed = stage.kept["set"]["capsule"]

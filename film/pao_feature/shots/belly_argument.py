@@ -25,8 +25,8 @@ def camera(t):
     """Tight handheld micro-tremble; one rack focus jaw -> belly -> seed."""
     f = t * 24.0
     trem = np.array([0.006 * math.sin(f * 1.7), 0.005 * math.sin(f * 1.3 + 1.0), 0.006 * math.cos(f * 1.5)])
-    at = np.array([0.62, 0.02, 1.0]) + trem  # pulled back/lower: jaw+capsule+belly share frame
-    jaw = CAP_T + np.array([0.10, 0.08, 0.10])
+    at = np.array([0.45, -0.25, 1.02]) + trem  # pulled back clear of STAND sightline: jaw+capsule+belly share frame
+    jaw = CAP_T + np.array([0.10, 0.08, 0.02])
     belly = PAO_AT + np.array([-0.18, -0.14, 0.40])
     focus = mf.bump(f, 70, 110)  # jaw -> belly -> back to seed (subtle tilt only; rack focus via blur)
     look = jaw * (1.0 - 0.3 * focus) + belly * (0.3 * focus)
@@ -50,7 +50,7 @@ def act(t):
     pose["arm_r"] = mf.arm(*(tuple(a + (trem * 0.7 if i == 1 else 0.0) for i, a in enumerate(props.ARMS["up"]["arm_r"]))))
     rumble = mf.bump(f, 70, 95)
     pose["crouch"] = pose.get("crouch", 0.0) + 2.2 * math.sin(f * 0.95) * rumble  # rumble shivers through him
-    pose["head_nod"] = pose.get("head_nod", 0.0) + 9.0 * mf.bump(f, 95, 60)  # eyes flick down to the belly (nose clears ring)
+    pose["head_nod"] = pose.get("head_nod", 0.0) + 5.0 * mf.bump(f, 95, 60)  # eyes flick down to the belly (nose clears ring)
     pose["head_nod"] = pose.get("head_nod", 0.0) - 9.0 * fx.smooth(f, 170, 40)  # ...and back to the seed
     droop = fx.smooth(f, 156, 60)
     pose["ears"] = ((4 + 14 * droop, 2 + 20 * droop), (4 + 14 * droop, 2 + 20 * droop))
@@ -72,7 +72,7 @@ def tick(stage, t):
         try:  # capsule hovers inches from the open jaw, lid clear of teeth
             from mathutils import Matrix as _Mx9
             _rt = seed["capsule"]
-            _rt.matrix_world = _Mx9.Translation((-0.017, -0.011, -0.025)) @ _rt.matrix_world  # -0.02fwd + -0.025z: hovers inches from jaw
+            _rt.matrix_world = _Mx9.Translation((-0.051, -0.032, -0.07)) @ _rt.matrix_world  # NEON: ~0.06fwd + -0.07z clear of teeth/lip
         except Exception:
             pass
         props.frost(stage, seed, 0.15)

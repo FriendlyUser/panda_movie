@@ -24,7 +24,7 @@ def camera(t):
     """Starts tight on the mouth, backs off and descends with the capsule, then holds."""
     f = t * 24.0
     back = fx.smooth(f, 168, 120)
-    at = np.array([0.7, 0.1, 0.95]) * (1.0 - back) + np.array([0.35, 0.35, 0.78]) * back  # hug azimuth end: clears STAND, pane over shoulder (NEON verified)
+    at = np.array([0.7, 0.1, 0.95]) * (1.0 - back) + np.array([0.15, -0.15, 0.85]) * back  # hug azimuth end south-west of STAND sightline: capsule whole, pane over shoulder
     look0 = np.array([1.86, 1.43, 0.9])
     look1 = np.array([1.96, 1.49, 0.72])  # shifted with PAO_AT; whole capsule framed mouth->heart
     look = look0 * (1.0 - back) + look1 * back

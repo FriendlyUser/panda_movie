@@ -17,7 +17,7 @@ SET = "loft"
 CUES = {"head_curls": 2.000, "cheek_touch": 5.000, "glassy_tap": 6.000, "gold_and_green": 11.500, "warmest_frames": 16.500}
 STILLS = (2.00, 5.00, 6.00, 11.50, 16.50,)
 
-PAO_AT = np.array([1.98, 1.5, 0.0])
+PAO_AT = np.array([2.12, 1.59, 0.0])  # stepped clear of STAND table (sightline no longer sliced)
 CAP_T = np.array([1.76, 1.32, 0.72])
 HDG = -58.0
 FWD = np.array([math.sin(math.radians(HDG)), -math.cos(math.radians(HDG)), 0.0])
@@ -73,16 +73,18 @@ def act(t):
     pose = dict(moves.alive(t, seed=91), at=tuple(PAO_AT), heading=HDG)
     pose.update(props.ARMS["chest"])
     curl = fx.smooth(f, 0, 120)
-    pose["head_nod"] = pose.get("head_nod", 0.0) + 10.0 * curl  # cheek meets glass side, chin clear of ring stem
-    pose["head_tilt"] = 20.0 * curl  # cheek (not nose) meets the glass side
+    pose["head_nod"] = pose.get("head_nod", 0.0) - 6.0 * curl  # chin RAISED: cheek meets glass side, stem clears chin
+    pose["head_tilt"] = 26.0 * curl
+    pose["head_yaw"] = 18.0 * curl
     pose["bow"] = pose.get("bow", 0.0) + 8.0 * curl
-    pose["eyes"] = mf.lids(0.85 * fx.smooth(f, 110, 30), 0.0)  # eye closes at contact
+    pose["eyes"] = mf.lids(1.0 * fx.smooth(f, 110, 30), 0.0)  # eye fully closes at contact (no hollow-orb read)
     rock = fx.smooth(f, 252, 40) * (1.0 - fx.smooth(f, 348, 40))
     pose["crouch"] = pose.get("crouch", 0.0) + 2.0 * math.sin(f * 0.35) * rock
     flick = mf.bump(f, 270, 18)
     pose["ears"] = ((4 + 12 * flick, 2), (4, 2))  # one ear flicks at the wind
     if fx.smooth(f, 348, 50) > 0.01:
-        pose = moves.face(pose, "tender", 0.5 * fx.smooth(f, 348, 50))  # closed-mouth smile via face preset (no mouth hole)
+        pose = moves.face(pose, "tender", 0.5 * fx.smooth(f, 348, 50))  # tender softening...
+    pose["mouth"] = 0.0  # ...but force mouth shut after (tender preset opens 0.03)
     pose["breath"] = 0.5 + 0.5 * math.sin(2 * math.pi * t / 3.8)
     return pose
 
@@ -96,6 +98,12 @@ def tick(stage, t):
         loftset.capsule(stage, False)
         seed = stage.kept["set"]["capsule"]
         props.carry(stage, seed, "chest", t)
+        try:  # capsule eased down/forward clear of his chin
+            from mathutils import Matrix as _Mx9
+            _rt = seed["capsule"]
+            _rt.matrix_world = _Mx9.Translation((-0.017, -0.011, -0.02)) @ _rt.matrix_world
+        except Exception:
+            pass
         props.frost(stage, seed, k=0.15 + 0.30 * mf.bump(f, 180, 110))  # breath fog via frost shader at lips
         props.glow(stage, seed, 2.6)
         _pl = np.array(stage.socket("palm_l").translation, float)
