@@ -24,10 +24,10 @@ WIN = np.array([2.6, 2.7, 2.35])  # broken corner / failing pane direction (not 
 def camera(t):
     """Slowly tilting toward the window, then snapping back to Pao."""
     f = t * 24.0
-    at = np.array([0.2, -0.5, 1.5])  # on the broken-corner -> PANE diagonal (loft VIEWS crack): cracks read behind him
+    at = np.array([0.2, -0.5, 1.18])  # lowered: baseline pitch ~+1deg puts PANE cracks inside frame top  # on the broken-corner -> PANE diagonal (loft VIEWS crack): cracks read behind him
     tilt = mf.bump(f, 30, 170)  # toward window f30-200, snapped back by f228
-    look_pao = PAO_AT + np.array([-0.1, -0.05, 1.05])  # pitch raised: creeping cracks read behind him by f96
-    look = look_pao * (1.0 - 0.45 * tilt) + WIN * (0.45 * tilt)  # MODERATE tilt: pane reads behind him, no 150deg whip into the mullion
+    look_pao = PAO_AT + np.array([-0.1, -0.05, 1.25])
+    look = look_pao * (1.0 - 0.28 * tilt) + WIN * (0.28 * tilt)  # moderate tilt; baseline already holds pane+cracks behind him
     shake = 2.5 * math.sin(f * 0.9) * fx.smooth(f, 48, 20) * (1.0 - fx.smooth(f, 150, 60))
     at = at + np.array([0.01 * shake, 0.008 * math.cos(f * 0.8) * shake, 0.01 * shake])
     return dict(at=tuple(at), look=tuple(look), lens=35.0, blur=0.35)

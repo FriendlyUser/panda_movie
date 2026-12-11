@@ -18,7 +18,7 @@ CUES = {"head_curls": 2.000, "cheek_touch": 5.000, "glassy_tap": 6.000, "gold_an
 STILLS = (2.00, 5.00, 6.00, 11.50, 16.50,)
 
 PAO_AT = np.array([2.12, 1.59, 0.0])  # stepped clear of STAND table (sightline no longer sliced)
-CAP_T = np.array([1.76, 1.32, 0.72])
+CAP_T = np.array([1.81, 1.40, 0.66])  # at his chest-carried capsule (PAO 2.12,1.59 + front 0.36)
 HDG = -58.0
 FWD = np.array([math.sin(math.radians(HDG)), -math.cos(math.radians(HDG)), 0.0])
 
@@ -72,8 +72,11 @@ def act(t):
     f = t * 24.0
     pose = dict(moves.alive(t, seed=91), at=tuple(PAO_AT), heading=HDG)
     pose.update(props.ARMS["chest"])
+    _lift = mf.mix(mf.arm(*props.ARMS["chest"]["arm_l"]), mf.arm(*props.ARMS["up"]["arm_l"]), 0.35 * fx.smooth(f, 0, 120))  # arms raise capsule toward cheek
+    pose["arm_l"] = _lift
+    pose["arm_r"] = mf.mix(mf.arm(*props.ARMS["chest"]["arm_r"]), mf.arm(*props.ARMS["up"]["arm_r"]), 0.35 * fx.smooth(f, 0, 120))
     curl = fx.smooth(f, 0, 120)
-    pose["head_nod"] = pose.get("head_nod", 0.0) - 6.0 * curl  # chin RAISED: cheek meets glass side, stem clears chin
+    pose["head_nod"] = pose.get("head_nod", 0.0) + 16.0 * curl  # head DOWN: cheek rests on the curved glass side
     pose["head_tilt"] = 26.0 * curl
     pose["head_yaw"] = 18.0 * curl
     pose["bow"] = pose.get("bow", 0.0) + 8.0 * curl
@@ -101,7 +104,7 @@ def tick(stage, t):
         try:  # capsule eased down/forward clear of his chin
             from mathutils import Matrix as _Mx9
             _rt = seed["capsule"]
-            _rt.matrix_world = _Mx9.Translation((-0.017, -0.011, -0.02)) @ _rt.matrix_world
+            _rt.matrix_world = _Mx9.Translation((-0.017, -0.011, 0.01)) @ _rt.matrix_world  # capsule raised slightly toward his cheek
         except Exception:
             pass
         props.frost(stage, seed, k=0.15 + 0.30 * mf.bump(f, 180, 110))  # breath fog via frost shader at lips
@@ -110,6 +113,5 @@ def tick(stage, t):
         _pr = np.array(stage.socket("palm_r").translation, float)
         _cap = (_pl + _pr) / 2.0 + np.array([0.0, 0.0, 0.06])
         kept["greenlamp"].location = tuple(_cap + np.array([0.0, 0.0, 0.10]))
-        _fogk = 0.15 + 0.30 * mf.bump(f, 180, 110)  # breath fogs a spot on the glass, then clears
     except Exception:
         pass

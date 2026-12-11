@@ -17,16 +17,16 @@ SET = "loft"
 CUES = {"mouth_closes": 3.750, "capsule_descends": 7.500, "chest_reached": 10.500, "chord_swells": 13.000, "seed_held": 17.000}
 STILLS = (3.75, 7.50, 10.50, 13.00, 17.00,)
 
-PAO_AT = np.array([2.12, 1.59, 0.0])  # stepped clear of table, back clear of +x wall (2.50)
+PAO_AT = np.array([2.10, 1.85, 0.0])  # NEON: north step breaks STAND collinearity (0.26m lateral clearance)
 
 
 def camera(t):
     """Starts tight on the mouth, backs off and descends with the capsule, then holds."""
     f = t * 24.0
     back = fx.smooth(f, 168, 120)
-    at = np.array([0.7, 0.1, 0.95]) * (1.0 - back) + np.array([0.15, -0.15, 0.85]) * back  # hug azimuth end south-west of STAND sightline: capsule whole, pane over shoulder
-    look0 = np.array([1.86, 1.43, 0.9])
-    look1 = np.array([1.96, 1.49, 0.72])  # shifted with PAO_AT; whole capsule framed mouth->heart
+    at = np.array([0.7, 0.1, 0.95]) * (1.0 - back) + np.array([0.10, 0.65, 0.78]) * back  # NEON hug-azimuth end: clears STAND, pane 12deg left of centre
+    look0 = np.array([1.84, 1.69, 0.9])
+    look1 = np.array([1.94, 1.75, 0.72])  # shifted with PAO_AT north; whole capsule framed mouth->heart
     look = look0 * (1.0 - back) + look1 * back
     return dict(at=tuple(at), look=tuple(look), lens=40.0, blur=0.4)
 
