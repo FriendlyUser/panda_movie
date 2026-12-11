@@ -17,7 +17,7 @@ SET = "airlock"
 CUES = {"foot_leaves_deck": 1.25, "step_never_lands": 3.75, "weightless_rise": 8.75, "iris_starlight": 13.75}
 STILLS = (0.50, 1.25, 3.75, 8.75, 10.00, 13.75, 16.67, 19.96)
 
-RING_C = np.array([0.0, 1.84, 1.9])
+RING_C = np.array([0.0, 1.84, 1.05])  # low hatch ring on its collar well, just above the deck
 ZKEYS = [(0.0, 0.0), (60.0, 0.04), (119.0, 0.72), (180.0, 1.18), (239.0, 1.72),
          (300.0, 2.32), (359.0, 2.92), (419.0, 3.38), (479.0, 3.28)]
 
@@ -94,6 +94,22 @@ def _disc(stage, name, centre, r, thick, material):
     return obj
 
 
+def _collar(r_bot, r_top, h, segs):
+    verts = []
+    for i in range(segs):
+        a = 2.0 * math.pi * i / segs
+        verts.append((r_bot * math.cos(a), r_bot * math.sin(a), 0.0))
+    for i in range(segs):
+        a = 2.0 * math.pi * i / segs
+        verts.append((r_top * math.cos(a), r_top * math.sin(a), h))
+    tris = []
+    for i in range(segs):
+        ni = (i + 1) % segs
+        tris.append([i, ni, segs + ni])
+        tris.append([i, segs + ni, segs + i])
+    return np.array(verts, float), np.array(tris)
+
+
 def _at(f):
     drift = fx.smooth(f, 180, 300)
     return np.array([0.4 * drift, 1.84 + 0.4 * drift, _rise_z(f)])
@@ -120,7 +136,7 @@ def dress(stage):
     kept["seed"] = props.capsule(stage)
     kept["helmet_rig"] = props.helmet(stage)
     steel = stage.paint("s104_steel", "#6d7278", rough=0.42, metal=0.85, glow="#565c63", glows=0.18)
-    _disc(stage, "s104_deck", (0.0, 1.84, -0.05), 3.1, 0.1, stage.paint("s104_deckm", "#757b83", rough=0.45, metal=0.7, glow="#5d636a", glows=0.22))
+    _disc(stage, "s104_deck", (0.0, 1.84, -0.05), 3.1, 0.1, stage.paint("s104_deckm", "#757b83", rough=0.6, metal=0.15, glow="#5d636a", glows=0.22))
     pts = [(RING_C[0] + 1.05 * math.cos(a), RING_C[1] + 1.05 * math.sin(a), RING_C[2]) for a in np.linspace(0, 2 * math.pi, 25)]
     cs, ts = props._tube(pts, 0.13, around=10)
     stage.shape("s104_ring", cs, ts, material=steel)
@@ -130,16 +146,14 @@ def dress(stage):
         vane = _box(stage, "s104_vane%d" % i, (0.0, 0.0, 0.0), (1.12, 0.05, 0.42), steel)
         vane.location = (RING_C[0] + 0.62 * math.cos(th), RING_C[1] + 0.62 * math.sin(th), RING_C[2])
         vane.rotation_euler = (0.0, 0.0, th + 0.22)
-    for i in range(4):
-        th = math.radians(90.0 * i + 45.0)
-        strut = _box(stage, "s104_strut%d" % i, (0.0, 0.0, 0.0), (0.12, 0.12, 1.95), steel)
-        strut.location = (RING_C[0] + 0.85 * math.cos(th), RING_C[1] + 0.85 * math.sin(th), 0.95)
-        strut.rotation_euler = (math.radians(24.0) * math.sin(th), -math.radians(24.0) * math.cos(th), 0.0)
+    _cv, _ct = _collar(1.18, 1.02, 1.0, 36)  # open well collar from deck to ring
+    _col = stage.shape("s104_collar", _cv, _ct, material=steel)
+    _col.location = (0.0, 1.84, 0.05)
     moonm = stage.paint("s104_moon", "#a3a9b1", rough=1.0, glow="#aeb4bc", glows=0.5)  # self-lit: reads moonlit at any lamp distance
     stage.mottle(moonm, "#767c84", scale=6.0, detail=5, bump=0.15, sharp=0.3)
     moon = _ball(stage, "s104_moonplain", (0.0, 20.0, -20.0), (120.0, 120.0, 2.0), moonm)
     moon.visible_shadow = False
-    _ball(stage, "s104_crown", (-14.0, 26.0, -26.0), (22.0, 22.0, 13.0),
+    _ball(stage, "s104_crown", (-8.0, 22.0, -24.0), (18.0, 18.0, 11.0),
           stage.paint("s104_crownm", "#3a3f47", rough=0.7, metal=0.3, glow="#454b54", glows=0.3))
     starm = props._chalky(stage.paint("s104_starm", "#e8f2ff", rough=1.0), "#e8f2ff", glow=0.8, see=0.95)
     rng = np.random.default_rng(4)

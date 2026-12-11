@@ -44,7 +44,7 @@ def camera(t):
     f = t * 24.0
     shake = 0.012 * math.sin(f * 2.2) * mf.bump(f, 45, 18)
     at = np.array([-0.2 + shake, -2.3, 1.05 + shake * 0.5])
-    look = np.array([-1.5, 1.35, 1.32])
+    look = np.array([-1.5, 1.35, 1.22])
     return dict(at=tuple(at), look=tuple(look), lens=40.0 + 6.0 * fx.smooth(f, 0, 200), blur=0.30)  # face + rim + seed in frame
 
 
@@ -58,7 +58,7 @@ def dress(stage):
 
 def act(t):
     f = t * 24.0
-    pose = dict(moves.alive(t, seed=99), at=tuple(_at(f)), heading=211.0)  # facing the bracket: ears + jammed rim + raised left arm (spec framing)
+    pose = dict(moves.alive(t, seed=99), at=tuple(_at(f)), heading=95.0)  # profile to camera: face + jam + seed read; left arm stretches up
     pose["arm_r"] = mf.arm(*props.ARMS["chest"]["arm_r"])  # right paw never leaves the seed
     pat = 6.0 * math.sin(f * 0.35) * (1.0 - fx.smooth(f, 45, 8))
     reach = mf.mix(mf.arm(*props.ARMS["up"]["arm_l"]), mf.arm(72.0 + pat, -25.0, 10.0, 10.0, 0.0), 0.55)  # proven up-pose toward the tab
@@ -70,7 +70,7 @@ def act(t):
     arm_l = mf.mix(arm_l, mf.arm(70.0, -14.0, 10.0, 10.0, 0.0), fx.smooth(f, 225, 18))
     pose["arm_l"] = arm_l
     pose["head_nod"] = pose.get("head_nod", 0.0) - 12.0 * fx.smooth(f, 90, 40) + 6.0 * mf.bump(f, 228, 16)
-    pose["head_yaw"] = pose.get("head_yaw", 0.0) + 6.0
+    pose["head_yaw"] = pose.get("head_yaw", 0.0) - 15.0  # face a little toward camera
 
     pose["breath"] = 0.5 + 0.5 * math.sin(2.0 * math.pi * t / 1.1)
     pose["mouth"] = 0.28 + 0.15 * math.sin(f * 0.8)

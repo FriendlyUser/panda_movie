@@ -71,8 +71,8 @@ def dress(stage):
     kept["latch_r"] = _box(stage, "s100_latchr", (PAO_AT[0] + 0.31, PAO_AT[1] + 0.03, 0.84), (0.06, 0.10, 0.16), steel)
     kept["ring"] = _ball(stage, "s100_frostring", (PAO_AT[0], PAO_AT[1], 0.80), (0.30, 0.30, 0.035),
                          props._chalky(stage.paint("s100_frostrm", "#dff2fa", rough=0.9), "#dff2fa", see=0.75, soft=True))
-    kept["fog"] = _ball(stage, "s100_fog", (0.0, 0.0, -60.0), (0.24, 0.05, 0.20),
-                        stage.paint("s100_fogm", "#e8f2f8", rough=1.0, glow="#dfeaf2", glows=0.22))
+    kept["fog"] = _ball(stage, "s100_fog", (0.0, 0.0, -60.0), (0.26, 0.05, 0.22),
+                        stage.paint("s100_fogm", "#e8f2f8", rough=1.0, glow="#dfeaf2", glows=0.30))
 
 
 def act(t):
@@ -114,11 +114,11 @@ def tick(stage, t):
     fog = kept["fog"]
     try:
         head = props._np(stage.socket("head"))
-        fog.location = tuple((head @ np.array([0.0, -0.34, 0.02, 1.0]))[:3])  # between nose and glass (was inside the head)
+        fog.location = tuple((head @ np.array([0.0, -0.34, 0.05, 1.0]))[:3])  # between nose and glass, over the shut eyes
         fog.rotation_euler = tuple(head[:3, :3].transpose()[0]) if False else fold_rot(head)
     except Exception:
         pass
-    fs = (0.3 + 0.7 * (mf.bump(f, 55, 40) + mf.bump(f, 75, 40))) * (1.0 - fx.smooth(f, 150, 80))
+    fs = (0.55 + 0.45 * (mf.bump(f, 55, 40) + mf.bump(f, 75, 40))) * (1.0 - fx.smooth(f, 150, 80))
     fog.scale = (max(fs, 0.001), max(fs, 0.001), max(fs, 0.001))
 
 
