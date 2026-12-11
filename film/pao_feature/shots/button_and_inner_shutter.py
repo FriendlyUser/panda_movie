@@ -91,9 +91,9 @@ def act(t):
     f = t * 24.0
     kneel = fx.smooth(f, 120, 45)
     hug = fx.smooth(f, 300, 30)
-    at = np.array([0.62, 0.45, 0.0]) * (1.0 - kneel) + np.array([0.0, 0.18, 0.0]) * kneel  # on deck fully south of pit edge (0.27), leaning over it
+    at = np.array([0.62, 0.45, 0.0]) * (1.0 - kneel) + np.array([0.52, 0.22, 0.0]) * kneel  # offset right of camera-to-pit ray: shutter gap + ember read beside him
     heading = moves.turned(0.0, 95.0, fx.smooth(f, 0, 55))
-    heading = moves.turned(heading, 185.0, fx.smooth(f, 120, 45))
+    heading = moves.turned(heading, 145.0, fx.smooth(f, 120, 45))  # kneel heading NEON: 145, body off the sightline
     pose = dict(moves.alive(t, seed=102), at=tuple(at), heading=heading)
     pose["arm_r"] = mf.arm(*props.ARMS["chest"]["arm_r"])  # seed paw stays clamped
     wind = mf.arm(30.0, -10.0, 24.0, 10.0, 0.0)

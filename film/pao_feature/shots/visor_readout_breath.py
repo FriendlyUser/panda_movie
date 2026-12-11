@@ -51,8 +51,8 @@ def _ball(stage, name, centre, radii, material):
 def camera(t):
     f = t * 24.0
     creep = fx.smooth(f, 60, 240)
-    at = np.array([-0.4, -1.20 + 0.25 * creep, 1.12 - 0.02 * creep])
-    look = np.array([-0.4, 0.85, 0.92])  # mid (at+0.6) stays in frame through the creep (checker seen)
+    at = np.array([-0.4, -1.20 + 0.10 * creep, 1.12 - 0.02 * creep])
+    look = np.array([-0.4, 0.85, 0.87])  # halved creep + lower look: O2 readout stays in frame (checker seen)
     return dict(at=tuple(at), look=tuple(look), lens=60.0, blur=0.55)
 
 
@@ -62,9 +62,9 @@ def dress(stage):
     kept["helmet_rig"] = props.helmet(stage)
     kept["fog"] = _ball(stage, "s101_fog", (0.0, 0.0, -60.0), (0.15, 0.04, 0.13),
                         props._chalky(stage.paint("s101_fogm", "#dfeaf2", rough=1.0), "#dfeaf2", see=0.35, soft=True))  # translucent soft fog
-    kept["alarmlamp"] = stage.lamp(at=(-0.8, 1.5, 1.85), strength=0.0, colour="#ff2a20", size=0.3, name="s101_redlamp")  # pulsing red beyond the glass (visible)
+    kept["alarmlamp"] = stage.lamp(at=(-0.9, 1.5, 1.25), strength=0.0, colour="#ff2a20", size=0.3, name="s101_redlamp")  # pulsing red beyond the glass, inside ECU frustum
     kept["alarmmat"] = stage.glow("s101_alarm", "#ff3524", 0.6, lights=False)
-    _ball(stage, "s101_alarmball", (-1.1, 1.92, 1.7), (0.08, 0.04, 0.08), kept["alarmmat"])  # in frame left of his head
+    _ball(stage, "s101_alarmball", (-0.82, 1.92, 1.18), (0.08, 0.04, 0.08), kept["alarmmat"])  # in frame left of his head (NEON verified position)
 
 
 def act(t):
@@ -96,7 +96,7 @@ def tick(stage, t):
     muffle = 1.0 - 0.6 * fx.smooth(f, 180, 40)
     stage.glows(kept["alarmmat"], (0.7 + 0.5 * math.sin(f * 0.3)) * muffle * 1.6)
     try:
-        kept["alarmlamp"].data.energy = 7.0 * (0.5 + 0.5 * math.sin(f * 0.3)) * muffle
+        kept["alarmlamp"].data.energy = 18.0 * (0.5 + 0.5 * math.sin(f * 0.3)) * muffle  # muffles to ~7 after f180
     except Exception:
         pass
     try:

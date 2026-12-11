@@ -18,9 +18,9 @@ SET = "airlock"
 CUES = {"wind_roar": 0.0, "gauge_18": 1.25, "gauge_14": 5.0, "gauge_10": 10.0}
 STILLS = (0.00, 1.25, 5.00, 7.50, 10.00, 12.08)
 
-KEYS = [(0.0, (-0.5, -2.95, 0.0)), (45.0, (-0.5, -2.45, 0.09)), (90.0, (-0.5, -2.02, 0.29)),
-        (150.0, (-0.5, -1.58, 0.42)), (210.0, (-0.5, -1.32, 0.53)), (245.0, (-0.5, -1.15, 0.53)),
-        (299.0, (-0.5, -0.8, 0.15))]  # hauled up over the lip, stays above the top tread line
+KEYS = [(0.0, (0.5, -2.95, 0.0)), (45.0, (0.5, -2.45, 0.09)), (90.0, (0.5, -2.02, 0.29)),
+        (150.0, (0.5, -1.58, 0.42)), (210.0, (0.5, -1.32, 0.53)), (245.0, (0.5, -1.25, 0.53)),
+        (299.0, (0.5, -1.18, 0.53))]  # x=+0.5 under his reaching arm_l; ends ON the top-tread lip
 GAUGE_AT = np.array([1.75, 1.88, 2.75])  # back wall above the locker, facing the camera
 
 
@@ -76,10 +76,10 @@ def dress(stage):
     kept["seed"] = props.capsule(stage)
     stage.glow("airlock_button", world.GOLD, 0.25, lights=False)  # dim: not this shot's beat
     steel = stage.paint("s097_steel", "#5a5f66", rough=0.4, metal=0.85)
-    cs, ts = props._tube([(-1.05, -2.8, 0.78), (-1.05, -1.9, 1.06), (-1.05, -1.12, 1.34)], 0.035, around=8)
+    cs, ts = props._tube([(1.05, -2.8, 0.78), (1.05, -1.9, 1.06), (1.05, -1.12, 1.34)], 0.035, around=8)  # rail on the side arm_l actually reaches (world +X at heading 180)
     stage.shape("s097_rail", cs, ts, material=steel)
     for i, (py, pz) in enumerate(((-2.8, 0.78), (-1.12, 1.34))):
-        cs, ts = props._tube([(-1.05, py, 0.05), (-1.05, py, pz)], 0.028, around=8)
+        cs, ts = props._tube([(1.05, py, 0.05), (1.05, py, pz)], 0.028, around=8)
         stage.shape("s097_post%d" % i, cs, ts, material=steel)
     _ball(stage, "s097_gaugerim", tuple(GAUGE_AT + np.array([0.0, 0.04, 0.0])), (0.36, 0.05, 0.36), steel)
     _ball(stage, "s097_gaugeface", tuple(GAUGE_AT), (0.32, 0.045, 0.32),

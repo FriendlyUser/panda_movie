@@ -70,8 +70,13 @@ def dress(stage):
         if "blade" in o.name.lower():
             try:
                 mw = o.matrix_world.copy()
-                d = mw.to_3x3() @ _V((1.0, 0.0, 0.0))
-                kept["blades"].append((o, mw, (d.x, d.y, d.z)))
+                out = _V(mw.translation) - _V((0.0, 1.84, 1.9))
+                out.y = 0.0
+                if out.length < 1e-4:  # fallback: local +X points inward, so outward is -X basis
+                    out = -(mw.to_3x3() @ _V((1.0, 0.0, 0.0)))
+                    out.y = 0.0
+                out.normalize()
+                kept["blades"].append((o, mw, (out.x, out.y, out.z), tuple(o.scale)))  # orig scale kept: glTF z=0.215 must survive
             except Exception:
                 pass
     blackm = stage.paint("s103_sky", "#020306", rough=1.0)
@@ -85,11 +90,7 @@ def dress(stage):
         s = rng.uniform(0.02, 0.05)
         _ball(stage, "s103_star%d" % i, (r * math.cos(a), 1.855, 1.9 + r * math.sin(a)), (s, s * 0.4, s), starm)
     kept["frostmat"] = props._chalky(stage.paint("s103_frostm", "#dff2fa", rough=1.0), "#dff2fa", see=0.85, soft=True)  # round motes, not cubes
-    kept["plume"] = _ball(stage, "s103_plume", (0.0, 1.55, 0.9), (0.35, 0.35, 0.5),
-                          props._chalky(stage.paint("s103_plumem", "#eef4fa", rough=1.0), "#eef4fa", glow=0.55, see=0.45, soft=True))  # wispy rush, readable at full res
-    kept["streaks"] = []
-    for i in range(4):
-        kept["streaks"].append(_box(stage, "s103_streak%d" % i, (0.0, 0.0, 0.0), (0.07, 0.07, 1.5), kept["plume"].data.materials[0]))
+    kept["plumemat"] = props._chalky(stage.paint("s103_plumem", "#eef4fa", rough=1.0), "#eef4fa", glow=0.3, see=0.5, soft=True)  # soft puff material
     steel = stage.paint("s103_steel", "#5a5f66", rough=0.4, metal=0.85)
     _ball(stage, "s103_gaugerim", tuple(GAUGE_AT + np.array([0.0, 0.03, 0.0])), (0.28, 0.05, 0.28), steel)
     _ball(stage, "s103_gaugeface", tuple(GAUGE_AT), (0.24, 0.045, 0.24),
@@ -127,11 +128,10 @@ def tick(stage, t):
     props.wear(stage, kept["helmet_rig"], on=1.0, t=t)
     openk = fx.smooth(f, 10, 140)
     from mathutils import Matrix as _Mx103
-    for o, mw, d in kept["blades"]:
-        delta = _Mx103.Translation((d[0] * openk * 0.68, d[1] * openk * 0.68, d[2] * openk * 0.68))
-        o.matrix_world = delta @ mw  # radial slide out along the rim...
-        _bs = 1.0 - 0.5 * openk
-        o.scale = (_bs, _bs, _bs)  # ...while shrinking into the rim: clean circle, no protruding tabs
+    for o, mw, d, os_ in kept["blades"]:
+        delta = _Mx103.Translation((d[0] * openk * 0.65, d[1] * openk * 0.65, d[2] * openk * 0.65))
+        o.matrix_world = delta @ mw  # slide OUTWARD along the rim (NEON verified direction)
+        o.scale = (os_[0] * (1.0 - 0.6 * openk), os_[1], os_[2] * (1.0 - 0.5 * openk))  # relative to orig scale: retracts cleanly inside torus
     sky = stage.scene.objects.get("s103_skydisc")
     if sky is not None:
         sky.scale = (1.0, 1.0, 1.0)
@@ -162,23 +162,18 @@ def tick(stage, t):
     if not _fpts:
         _fpts, _fsz = [(0.0, 0.0, -60.0)], [0.001]
     props._motes(stage, "s103_frost", np.array(_fpts, float), np.array(_fsz, float), material=kept["frostmat"], round_=True)
-    plume = kept["plume"]
-    if 150.0 <= f < 210.0:
-        u = fx.smooth(f, 150, 58)
-        plume.location = (0.05 * u, 1.55 + 0.42 * u, 1.15 + 0.95 * u)  # rushes up past Pao through the ring
-        s = 0.4 + 2.4 * u
-        plume.scale = (s, s, s * 1.25)  # stretched rush, not a blob
-    else:
-        plume.scale = (0.001, 0.001, 0.001)  # flashes away instantly at total silence
-    for i, st in enumerate(kept["streaks"]):
-        if 150.0 <= f < 210.0:
-            u = fx.smooth(f, 150, 58)
-            ang = i * 1.7 + 0.4
-            st.location = (0.55 * math.cos(ang) * (0.4 + u), 1.62 + 0.28 * u, 0.85 + 1.35 * u)
-            st.rotation_euler = (0.5 * math.sin(ang), 0.5 * math.cos(ang), 0.0)
-            st.scale = (1.0, 1.0, 0.5 + 1.8 * u)
-        else:
-            st.scale = (0.001, 0.001, 0.001)
+    _ppts, _psz = [], []
+    if 150.0 <= f < 210.0:  # soft puff cloud rushing through the OPEN ring, gone at f210
+        for i in range(14):
+            ui = fx.smooth(f, 150 + i * 2.0, 55)
+            ang = i * 2.4
+            sx, sz0 = 0.30 * math.cos(ang), 0.95 + 0.1 * (i % 3)
+            ex, ez = 0.75 * math.cos(ang + 0.5), 2.6
+            _ppts.append((sx + (ex - sx) * ui, 1.55 + 0.4 * ui, sz0 + (ez - sz0) * ui))
+            _psz.append(0.10 + 0.30 * ui)
+    if not _ppts:
+        _ppts, _psz = [(0.0, 0.0, -60.0)], [0.001]
+    props._motes(stage, "s103_plume", np.array(_ppts, float), np.array(_psz, float), material=kept["plumemat"], round_=True)
     try:
         head = props._np(stage.socket("head"))
         fog = kept["fog"]

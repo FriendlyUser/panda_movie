@@ -71,7 +71,7 @@ def dress(stage):
     kept["latch_r"] = _box(stage, "s100_latchr", (PAO_AT[0] + 0.31, PAO_AT[1] + 0.03, 0.84), (0.06, 0.10, 0.16), steel)
     kept["ring"] = _ball(stage, "s100_frostring", (PAO_AT[0], PAO_AT[1], 0.80), (0.30, 0.30, 0.035),
                          props._chalky(stage.paint("s100_frostrm", "#dff2fa", rough=0.9), "#dff2fa", see=0.75, soft=True))
-    kept["fog"] = _ball(stage, "s100_fog", (0.0, 0.0, -60.0), (0.26, 0.05, 0.22),
+    kept["fog"] = _ball(stage, "s100_fog", (0.0, 0.0, -60.0), (0.17, 0.04, 0.14),
                         props._chalky(stage.paint("s100_fogm", "#dfeaf2", rough=1.0), "#dfeaf2", see=0.22, soft=True))  # translucent, never opaque
 
 
@@ -119,7 +119,7 @@ def tick(stage, t):
         fog.rotation_euler = tuple(head[:3, :3].transpose()[0]) if False else fold_rot(head)
     except Exception:
         pass
-    fs = (0.55 + 0.45 * (mf.bump(f, 55, 40) + mf.bump(f, 75, 40))) * (1.0 - fx.smooth(f, 150, 80)) * fx.smooth(f, 50, 25)  # only once helmet has descended
+    fs = (0.55 + 0.45 * (mf.bump(f, 55, 40) + mf.bump(f, 75, 40))) * (1.0 - fx.smooth(f, 150, 80)) * fx.smooth(f, 95, 20)  # only after the helmet has SEATED over his face (pop f90-115)
     fog.scale = (max(fs, 0.001), max(fs, 0.001), max(fs, 0.001))
 
 
