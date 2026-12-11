@@ -1,17 +1,78 @@
-"""S089 belly_argument - stub generated from the act file; real performance to be authored in its sequence pass.
+"""Belly argument: jaw trembling open inches from the capsule, the big rumble, eyes flicking seed->belly->seed, ears drooping, torn closer-then-away.
 
-Act file: act4_the_climb_and_the_choice.md. Set tag loft (set module loft), palette green, amber, warm_cream. Transition: ['cut', None, 'S090'].
-"""
+S089. Close 50mm handheld micro-tremble with one rack focus jaw->belly->seed
+(loft set; capsule carried "up" at his mouth)."""
+import math
+
+import numpy as np
+
+from kit import fx
+from kit.panda import mf
+
+from .. import moves, props
+from ..sets import loft as loftset
 
 FRAMES = 390
 SET = "loft"
 CUES = {"jaw_trembles": 1.500, "tummy_rumble": 5.000, "ears_droop": 9.000, "hunger_wars": 14.000}
 STILLS = (1.50, 5.00, 9.00, 14.00,)
 
+PAO_AT = np.array([1.98, 1.5, 0.0])
+CAP_T = np.array([1.67, 1.31, 0.72])
+
 
 def camera(t):
-    """Placeholder camera (stub pass): a plain wide view of the set middle. The act
-    file's Framing/Camera prose replaces this in the sequence pass.
-    """
-    return dict(at=(0.0, -8.0, 2.0), look=(0.0, 0.0, 1.0), lens=35.0)
+    """Tight handheld micro-tremble; one rack focus jaw -> belly -> seed."""
+    f = t * 24.0
+    trem = np.array([0.006 * math.sin(f * 1.7), 0.005 * math.sin(f * 1.3 + 1.0), 0.006 * math.cos(f * 1.5)])
+    at = np.array([1.02, 0.42, 1.0]) + trem
+    jaw = CAP_T + np.array([0.10, 0.08, 0.22])
+    belly = PAO_AT + np.array([-0.15, -0.12, 0.42])
+    focus = mf.bump(f, 70, 110)  # jaw -> belly -> back to seed
+    look = jaw * (1.0 - focus) + belly * focus
+    return dict(at=tuple(at), look=tuple(look), lens=50.0, blur=0.45)
 
+
+def dress(stage):
+    kept = stage.kept
+    kept["greenlamp"] = stage.lamp(at=tuple(CAP_T + np.array([0.0, 0.0, 0.10])), strength=10, colour="#3dff7a", size=0.1, name="s089_green")
+
+
+def act(t):
+    """Jaw trembles open at the capsule; the big rumble rolls through him (eyes to belly, back to seed); ears droop; torn closer-then-away."""
+    f = t * 24.0
+    pose = dict(moves.alive(t, seed=89), at=tuple(PAO_AT), heading=-58.0)
+    pose.update(props.ARMS["up"])
+    pose["mouth"] = 0.85 * fx.smooth(f, 0, 40)
+    trem = 1.0 * math.sin(f * 1.9) * fx.smooth(f, 30, 30)
+    pose["head_nod"] = pose.get("head_nod", 0.0) + trem
+    pose["arm_l"] = mf.arm(*(tuple(a + (trem * 0.7 if i == 1 else 0.0) for i, a in enumerate(props.ARMS["up"]["arm_l"]))))
+    pose["arm_r"] = mf.arm(*(tuple(a + (trem * 0.7 if i == 1 else 0.0) for i, a in enumerate(props.ARMS["up"]["arm_r"]))))
+    rumble = mf.bump(f, 70, 95)
+    pose["crouch"] = pose.get("crouch", 0.0) + 2.2 * math.sin(f * 0.95) * rumble  # rumble shivers through him
+    pose["head_nod"] = pose.get("head_nod", 0.0) + 15.0 * mf.bump(f, 95, 60)  # eyes flick down to the belly...
+    pose["head_nod"] = pose.get("head_nod", 0.0) - 9.0 * fx.smooth(f, 170, 40)  # ...and back to the seed
+    droop = fx.smooth(f, 156, 60)
+    pose["ears"] = ((4 + 14 * droop, 2 + 20 * droop), (4 + 14 * droop, 2 + 20 * droop))
+    wars = mf.bump(f, 270, 90)
+    pose["head_nod"] = pose.get("head_nod", 0.0) + 7.0 * wars * math.sin((f - 270) * 0.16)  # a hair closer, then away
+    pose["breath"] = 0.5 + 0.5 * math.sin(2 * math.pi * t / 2.4)
+    return pose
+
+
+def tick(stage, t):
+    kept = stage.kept
+    f = t * 24.0
+    try:
+        loftset.lantern(stage, 1.0, swing=1.2 * math.sin(2 * math.pi * t / 4.6))
+        loftset.dust(stage, t)
+        loftset.capsule(stage, False)
+        seed = stage.kept["set"]["capsule"]
+        props.carry(stage, seed, "up", t)
+        props.frost(stage, seed, 0.15)
+        props.glow(stage, seed, 2.2)
+        _pl = np.array(stage.socket("palm_l").translation, float)
+        _pr = np.array(stage.socket("palm_r").translation, float)
+        kept["greenlamp"].location = tuple((_pl + _pr) / 2.0 + np.array([0.0, 0.0, 0.10]))
+    except Exception:
+        pass
