@@ -19,7 +19,7 @@ CUES = {"lantern_ticks": 2.000, "breath_slows": 6.500, "paw_on_door": 12.500, "d
 STILLS = (2.00, 6.50, 12.50, 17.50,)
 
 SIT_AT = (1.62, -3.62, 0.0)
-DOOR_AT = (1.2, -3.42, 0.0)  # pulled back: snout/belly clear of the leaf plane (y=-3.02)
+DOOR_AT = (1.2, -3.50, 0.0)  # snout/belly clear of exterior leaf face (y=-3.04) while palms press at y=-3.03 (NEON verified)
 INSIDE_AT = (1.2, -2.35, 0.0)
 
 
@@ -58,14 +58,17 @@ def act(t):
     slump = fx.smooth(f, 0, 40)
     pose["heading"] = moves.turned(160.0, 182.0, rise)
     pose["crouch"] = pose.get("crouch", 0.0) * (1.0 - rise)
-    pose["bow"] = pose.get("bow", 0.0) + 12.0 * slump * (1.0 - rise) + 14.0 * fx.smooth(f, 275, 25)
+    pose["plump"] = pose.get("plump", 0.0) * (1.0 - rise)
+    pose["foot_l"] = mf.mix(mf.SOLES, (0.0, 0.0, 0.0, 0.0, 0.0), rise)  # sitting soles blend out to standing feet
+    pose["foot_r"] = mf.mix(mf.SOLES, (0.0, 0.0, 0.0, 0.0, 0.0), rise)
+    push = fx.smooth(f, 275, 25)
+    pose["bow"] = pose.get("bow", 0.0) + 12.0 * slump * (1.0 - rise) + 4.0 * push
     pose["head_nod"] = pose.get("head_nod", 0.0) + 18.0 * slump * (1.0 - rise) - 16.0 * fx.smooth(f, 72, 60)
     pose["head_yaw"] = -28.0 * fx.smooth(f, 168, 60) * (1.0 - fx.smooth(f, 235, 25))
     wipe = mf.bump(f, 168, 40)
     pose["arm_r"] = mf.mix(pose.get("arm_r", mf.arm(8, 10, 0, 10)), mf.arm(85, 25, 35, 26), wipe)
-    push = fx.smooth(f, 275, 25)
-    pose["arm_l"] = mf.mix(pose.get("arm_l", mf.arm(8, 10, 0, 10)), mf.arm(20, 62, 8, 22), push)
-    pose["arm_r"] = mf.mix(pose["arm_r"], mf.arm(20, 62, 8, 22), push)
+    pose["arm_l"] = mf.mix(pose.get("arm_l", mf.arm(8, 10, 0, 10)), mf.arm(-25, 98, 10, -10), push)  # NEON-verified: paw tips at leaf y=-3.03, head clear
+    pose["arm_r"] = mf.mix(pose["arm_r"], mf.arm(-25, 98, 10, -10), push)
     pose["eyes"] = mf.lids(max(0.3 * (1.0 - fx.smooth(f, 72, 60)), 0.9 * moves.blinks(t, seed=80)), 0.0)
     pose["breath"] = 0.5 + 0.5 * math.sin(2 * math.pi * t / (1.6 + 1.8 * fx.smooth(f, 72, 150)))
     at = np.array(SIT_AT) * (1.0 - fx.smooth(f, 255, 50)) + np.array(DOOR_AT) * fx.smooth(f, 255, 50)
