@@ -1,17 +1,60 @@
-"""S106 dead_colony_beacon_out - stub generated from the act file; real performance to be authored in its sequence pass.
+"""Dead colony, beacon out: sweeping wide over three shattered sister domes, snapped
+pipeline breathing frost, last red mast beacon stuttering and dying in silence.
 
-Act file: act5_airlock_leap_and_home.md. Set tag moon_colony (set module moon), palette ash, bone, red, green, starlight, slate. Transition: ['dissolve', 0.5, 'S107'].
-"""
+S106. 24mm from behind/above Pao, slow lateral drift right-to-left settling on the dying
+beacon; real moon ruins + beacons + pipe plumes."""
+import math
+
+import numpy as np
+
+from kit import fx
+from kit.panda import mf
+
+from .. import moves, props
+from ..sets import moon as moonset
 
 FRAMES = 420
 SET = "moon"
 CUES = {"sister_domes_sprawl": 2.500, "pipeline_ghost_plume": 7.500, "last_red_beacon_dies": 15.000}
-STILLS = (2.50, 7.50, 15.00,)
+STILLS = (0.50, 2.50, 5.00, 7.50, 10.00, 12.50, 15.00, 17.46)
+
+PAO_AT = np.array([2.5, 2.8, moonset.deck(3.75)])
 
 
 def camera(t):
-    """Placeholder camera (stub pass): a plain wide view of the set middle. The act
-    file's Framing/Camera prose replaces this in the sequence pass.
-    """
-    return dict(at=(0.0, -8.0, 2.0), look=(0.0, 0.0, 1.0), lens=35.0)
+    f = t * 24.0
+    drift = fx.smooth(f, 0, 360)
+    at = np.array([3.2, -2.2, 2.4]) * (1.0 - drift) + np.array([0.8, -2.6, 2.1]) * drift
+    look = np.array([-3.0, 38.0, 1.2])  # across the ridge: sister domes sprawled beyond
+    return dict(at=tuple(at), look=tuple(look), lens=24.0, blur=0.18)
 
+
+def dress(stage):
+    kept = stage.kept
+    kept["seed"] = props.capsule(stage)
+    kept["helmet_rig"] = props.helmet(stage)
+
+
+def act(t):
+    f = t * 24.0
+    pose = dict(moves.alive(t, seed=106), at=tuple(PAO_AT), heading=180.0)
+    pose["arm_r"] = mf.arm(*props.ARMS["chest"]["arm_r"])
+    pose["arm_l"] = mf.arm(*props.ARMS["chest"]["arm_l"])
+    pose["head_yaw"] = pose.get("head_yaw", 0.0) + 12.0 * math.sin(t * 0.28)  # slow scan of the dead colony
+    pose["head_nod"] = pose.get("head_nod", 0.0) - 4.0
+    pose["breath"] = 0.5 + 0.5 * math.sin(2.0 * math.pi * t / 2.4)
+    pose["mouth"] = 0.05
+    pose["eyes"] = mf.lids(0.15, 0.03)
+    return pose
+
+
+def tick(stage, t):
+    kept = stage.kept
+    f = t * 24.0
+    seed = kept["seed"]
+    props.carry(stage, seed, "chest", t)
+    props.glow(stage, seed, 1.5)
+    props.wear(stage, kept["helmet_rig"], on=1.0, t=t)
+    moonset.iris(stage, 1.0)
+    moonset.plumes(stage, t, pane=0.0)  # dome empty: only the torn pipes breathe
+    moonset.beacons(stage, t, alive=1.0 - fx.smooth(f, 295, 65))  # last beacon stutters and dies by f360
