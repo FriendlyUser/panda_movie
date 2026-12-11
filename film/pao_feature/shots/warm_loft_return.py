@@ -82,6 +82,10 @@ def tick(stage, t):
         loftset.lantern(stage, 1.0, swing=1.6 * math.sin(2 * math.pi * t / 4.6))
         loftset.crack(stage, 0.12)
         loftset.capsule(stage, True)
+        _seed = stage.kept["set"]["capsule"]
+        props.frost(stage, _seed, 1.0)
+        props.glow(stage, _seed, 0.0)
+        props.readout(stage, _seed, 0.0)  # background capsule stays dark/frosted until S084
         loftset.dust(stage, t)
         if kept.get("door_leaf") is not None:  # door settles shut behind him f0-36
             from mathutils import Quaternion

@@ -68,22 +68,17 @@ def camera(t):
     cap = _held_pos(t) + np.array([0.0, 0.0, 0.06])
     drift = 0.012 * math.sin(f * 0.05)
     at = cap + FWD * 0.34 + np.array([0.0, 0.0, 0.15]) + RIGHT * drift
-    return dict(at=tuple(at), look=tuple(cap), lens=50.0, blur=0.55)
+    return dict(at=tuple(at), look=tuple(cap), lens=50.0, blur=0.55, roll=math.radians(20.0))  # 25deg jar tilt read via frame roll
 
 
 def dress(stage):
     kept = stage.kept
-    kept["frost"] = _ball(stage, "s087_frost", (1.67, 1.31, 0.78), (0.105, 0.105, 0.035), props._chalky(stage.paint("s087_frostm", "#e8f2f8", rough=1.0), "#e8f2f8", see=0.25, soft=True))
-    _curl = [(0.034 * math.cos(a), 0.034 * math.sin(a), 0.004 * math.sin(a * 2)) for a in np.linspace(0, 4.2, 14)]
-    _ccs, _cts = props._tube(_curl, 0.011, around=6)
-    kept["seed"] = stage.shape("s087_seed", _ccs, _cts, material=stage.glow("s087_seedm", "#3dff7a", 2.5, lights=False))
-    kept["seed"].visible_shadow = False
-    _band = [(0.082 * math.cos(a), 0.082 * math.sin(a), 0.0) for a in np.linspace(0, 2 * math.pi, 19)]
-    _bcs, _bts = props._tube(_band, 0.008, around=6)
-    kept["band"] = stage.shape("s087_band", _bcs, _bts, material=stage.glow("s087_bandm", "#39e6ff", 1.5, lights=False))
-    kept["band"].visible_shadow = False
+    try:
+        props.shoot(stage, stage.kept["set"]["capsule"])  # studio shoot (stem/node/curl), hangs from capsule
+    except Exception:
+        pass
     kept["greenlamp"] = stage.lamp(at=(1.67, 1.31, 0.85), strength=0, colour="#3dff7a", size=0.1, name="s087_green")
-    kept["vapour"] = fx.burst(14, 88, (1.62, 1.26, 0.80), speed=0.10, up=0.10, spread=(0.05, 0.05, 0.05), life=(1.4, 2.4), size=(0.025, 0.06))
+    kept["vapour"] = fx.burst(12, 88, (1.62, 1.26, 0.80), speed=0.06, up=0.06, spread=(0.04, 0.04, 0.04), life=(1.2, 2.0), size=(0.005, 0.016))  # fine soft mist, not macro diamonds
     kept["vapour_mat"] = props._chalky(stage.paint("s087_vapm", "#e4f0f6", rough=1.0), "#e4f0f6", see=0.3, soft=True)
 
 
@@ -121,29 +116,23 @@ def tick(stage, t):
     except Exception:
         cap = np.array([1.67, 1.31, 0.72])
     glass = cap + FWD * 0.105
-    frost = kept["frost"]
-    melt = fx.smooth(f, 120, 12)  # exactly twelve frames
-    frost.location = tuple(glass)
-    frost.rotation_euler = (0.0, math.radians(90.0), math.radians(-HDG))
-    fs = 1.0 - 0.72 * melt
-    frost.scale = (fs, fs, 1.0 - 0.5 * melt)
-    sd = kept["seed"]
-    sd.location = tuple(cap + FWD * 0.045)
-    sd.rotation_euler = (0.0, math.radians(90.0), math.radians(-HDG))
-    uncurl = 0.55 + 0.60 * fx.smooth(f, 132, 115)
-    sd.scale = (uncurl, uncurl, uncurl)
-    bd = kept["band"]
-    bd.location = tuple(cap + np.array([0.0, 0.0, 0.01]))
+    melt = fx.smooth(f, 120, 12)  # exactly twelve frames, ragged edge from his breath (props.frost)
     try:
-        stage.glows("s087_bandm", 1.2 + 1.3 * (0.5 + 0.5 * math.sin(f * 0.22)) * fx.smooth(f, 132, 60))
+        _seed = stage.kept["set"]["capsule"]
+        props.frost(stage, _seed, k=1.0 - 0.85 * melt)
+        props.readout(stage, _seed, k=0.45 + 0.55 * (0.5 + 0.5 * math.sin(f * 0.22)) * fx.smooth(f, 132, 60))
+        props.glow(stage, _seed, 1.4 + 1.2 * melt)
+        _uncurl = 0.55 + 0.60 * fx.smooth(f, 132, 115)
+        for _th in _seed.get("shoot", []):
+            _th.scale = (_uncurl, _uncurl, _uncurl)
         stage.lit(kept["greenlamp"], 4.0 + 16.0 * fx.smooth(f, 126, 90))
     except Exception:
         pass
-    if f >= 60:  # breath vapour rolling over the glass
+    if f >= 60:  # breath vapour: SMALL soft wisps hugging the glass (never macro diamonds)
         dtf = (t - 96 / 24.0) % 2.0
         places, there = fx.fly(kept["vapour"], dtf, pull=0.25, floor=cap[2] - 0.05)
         if np.any(there):
             pp = places[there].copy()
-            pp = pp + (glass - np.array([1.62, 1.26, 0.80]))
-            thing = props._motes(stage, "s087_vapour", pp, fx.fade(kept["vapour"], dtf)[there] * fx.smooth(f, 60, 30), material=kept["vapour_mat"], round_=True)
+            pp = pp + (glass - np.array([1.62, 1.26, 0.80])) * 0.55 + np.array([0.0, 0.0, 0.03])
+            thing = props._motes(stage, "s087_vapour", pp, fx.fade(kept["vapour"], dtf)[there] * fx.smooth(f, 60, 30) * 0.35, material=kept["vapour_mat"], round_=True)
             stage.hide(thing, False)

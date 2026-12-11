@@ -53,8 +53,8 @@ def camera(t):
     """Handheld micro-movement following the sniff, settling as he lifts."""
     f = t * 24.0
     micro = 1.0 - fx.smooth(f, 180, 60)
-    at = np.array([0.72, 0.02, 0.95]) + np.array([0.012 * math.sin(f * 0.9), 0.010 * math.sin(f * 0.7 + 1.0), 0.012 * math.cos(f * 0.8)]) * micro
-    look = CAP * (1.0 - fx.smooth(f, 180, 60)) + (PAO_AT + np.array([-0.28, -0.18, 0.72])) * fx.smooth(f, 180, 60)
+    at = np.array([0.62, -0.28, 1.08]) + np.array([0.012 * math.sin(f * 0.9), 0.010 * math.sin(f * 0.7 + 1.0), 0.012 * math.cos(f * 0.8)]) * micro
+    look = (CAP + np.array([0.0, 0.0, 0.14])) * (1.0 - fx.smooth(f, 180, 60)) + (PAO_AT + np.array([-0.28, -0.18, 0.82])) * fx.smooth(f, 180, 60)  # eyes/snout in frame through the sniffs
     return dict(at=tuple(at), look=tuple(look), lens=50.0, blur=0.4)
 
 
@@ -69,13 +69,13 @@ def act(t):
     f = t * 24.0
     lean = fx.smooth(f, 0, 47)
     pose = dict(moves.alive(t, seed=85), at=tuple(PAO_AT), heading=-58.0)
-    pose["head_nod"] = pose.get("head_nod", 0.0) + 10.0 * lean + 7.0 * mf.bump(f, 16, 16) + 11.0 * mf.bump(f, 76, 18)  # sniff one, deeper two
+    pose["head_nod"] = pose.get("head_nod", 0.0) + 8.0 * lean + 5.0 * mf.bump(f, 16, 16) + 8.0 * mf.bump(f, 76, 18)  # sniff one, deeper two (no chin/lid collision)
     pose["head_yaw"] = -8.0 * mf.bump(f, 84, 24)  # eyes cross on it
     pose["mouth"] = 0.55 * mf.bump(f, 92, 14) + 0.3 * mf.bump(f, 120, 40)  # wet lip smack, tongue at the corner
     spread = fx.smooth(f, 108, 35)
     pose["arm_l"] = mf.mix(pose.get("arm_l", mf.arm(8, 10, 0, 10)), mf.arm(25, 45, 35, 20), spread)
     pose["arm_r"] = mf.mix(pose.get("arm_r", mf.arm(8, 10, 0, 10)), mf.arm(25, 45, 35, 20), spread)
-    lift = fx.smooth(f, 180, 60)
+    lift = fx.smooth(f, 168, 55)
     up = props.ARMS["up"]
     pose["arm_l"] = mf.mix(pose["arm_l"], mf.arm(*up["arm_l"]), lift)
     pose["arm_r"] = mf.mix(pose["arm_r"], mf.arm(*up["arm_r"]), lift)
@@ -91,20 +91,25 @@ def tick(stage, t):
     try:
         loftset.lantern(stage, 0.9, swing=1.0 * math.sin(2 * math.pi * t / 4.6))
         loftset.dust(stage, t)
-        if f < 180:
+        if f < 165:
             loftset.capsule(stage, True)
+            props.frost(stage, stage.kept["set"]["capsule"], 0.85)
         else:
             loftset.capsule(stage, False)
             seed = stage.kept["set"]["capsule"]
             props.carry(stage, seed, "up", t)
-            props.glow(stage, seed, 2.2)
+            props.frost(stage, seed, 0.85)
+            props.glow(stage, seed, 2.2)  # capsule lerps STAND->palms as paws close (blend from f165)
     except Exception:
         pass
     # a dead capsule rolls off the table edge behind him as he lifts
     ru = fx.smooth(f, 180, 80)
     kept["rollcap"].location = (1.38 - 0.30 * ru, 1.02 - 0.05 * ru, 0.50 - 0.55 * ru * ru)
     kept["rollcap"].rotation_euler = (ru * 4.0, 0.0, ru * 0.8)
-    try:
-        stage.lit(kept["greenlamp"], 18.0 + 14.0 * fx.smooth(f, 180, 60))
+    try:  # green lamp TRACKS the capsule at low wattage (no white clip)
+        _pl = np.array(stage.socket("palm_l").translation, float)
+        _pr = np.array(stage.socket("palm_r").translation, float)
+        kept["greenlamp"].location = tuple((_pl + _pr) / 2.0 + np.array([0.0, 0.0, 0.10]))
+        stage.lit(kept["greenlamp"], 8.0 + 4.0 * fx.smooth(f, 180, 60))
     except Exception:
         pass

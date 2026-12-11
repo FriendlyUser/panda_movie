@@ -43,12 +43,40 @@ def _held_pos(t):
     return M[:3, :3] @ mid + M[:3, 3]
 
 
+def _ball(stage, name, centre, radii, material):
+    rings, segs = 8, 16
+    verts = [(0.0, 0.0, radii[2])]
+    for j in range(1, rings):
+        phi = math.pi * j / rings
+        for i in range(segs):
+            th = 2 * math.pi * i / segs
+            verts.append((radii[0] * math.sin(phi) * math.cos(th), radii[1] * math.sin(phi) * math.sin(th), radii[2] * math.cos(phi)))
+    verts.append((0.0, 0.0, -radii[2]))
+    bot = len(verts) - 1
+    tris = []
+    for i in range(segs):
+        tris.append([0, 1 + (i + 1) % segs, 1 + i])
+    for j in range(1, rings - 1):
+        a0 = 1 + (j - 1) * segs
+        b0 = 1 + j * segs
+        for i in range(segs):
+            ni = (i + 1) % segs
+            tris.append([a0 + i, b0 + ni, b0 + i]); tris.append([a0 + i, a0 + ni, b0 + ni])
+    lb = 1 + (rings - 2) * segs
+    for i in range(segs):
+        tris.append([bot, lb + i, lb + (i + 1) % segs])
+    obj = stage.shape(name, np.array(verts, float), np.array(tris), material=material)
+    obj.location = centre
+    obj.visible_shadow = False
+    return obj
+
+
 def camera(t):
     """Almost imperceptible push, deeper into the glass than S087."""
     f = t * 24.0
     cap = _held_pos(t) + np.array([0.0, 0.0, 0.06])
     k = fx.smooth(f, 0, 350)
-    at = cap + FWD * (0.27 - 0.05 * k) + np.array([0.0, 0.0, 0.09])
+    at = cap + FWD * (0.36 - 0.05 * k) + np.array([0.0, 0.0, 0.09])  # wider macro: seed + readout + reflected eyes all read
     look = cap + FWD * 0.02 + np.array([0.0, 0.0, -0.01])
     blur = 0.55 + 0.25 * math.sin(f * 0.03)  # focus racking gently reflection<->readout
     return dict(at=tuple(at), look=tuple(look), lens=50.0, blur=blur)
@@ -81,8 +109,15 @@ def dress(stage):
                 grp.append(seg)
         kept["digit_groups"].append(grp)
         x0 += 0.042 if ch != "," else 0.020
-    kept["greenlamp"] = stage.lamp(at=(1.67, 1.31, 0.80), strength=14, colour="#3dff7a", size=0.1, name="s088_green")
-    kept["cyanlamp"] = stage.lamp(at=(1.67, 1.31, 0.72), strength=0, colour="#39e6ff", size=0.1, name="s088_cyanlamp")
+    try:
+        props.years(stage, stage.kept["set"]["capsule"])  # big readout case (repositioned camera-relative in tick)
+        props.shoot(stage, stage.kept["set"]["capsule"])
+    except Exception:
+        pass
+    _eyem = stage.paint("s088_eyem", "#15181d", rough=0.4)  # reflected eyes ON the glass (ghost silhouettes)
+    kept["ghost_l"] = _ball(stage, "s088_ghost_l", (1.67, 1.31, 0.85), (0.030, 0.042, 0.008), _eyem)
+    kept["ghost_r"] = _ball(stage, "s088_ghost_r", (1.67, 1.31, 0.85), (0.030, 0.042, 0.008), _eyem)
+    kept["ghost_l"].scale = kept["ghost_r"].scale = (0.001, 0.001, 0.001)
 
 
 def act(t):
@@ -111,28 +146,45 @@ def tick(stage, t):
         props.glow(stage, seed, 2.8)
     except Exception:
         pass
-    # readout parented to the capsule front base, digits resolving staggeredly
-    try:
-        pl = np.array(stage.socket("palm_l").translation, float)
-        pr = np.array(stage.socket("palm_r").translation, float)
-        cap = (pl + pr) / 2.0 + np.array([0.0, 0.0, 0.06])
-        from mathutils import Matrix
-        _m = Matrix.Identity(4)
-        _m.col[0][:3] = RIGHT * 1.35
-        _m.col[1][:3] = (0.0, 0.0, 1.35)
-        _m.col[2][:3] = FWD
-        _m.col[3][:3] = cap + FWD * 0.19 + np.array([0.0, 0.0, -0.045])  # in FRONT of the paws (paw fronts ~0.17)
-        kept["holder"].matrix_world = _m
+    # big readout (props.years) brought square-on to camera lower-right, as seed.py does;
+    # strip/readout/frost/glow breathe on the capsule's own built-ins, heartbeat from f240
+    beat = 0.5 + 0.5 * math.sin(2 * math.pi * max(0.0, f - 240) / 30.0) if f >= 240 else 0.3
+    try:  # reflected eye patches settle onto the glass from f110 (eyes_reflected cue f132)
+        _pl2 = np.array(stage.socket("palm_l").translation, float)
+        _pr2 = np.array(stage.socket("palm_r").translation, float)
+        _cap2 = (_pl2 + _pr2) / 2.0 + np.array([0.0, 0.0, 0.06])
+        _gs = max(0.001, fx.smooth(f, 110, 30))
+        for _gk, _sgn in (("ghost_l", -1), ("ghost_r", 1)):
+            _g = kept[_gk]
+            _g.scale = (_gs, _gs, _gs)
+            _g.location = tuple(_cap2 + FWD * 0.125 + RIGHT * (0.048 * _sgn) + np.array([0.0, 0.0, 0.085]))
+            _g.rotation_euler = (0.0, math.radians(90.0), math.radians(-HDG))
     except Exception:
         pass
-    for gi, grp in enumerate(kept["digit_groups"]):
-        ds = max(0.001, fx.smooth(f, 60 + gi * 16, 22))
-        for seg in grp:
-            seg.scale = (ds, ds, ds)
-    beat = 0.5 + 0.5 * math.sin(2 * math.pi * max(0.0, f - 240) / 30.0) if f >= 240 else 0.3
     try:
-        stage.glows("s088_cyanm", 0.8 + 7.0 * fx.smooth(f, 48, 40) + 3.0 * beat * fx.smooth(f, 240, 20))
-        stage.lit(kept["greenlamp"], 14.0 + 10.0 * beat * fx.smooth(f, 240, 20))
-        stage.lit(kept["cyanlamp"], 7.0 * fx.smooth(f, 48, 40))
+        _seed = stage.kept["set"]["capsule"]
+        props.frost(stage, _seed, 0.15)
+        props.readout(stage, _seed, k=0.4 + 0.8 * fx.smooth(f, 48, 60) + 0.5 * beat * fx.smooth(f, 240, 20))
+        props.glow(stage, _seed, 1.8 + 0.9 * beat * fx.smooth(f, 240, 20))
+        props.years(stage, _seed, k=fx.smooth(f, 48, 60))
+        _cam = camera(t)
+        _at = np.array(_cam["at"], float)
+        _ahead = np.array(_cam["look"], float) - _at
+        _ahead = _ahead / np.linalg.norm(_ahead)
+        _right = np.cross(_ahead, np.array([0.0, 0.0, 1.0]))
+        _right = _right / np.linalg.norm(_right)
+        _up = np.cross(_right, _ahead)
+        _wide = 0.30 * 36.0 / 50.0
+        _high = _wide * 9.0 / 16.0
+        _sw, _sh = props.YEARS_SCREEN[0] / 2, props.YEARS_SCREEN[1] / 2
+        _rim = props.YEARS_CASE[0]
+        _size = (0.98 - 0.47) * _wide / (2 * (_sw + _rim))
+        _corner = _at + _ahead * 0.30 + _right * (0.47 - 0.5) * _wide + _up * (0.5 - 0.60) * _high
+        _middle = _corner + _right * _size * (_sw + _rim) - _up * _size * (_sh + _rim)
+        _put = np.eye(4)
+        _put[:3, 0], _put[:3, 1], _put[:3, 2], _put[:3, 3] = _right * _size, _ahead * _size, _up * _size, _middle
+        _case = _seed["years"]
+        _case.parent = None
+        _case.matrix_world = props._matrix(_put)
     except Exception:
         pass

@@ -23,21 +23,21 @@ WALL_X = 2.42
 def _pos(f):
     if f < 60:
         u = fx.smooth(f, 0, 60)
-        return np.array([1.35 + 0.25 * u, -1.35 + 1.35 * u, 0.0]), moves.turned(70.0, 90.0, u)
-    at = np.array([1.6, 0.0, 0.0]) + np.array([0.0, 0.55, 0.0]) * fx.smooth(f, 150, 100)
-    return at, 90.0
+        return np.array([1.45 + 0.2 * u, -1.5 + 1.5 * u, 0.0]), moves.turned(60.0, 45.0, u)
+    at = np.array([1.65, 0.0, 0.0]) + np.array([0.0, 0.45, 0.0]) * fx.smooth(f, 150, 100)  # stands angled ~45deg, offset down-wall from keepers (y1.86)
+    return at, 45.0
 
 
 def camera(t):
     """Slow push toward the wall, drifting along it to the keepers; Pao held lower-frame."""
     f = t * 24.0
     k = fx.smooth(f, 0, 400)
-    at = np.array([-0.7 + 1.2 * k, -2.1 + 1.2 * k, 1.3 - 0.15 * k])
+    at = np.array([0.9 + 0.5 * k, -2.5 + 0.6 * k, 1.15 - 0.1 * k])
     pao_at, _h = _pos(f)
-    look_y = -1.2 + 3.05 * fx.smooth(f, 40, 320)
+    look_y = -1.0 + 2.7 * fx.smooth(f, 40, 320)
     wall_pt = np.array([WALL_X, look_y, 1.05])
-    pao_pt = pao_at + np.array([0.0, 0.0, 0.95])
-    look = pao_pt * 0.45 + wall_pt * 0.55
+    pao_pt = pao_at + np.array([0.15, 0.0, 0.95])
+    look = pao_pt * 0.38 + wall_pt * 0.62  # 3/4 wall angle: face, paw and keepers all read
     return dict(at=tuple(at), look=tuple(look), lens=40.0, blur=0.35)
 
 
@@ -53,7 +53,7 @@ def act(t):
     at, heading = _pos(f)
     pose = dict(moves.alive(t, seed=82), at=tuple(at), heading=heading)
     reach = mf.bump(f, 80, 64)
-    pose["arm_r"] = mf.mix(pose.get("arm_r", mf.arm(8, 10, 0, 10)), mf.arm(58, 42, 18, 20), reach)  # hovers under the bamboo drawing
+    pose["arm_r"] = mf.mix(pose.get("arm_r", mf.arm(8, 10, 0, 10)), mf.arm(52, 48, 16, 20), reach)  # hovers under the bamboo drawing (visible from front 3/4)
     pose["head_nod"] = pose.get("head_nod", 0.0) - 10.0 * reach
     tender = mf.bump(f, 190, 110)
     if tender > 0.01:
@@ -73,6 +73,10 @@ def tick(stage, t):
     try:
         loftset.lantern(stage, 1.0, swing=1.2 * math.sin(2 * math.pi * t / 4.6))
         loftset.capsule(stage, True)
+        _seed = stage.kept["set"]["capsule"]
+        props.frost(stage, _seed, 1.0)
+        props.glow(stage, _seed, 0.0)
+        props.readout(stage, _seed, 0.0)  # keep the set capsule dark until S084
         loftset.dust(stage, t)
     except Exception:
         pass

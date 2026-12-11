@@ -25,9 +25,9 @@ def camera(t):
     """Slow push in on the jaw with a slight tilt down toward the belly and back."""
     f = t * 24.0
     k = fx.smooth(f, 0, 320)
-    at = np.array([0.78, 0.28, 1.02]) * (1.0 - k) + np.array([1.12, 0.66, 0.98]) * k
+    at = np.array([2.35, 0.55, 1.05]) * (1.0 - k) + np.array([2.15, 0.85, 0.98]) * k  # SE side: TRUE profile (jaw/capsule/belly band)
     dip = math.sin(fx.smooth(f, 120, 180) * math.pi) * 0.10 * (1.0 - fx.smooth(f, 240, 60))
-    look = CAP_T + np.array([0.06, 0.05, 0.16 - dip])
+    look = CAP_T + np.array([0.05, 0.05, 0.10 - dip])
     return dict(at=tuple(at), look=tuple(look), lens=50.0, blur=0.45)
 
 
@@ -42,8 +42,8 @@ def act(t):
     f = t * 24.0
     pose = dict(moves.alive(t, seed=86), at=tuple(PAO_AT), heading=-58.0)
     pose.update(props.ARMS["up"])
-    pose["mouth"] = 0.85 * fx.smooth(f, 0, 59) * (1.0 - 0.35 * fx.smooth(f, 228, 60))
-    pose["head_nod"] = pose.get("head_nod", 0.0) + 4.0 * fx.smooth(f, 48, 40) + 7.0 * fx.smooth(f, 228, 50)  # breath washes, then down to the lip
+    pose["mouth"] = 0.85 * fx.smooth(f, 0, 40) * (1.0 - 0.35 * fx.smooth(f, 228, 60))
+    pose["head_nod"] = pose.get("head_nod", 0.0) + 2.0 * fx.smooth(f, 48, 40) + 7.0 * fx.smooth(f, 228, 50)  # breath washes, then down to the lip
     hold = fx.smooth(f, 132, 40)
     pose["eyes"] = mf.lids(0.45 * hold, 0.0)
     trem = 1.2 * math.sin(f * 1.7) * hold
@@ -62,7 +62,11 @@ def tick(stage, t):
         loftset.capsule(stage, False)
         seed = stage.kept["set"]["capsule"]
         props.carry(stage, seed, "up", t)
+        props.frost(stage, seed, 0.85)
         props.glow(stage, seed, 2.4 + 0.8 * math.sin(f * 0.2))
-        stage.lit(kept["greenlamp"], 26.0 + 10.0 * math.sin(f * 0.15))
+        _pl = np.array(stage.socket("palm_l").translation, float)
+        _pr = np.array(stage.socket("palm_r").translation, float)
+        kept["greenlamp"].location = tuple((_pl + _pr) / 2.0 + np.array([0.0, 0.0, 0.10]))  # tracks capsule, ~10W no hotspot
+        stage.lit(kept["greenlamp"], 10.0 + 3.0 * math.sin(f * 0.15))
     except Exception:
         pass

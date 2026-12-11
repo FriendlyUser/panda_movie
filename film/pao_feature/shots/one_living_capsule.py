@@ -65,9 +65,8 @@ def dress(stage):
     # the dead capsule his paw pushes aside at f0-47
     kept["deadcap"] = _ball(stage, "s084_deadcap", (1.42, 1.05, 0.50), (0.045, 0.045, 0.06), stage.paint("s084_deadcapm", "#3a3d42", rough=0.5))
     kept["deadcap_home"] = np.array([1.42, 1.05, 0.50])
-    # cyan seam blink + green bloom core inside the living capsule
-    kept["cyan"] = _ball(stage, "s084_cyan", tuple(CAP + np.array([0.0, 0.0, 0.10])), (0.075, 0.075, 0.016), stage.glow("s084_cyanm", "#39e6ff", 0.6, lights=False))
-    kept["greenlamp"] = stage.lamp(at=tuple(CAP + np.array([-0.05, -0.08, 0.10])), strength=0, colour="#3dff7a", size=0.12, name="s084_green")
+    # cyan seam via the capsule's built-in strip/readout (props.readout in tick); no ad-hoc disc
+    kept["greenlamp"] = stage.lamp(at=tuple(CAP + np.array([-0.05, -0.08, 0.10])), strength=0, colour="#3dff7a", size=0.12, name="s084_green")  # kept dim; bloom rides props.glow
     kept["fog"] = fx.burst(10, 85, tuple(CAP + np.array([-0.08, -0.10, 0.08])), speed=0.12, up=0.12, spread=(0.06, 0.06, 0.05), life=(1.2, 2.2), size=(0.03, 0.07))
     kept["fog_mat"] = props._chalky(stage.paint("s084_fogm", "#dfeeF5".lower(), rough=1.0), "#dfeef5", see=0.35, soft=True)
 
@@ -94,23 +93,25 @@ def tick(stage, t):
     try:
         loftset.lantern(stage, 0.9, swing=1.0 * math.sin(2 * math.pi * t / 4.6))
         loftset.capsule(stage, True)
-        loftset.dust(stage, t)
+        loftset.dust(stage, t)  # props.frost/readout/glow driven below (after capsule placed)
         from . import props as _p
     except Exception:
         pass
-    # dead capsule pushed aside and left there
+    # dead capsule nudged aside, stays resting on the tabletop
     pu = fx.smooth(f, 0, 47)
-    kept["deadcap"].location = tuple(kept["deadcap_home"] + np.array([-0.16 * pu, -0.10 * pu, -0.03 * pu]))
+    kept["deadcap"].location = tuple(kept["deadcap_home"] + np.array([-0.10 * pu, -0.06 * pu, -0.01 * pu]))
     kept["deadcap"].rotation_euler = (0.8 * pu, 0.3 * pu, 0.0)
-    # cyan seam: one blink at f96, then a soft breathing glow
+    # built-in strip/readout: one blink at f96, frosted jar, glow dim until the bloom
     blink = mf.bump(f, 88, 16)
     breathe = 0.5 + 0.5 * math.sin(f * 0.14)
     try:
-        stage.glows("s084_cyanm", 0.6 + 7.0 * blink + 1.2 * breathe * fx.smooth(f, 96, 30))
-        stage.lit(kept["greenlamp"], 30.0 * fx.smooth(f, 144, 60))
+        _seed = stage.kept["set"]["capsule"]
+        props.frost(stage, _seed, 0.85)
+        props.readout(stage, _seed, k=0.25 + 0.75 * blink + 0.3 * breathe * fx.smooth(f, 96, 30))
+        props.glow(stage, _seed, 0.15 + 1.9 * fx.smooth(f, 120, 60))
+        stage.lit(kept["greenlamp"], 10.0 * fx.smooth(f, 144, 60))
     except Exception:
         pass
-    kept["cyan"].scale = (1.0, 1.0, 1.0 + 0.4 * blink)
     if f >= 204:  # breath fogging the frosted glass
         dtf = (t - 204 / 24.0) % 1.8
         places, there = fx.fly(kept["fog"], dtf, pull=0.2, floor=CAP[2] - 0.1)
