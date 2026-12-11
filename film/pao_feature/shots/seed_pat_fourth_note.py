@@ -21,7 +21,8 @@ STILLS = (0.50, 1.25, 5.00, 6.50, 8.50, 10.00, 12.50, 14.96)
 PAO_AT = np.array([2.5, 2.8, moonset.deck(3.75)])
 HOVER = mf.arm(25.0, 35.0, 20.0, 10.0, 0.0)   # paw hanging toward belly (S108 end)
 HIGH = mf.arm(-5.0, 56.0, 14.0, 14.0, 0.0)    # clean lift clearly off the glass (NEON)
-PAT = mf.arm(*props.ARMS["chest"]["arm_l"])  # anchored to the proven paw-on-capsule pose (NEON)
+HOLD = mf.arm(-31.0, 62.0, 26.0, 14.0, 0.0)   # below collar rim (with reduced bow) yet proud of the belly fur
+PAT = HOLDx if False else HOLD
 
 
 def camera(t):
@@ -41,16 +42,15 @@ def dress(stage):
 def act(t):
     f = t * 24.0
     pose = dict(moves.alive(t, seed=109), at=tuple(PAO_AT), heading=350.0)
-    pose["arm_r"] = mf.arm(*props.ARMS["chest"]["arm_r"])  # seed paw never moves
+    pose["arm_r"] = HOLD  # seed paw never moves, ~5cm below collar
     arm_l = mf.mix(HOVER, HIGH, fx.smooth(f, 60, 60))            # rises cleanly to chest height
     arm_l = mf.mix(arm_l, PAT, fx.smooth(f, 150, 6))             # pat one lands f156
-    arm_l = mf.mix(arm_l, HIGH, fx.smooth(f, 205, 18))           # lifts clear again
-    arm_l = mf.mix(arm_l, PAT, fx.smooth(f, 234, 6))             # PAT two lands f240
-    arm_l = mf.mix(arm_l, mf.arm(*props.ARMS["chest"]["arm_l"]), fx.smooth(f, 300, 45))  # settles into the hug
+    arm_l = mf.mix(arm_l, HIGH, fx.smooth(f, 182, 16))           # lifts clear again (peaks f198, lifted at f204)
+    arm_l = mf.mix(arm_l, PAT, fx.smooth(f, 232, 8))             # PAT two lands f240
+    arm_l = mf.mix(arm_l, HOLD, fx.smooth(f, 300, 45))  # settles into the hug (below collar)
     pose["arm_l"] = arm_l
-    bow = 6.0 * fx.smooth(f, 156, 12) + 6.0 * fx.smooth(f, 240, 12) - 3.0 * fx.smooth(f, 310, 40)
+    bow = 2.5 * fx.smooth(f, 156, 12) + 2.5 * fx.smooth(f, 240, 12) - 1.0 * fx.smooth(f, 310, 40)  # head nod only: collar stays above capsule ring (NEON)
     pose["head_nod"] = pose.get("head_nod", 0.0) + bow
-    pose["bow"] = pose.get("bow", 0.0) + 0.5 * bow
     close = fx.smooth(f, 300, 40)
     pose["eyes"] = mf.lids(0.55 * close + 0.08, 0.03)  # eyes closing from below in a smile
     if close > 0.01:
@@ -65,6 +65,13 @@ def tick(stage, t):
     f = t * 24.0
     seed = kept["seed"]
     props.carry(stage, seed, "paw_r", t)
+    try:  # nudge capsule proud of the belly so the pat reads (HOLD sits lower than chest carry)
+        from mathutils import Matrix as _Mx9
+        _rt = seed["capsule"]
+        _fw = np.array([math.sin(math.radians(350.0)), -math.cos(math.radians(350.0)), 0.0])
+        _rt.matrix_world = _Mx9.Translation(tuple(_fw * 0.055 + np.array([0.0, 0.0, 0.015]))) @ _rt.matrix_world
+    except Exception:
+        pass
     flare = 1.4 + 1.3 * mf.bump(f, 156, 34) + 1.7 * mf.bump(f, 240, 40)  # green wash flares on each pat
     props.glow(stage, seed, flare)
     props.wear(stage, kept["helmet_rig"], on=1.0, t=t)
