@@ -81,8 +81,7 @@ def dress(stage):
     knot.visible_shadow = False
     kept["knot"] = knot
     # loose slat that swings and knocks his knee late in the shot
-    slat = _ball(stage, "s078_slat", tuple(p58 + np.array([1.05, 0.45, -0.25])), (0.55, 0.30, 0.03), stage.paint("s078_slatm", "#5d4b38", rough=1.0))
-    slat.rotation_euler = (0.0, 0.0, math.radians(90))
+    slat = _box(stage, "s078_slat", p58 + np.array([1.05, 0.45, -0.25]), (0.30, 1.1, 0.04), stage.paint("s078_slatm", "#5d4b38", rough=1.0))
     kept["slat"] = slat
     kept["splinters"] = fx.burst(16, 79, tuple(p58 + np.array([0.3, 0.0, 0.15])), speed=0.5, up=0.3, spread=(0.3, 0.3, 0.2), life=(0.8, 1.6), size=(0.04, 0.10))
     kept["splinter_mat"] = stage.paint("s078_splinterm", "#6b543c", rough=1.0)
@@ -135,14 +134,14 @@ def tick(stage, t):
         plank.location = tuple(home + np.array([0.0, 0.0, -0.03 * bow]))
     else:
         dt = (f - 48) / 24.0
-        plank.location = tuple(home + np.array([0.35 * dt, 0.1 * dt, -2.6 * dt * dt]))
-        plank.rotation_euler = (dt * 2.2, dt * 0.7, math.radians(90) + dt * 1.3)
+        plank.location = tuple(home + np.array([0.18 * dt, 0.05 * dt, -0.9 * dt * dt]))  # slower tumble: caught mid-fall at f72
+        plank.rotation_euler = (dt * 1.2, dt * 0.4, dt * 0.7)
     kept["knot"].scale = (max(0.05, 1.0 - fx.smooth(f, 48, 8)),) * 3
     sway = fx.smooth(f, 180, 20)
-    kept["slat"].rotation_euler = (0.5 * sway * math.sin(f * 0.35), 0.0, math.radians(90) + 0.3 * sway * math.sin(f * 0.3 + 1.0))
+    kept["slat"].rotation_euler = (0.5 * sway * math.sin(f * 0.35), 0.0, 0.3 * sway * math.sin(f * 0.3 + 1.0))
     if f >= 48:
         dtf = (t - 48 / 24.0) % 1.4
-        places, there = fx.fly(kept["splinters"], dtf, pull=fx.EARTH, floor=0.0)
+        places, there = fx.fly(kept["splinters"], dtf, pull=1.1, floor=0.0)  # gentle: splinters hang in frame at f72
         if np.any(there):
             thing = props._motes(stage, "s078_splinters", places[there], fx.fade(kept["splinters"], dtf)[there] * fx.smooth(f, 48, 6) * (1.0 - fx.smooth(f, 110, 25)), material=kept["splinter_mat"], round_=True)
             stage.hide(thing, False)

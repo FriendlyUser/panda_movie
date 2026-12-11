@@ -123,7 +123,7 @@ def tick(stage, t):
     flake = kept["flake"]
     if f < 288:
         try:
-            _nose0 = np.array(stage.socket("nose").translation, float)
+            _nose0 = np.array(stage.socket("lips").translation, float)  # stage exposes lips/head, not nose
         except Exception:
             _nose0 = kept["flake_start"] - np.array([0.0, 0.0, 1.9]) + np.array([0.15, -0.1, 1.05])
         _k = fx.smooth(f, 200, 88)
@@ -131,14 +131,18 @@ def tick(stage, t):
         flake.rotation_euler = (0.4 * math.sin(f * 0.3), 0.2 * math.cos(f * 0.23), 0.5)
     elif f < 330:
         try:
-            nose = np.array(stage.socket("nose").translation, float)
+            nose = np.array(stage.socket("lips").translation, float) + np.array([0.0, 0.0, 0.10])
         except Exception:
             nose = np.array([-5.2, -10.0, 1.55])
-        flake.location = tuple(nose + np.array([0.0, 0.0, 0.06]))
+        flake.location = tuple(nose + np.array([0.0, 0.0, 0.02]))
         flake.rotation_euler = (1.2, 0.0, 0.4)
     else:
         k = fx.smooth(f, 330, 30)
-        flake.location = (-5.4 + 0.9 * k, -10.4 - 0.5 * k, 1.5 - 1.2 * k)
+        try:
+            _nb = np.array(stage.socket("lips").translation, float)
+        except Exception:
+            _nb = np.array([-5.2, -10.0, 1.55])
+        flake.location = tuple(_nb + np.array([0.45 * k, -0.30 * k, 0.10 - 1.0 * k]))  # blown off from his lips
         flake.rotation_euler = (1.2 + 2.0 * k, 0.0, 0.4 + k)
     if f >= 100:
         dtf = (t - 108 / 24.0) % 3.0
@@ -150,7 +154,7 @@ def tick(stage, t):
         dtp = (t - 312 / 24.0) % 0.8
         places, there = fx.fly(kept["puff"], dtp, pull=0.3, floor=0.5)
         try:  # breath puff anchored at his actual nose on the ramp
-            _nose1 = np.array(stage.socket("nose").translation, float)
+            _nose1 = np.array(stage.socket("lips").translation, float) + np.array([0.0, 0.0, 0.08])
             places[there] = places[there] + (_nose1 - kept["puff_origin"])
         except Exception:
             pass

@@ -51,7 +51,7 @@ def camera(t):
     out = _outward(at)
     tang = np.array([math.sin(math.radians(heading)), -math.cos(math.radians(heading)), 0.0])
     stop = fx.smooth(f, 48, 25) * (1.0 - fx.smooth(f, 200, 30))  # dwell on the notch
-    cam = at + out * 3.0 + tang * 0.4 + np.array([0.0, 0.0, 1.05 + 0.12 * math.sin(f * 0.4)])  # above the rails: no bar across his eyes
+    cam = at - out * 2.0 - tang * 1.2 + np.array([0.0, 0.0, 1.05 + 0.12 * math.sin(f * 0.4)])  # trunk-side orbit: his face AND the carved post face both read
     look = at + out * 0.45 + np.array([0.0, 0.0, 0.85])  # bias toward the notch post
     roll = math.radians(8.0) * (1.0 - stop) + math.radians(2.0) * math.sin(f * 0.21) * (1.0 - stop)
     return dict(at=tuple(cam), look=tuple(look), lens=28.0, blur=0.4, roll=roll)
@@ -76,7 +76,7 @@ def dress(stage):
     notch.location = tuple(ctr)
     notch.rotation_euler = (0.0, 0.0, math.atan2(inw[1], inw[0]))
     notch.visible_shadow = False
-    star_c = ctr + tang * 0.17 + np.array([0.0, 0.0, 0.06])
+    star_c = ctr + np.array([0.0, 0.0, 0.06])  # ON the post face, not floating beside it
     sv = [tuple(star_c)]  # small FLAT star flush on the post face (tang/up plane, facing inw)
     for i in range(10):
         rr = 0.045 if i % 2 == 0 else 0.02
@@ -88,7 +88,7 @@ def dress(stage):
     loop_pts = [(0.02 * math.sin(a), 0.10 * math.cos(a), -0.10 - 0.10 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 13)]
     lcs, lts = props._tube(loop_pts, 0.018, around=6)
     loop = stage.shape("s074_loop", lcs, lts, material=stage.paint("s074_loopm", "#7a7264", rough=1.0))
-    loop.location = tuple(base + np.array([0.0, 0.0, 1.02]))
+    loop.location = tuple(base + tang * 0.08 + np.array([0.0, 0.0, 0.98]))  # hangs vertically below the rail post top
     loop.visible_shadow = False
     kept["loop"] = loop
     stage.lamp(at=tuple(base + np.array([0.0, 0.0, 1.7])), strength=70, colour="#ffc878", size=0.35, name="s074_notchglow")  # warm pool on the mark
@@ -118,7 +118,7 @@ def act(t):
     pose["crouch"] = pose.get("crouch", 0.0) + (4.0 * abs(math.sin(f * 0.7)) * moving) + 3.0 * fx.smooth(f, 312, 40)
     pose["rock"] = 2.5 * math.sin(f * 0.7) * moving
     trace = mf.bump(f, 130, 80)
-    pose["arm_r"] = mf.mix(pose.get("arm_r", mf.arm(8, 10, 0, 10)), mf.arm(55, 45, 20, 20), trace)  # paw traces the old mark
+    pose["arm_r"] = mf.mix(pose.get("arm_r", mf.arm(8, 10, 0, 10)), mf.arm(35, 62, 15, 22), trace)  # paw reaches FORWARD onto the mark
     pose["head_nod"] = pose.get("head_nod", 0.0) - 8.0 * trace
     pose["head_tilt"] = 9.0 * mf.bump(f, 150, 60)
     pose["mouth"] = 0.25 * mf.bump(f, 168, 30)  # small soft huff at memory

@@ -62,25 +62,24 @@ def camera(t):
     f = t * 24.0
     drift = 0.10 * math.sin(f * 0.02) * (1.0 - fx.smooth(f, 200, 30))
     orb = np.array([math.sin(drift), -math.cos(drift) * 0.0, 0.0])
-    at0 = PAO0 - TANG * 3.4 + np.array([0.0, 0.0, 3.2]) + orb * 0.8
-    look0 = GAP + TANG * 7.0 + np.array([0.0, 0.0, -13.0])  # through the gap to the valley floor, Pao in top of frame
-    pull = fx.smooth(f, 180, 40)
-    at1 = PAO0 + OUTW * 0.55 + np.array([0.0, 0.0, 1.2])  # inside the outer rail for the held face
-    look1 = PAO0 + np.array([0.0, 0.0, 1.05])
-    at = at0 * (1.0 - pull) + at1 * pull
+    at0 = PAO0 - TANG * 4.2 + np.array([0.0, 0.0, 3.8]) + orb * 0.8
+    look0 = GAP + TANG * 4.0 + np.array([0.0, 0.0, -9.0])  # drop below, his leaning face in top of frame
+    pull = fx.smooth(f, 165, 25)  # full face framing BY the f204 cue
+    at1 = PAO0 + OUTW * 2.3 + np.array([0.0, 0.0, 1.9])  # wider pull-back: headroom, no trunk fill
+    look1 = PAO0 + TANG * 0.35 + np.array([0.0, 0.0, 0.88])  # aimed at his bowed head at the lean
+    at = at0 * (1.0 - pull) + at1 * pull + OUTW * (0.9 * math.sin(pull * math.pi))  # arc outward, never through the trunk
     look = look0 * (1.0 - pull) + look1 * pull
     return dict(at=tuple(at), look=tuple(look), lens=24.0, blur=0.35)
 
 
 def dress(stage):
     kept = stage.kept
+    from .pebble_seed_jars import _box
     plankm = stage.paint("s075_plankm", "#5a4a3a", rough=1.0)
-    yaw = math.radians(HDG0)
-    for i, off in enumerate((-0.62, 0.62)):  # two warped planks flanking the gap
-        p = _ball(stage, "s075_plank%d" % i, tuple(GAP + TANG * off + np.array([0.0, 0.0, 0.05])), (1.05, 0.30, 0.045), plankm)
-        p.scale = (1.0, 1.0, 1.0)
-        p.rotation_euler = (0.0, 0.0, -yaw + math.pi / 2.0 + (0.06 if i else -0.05))
-    _ball(stage, "s075_gapdark", tuple(GAP + np.array([0.0, 0.0, 0.015])), (1.0, 0.17, 0.02), stage.paint("s075_gapm", "#14100c", rough=1.0))
+    _tang_ang = math.atan2(TANG[1], TANG[0])
+    for i, off in enumerate((-0.58, 0.58)):  # crisp rectangular warped planks flanking the REAL hole (set planks hidden below)
+        p = _box(stage, "s075_plank%d" % i, GAP + TANG * off + np.array([0.0, 0.0, 0.045]), (0.52, 1.9, 0.05), plankm)
+        p.rotation_euler = ((0.05 if i else -0.04), 0.0, _tang_ang)
     kept["mote"] = fx.burst(3, 76, tuple(GAP + np.array([0.0, 0.0, 0.3])), speed=0.02, up=-0.2, spread=(0.15, 0.15, 0.05), life=(6.0, 8.0), size=(0.05, 0.09))
     for _o in list(stage.scene.objects):  # REAL hole: hide the set planks at the gap
         if "ramp_plank" in _o.name and _o.type == "MESH":

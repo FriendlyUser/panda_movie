@@ -67,7 +67,7 @@ def camera(t):
     f = t * 24.0
     pao, _h = _pos(f)
     settle = fx.smooth(f, 324, 60)
-    cam = pao + np.array([0.6, -3.1, 0.85]) * (1.0 - 0.0 * settle) + np.array([0.0, -0.9, 0.5]) * settle
+    cam = pao + np.array([0.6, -3.1, 0.85]) + np.array([1.8, 0.6, 0.9]) * fx.smooth(f, 250, 60) + np.array([0.0, -0.9, 0.5]) * settle  # east/above porch beams for the roll
     look = pao + np.array([0.0, 0.0, 0.45])
     return dict(at=tuple(cam), look=tuple(look), lens=35.0, blur=0.4)
 
@@ -75,8 +75,8 @@ def camera(t):
 def dress(stage):
     kept = stage.kept
     p70, _h = _at70 = (np.array(domeset.bridge(0.93)["at"], float), -88.5)  # slat behind his f204 position
-    slat = _ball(stage, "s079_slat", tuple(p70 + np.array([-0.7, 0.0, -0.05])), (0.6, 0.32, 0.03), stage.paint("s079_slatm", "#54402e", rough=1.0))
-    slat.rotation_euler = (0.0, 0.0, math.radians(90))
+    from .pebble_seed_jars import _box
+    slat = _box(stage, "s079_slat", p70 + np.array([-0.7, 0.0, -0.05]), (0.30, 1.15, 0.04), stage.paint("s079_slatm", "#54402e", rough=1.0))
     kept["slat"] = slat
     kept["slat_home"] = np.array(slat.location)
     kept["dust"] = fx.burst(16, 80, tuple(PORCH + np.array([0.0, 0.0, 0.4])), speed=0.35, up=0.3, spread=(0.5, 0.4, 0.3), life=(1.0, 2.0), size=(0.04, 0.10))
@@ -125,7 +125,7 @@ def tick(stage, t):
     except Exception:
         pass
     give = fx.smooth(f, 204, 16)  # the slat behind him gives with a bitter snap
-    kept["slat"].rotation_euler = (0.9 * give, 0.0, math.radians(90) + 0.7 * give)
+    kept["slat"].rotation_euler = (0.9 * give, 0.0, 0.7 * give)
     kept["slat"].location = tuple(kept["slat_home"] + np.array([-0.3 * give, 0.0, -0.5 * give]))
     if f >= 300:  # dust shakes off the deck timber as he rolls in
         dtf = (t - 300 / 24.0) % 1.6

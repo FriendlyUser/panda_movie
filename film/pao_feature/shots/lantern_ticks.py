@@ -55,7 +55,7 @@ def act(t):
     if f < 288:
         pose = dict(mf.sitting(), **moves.alive(t, seed=80), at=SIT_AT)
         pose.pop("yaw", None)
-        pose["heading"] = 195.0  # profile to SE camera, face toward door/window
+        pose["heading"] = 255.0  # profile toward the round window (-x side)
         slump = fx.smooth(f, 0, 40)
         pose["bow"] = pose.get("bow", 0.0) + 12.0 * slump
         pose["head_nod"] = pose.get("head_nod", 0.0) + 18.0 * slump - 16.0 * fx.smooth(f, 72, 60)
@@ -65,14 +65,14 @@ def act(t):
         pose["breath"] = 0.5 + 0.5 * math.sin(2 * math.pi * t / (1.6 + 1.8 * fx.smooth(f, 72, 150)))
         pose["eyes"] = mf.lids(0.3 * (1.0 - fx.smooth(f, 72, 60)), 0.0)
         return pose
-    rise = fx.smooth(f, 288, 60)
-    pose = dict(mf.sitting(), **moves.alive(t, seed=80), at=SIT_AT)
+    rise = fx.smooth(f, 255, 45)  # standing with paws coming up by the f300 cue
+    pose = dict(moves.alive(t, seed=80), at=SIT_AT)
     pose.pop("yaw", None)
-    pose["heading"] = moves.turned(195.0, 182.0, rise)
+    pose["heading"] = moves.turned(255.0, 182.0, rise)
     sit_crouch = pose.get("crouch", 0.0)
     pose["crouch"] = sit_crouch * (1.0 - rise)
     push = fx.smooth(f, 285, 35)  # paws ON the door by the f300 cue
-    at = np.array(SIT_AT) * (1.0 - fx.smooth(f, 288, 120)) + np.array(DOOR_AT) * fx.smooth(f, 288, 120)
+    at = np.array(SIT_AT) * (1.0 - fx.smooth(f, 255, 95)) + np.array(DOOR_AT) * fx.smooth(f, 255, 95)
     pose["at"] = tuple(at)
     pose["arm_l"] = mf.mix(pose.get("arm_l", mf.arm(8, 10, 0, 10)), mf.arm(25, 65, 25, 20), push)
     pose["arm_r"] = mf.mix(pose.get("arm_r", mf.arm(8, 10, 0, 10)), mf.arm(25, 65, 25, 20), push)

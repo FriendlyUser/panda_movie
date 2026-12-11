@@ -17,6 +17,8 @@ SET = "dome"
 CUES = {"first_step": 1.000, "bridge_tilts": 2.500, "rope_taut": 4.750, "fiber_pings": 6.000}
 STILLS = (1.00, 2.50, 4.75, 6.00,)
 
+STRAND_C = np.array(domeset.span("hero", 0.24, d=-0.62, up=0.03), float).reshape(-1)[:3]  # on the south foot rope at his insert-time step
+
 
 def _s_of_f(f):
     if f < 36:
@@ -38,11 +40,11 @@ def camera(t):
     f = t * 24.0
     pao, _h = _at(f)
     sway = 0.05 * math.sin(f * 0.11)
-    base = pao + np.array([2.3, -3.4, 0.95 + sway])  # clear of fork planks/posts
-    look = pao + np.array([0.0, 0.0, 0.12 + 0.5 * fx.smooth(f, 90, 70)])  # feet/slats tight, rising to body as lens widens
+    base = pao + np.array([0.8, -3.8, 1.25 + sway])  # south side-on track clear of the bridge posts
+    look = pao + np.array([0.0, 0.0, 0.12 + 0.55 * fx.smooth(f, 60, 80)])
     ins = fx.smooth(f, 92, 14) * (1.0 - fx.smooth(f, 158, 14))
-    ins_at = pao + np.array([1.3, -1.6, 0.35])  # close on the south foot rope beside his feet
-    ins_look = pao + np.array([-0.3, -0.62, -0.05])
+    ins_at = STRAND_C + np.array([0.55, -0.75, 0.35])  # tight on the strand beside his f120-144 step
+    ins_look = STRAND_C
     at = base * (1.0 - ins) + ins_at * ins
     lk = look * (1.0 - ins) + ins_look * ins
     lens = 50.0 - 15.0 * fx.smooth(f, 90, 70)
@@ -52,7 +54,7 @@ def camera(t):
 def dress(stage):
     kept = stage.kept
     # doomed hemp strand ON the south foot rope (span d=-0.62): two local halves that ping taut then part
-    strand_c = np.array(domeset.span("hero", 0.42, d=-0.62, up=0.03), float).reshape(-1)[:3]
+    strand_c = STRAND_C
     kept["strand_c"] = strand_c
     _sm = stage.paint("s077_strandm", "#cbb98a", rough=1.0)
     for _nm, _sgn in (("s077_strandL", -1), ("s077_strandR", 1)):
