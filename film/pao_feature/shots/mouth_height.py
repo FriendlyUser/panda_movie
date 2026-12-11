@@ -17,8 +17,8 @@ SET = "loft"
 CUES = {"jaw_opens": 0.750, "capsule_at_mouth": 2.000, "chord_thins": 4.000, "held_note": 13.000}
 STILLS = (0.75, 2.00, 4.00, 13.00,)
 
-PAO_AT = np.array([2.01, 1.52, 0.0])  # backed off: lid teeth clear of the open jaw
-CAP_T = np.array([1.67, 1.31, 0.72])
+PAO_AT = np.array([2.10, 1.58, 0.0])  # stepped back ~0.11m along -FWD: capsule base clears the table
+CAP_T = np.array([1.76, 1.37, 0.72])
 
 
 def camera(t):
@@ -65,7 +65,7 @@ def tick(stage, t):
         try:  # carried capsule lowered 3cm clear of the open jaw/lid teeth
             from mathutils import Matrix as _Mx3
             _root = seed["capsule"]
-            _root.matrix_world = _Mx3.Translation((0.0, 0.0, -0.03)) @ _root.matrix_world
+            _root.matrix_world = _Mx3.Translation((0.0, 0.0, -0.015)) @ _root.matrix_world
         except Exception:
             pass
         props.frost(stage, seed, 0.85)

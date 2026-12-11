@@ -23,15 +23,6 @@ PAO_AT = np.array([1.98, 1.5, 0.0])
 HDG = -58.0
 FWD = np.array([math.sin(math.radians(HDG)), -math.cos(math.radians(HDG)), 0.0])
 RIGHT = np.array([math.cos(math.radians(HDG)), math.sin(math.radians(HDG)), 0.0])
-SEGS = {
-    "5": "afgcd", "0": "abcdef", ",": "",
-}
-SEG_POS = {
-    "a": (0.0, 0.030, (0.038, 0.012)), "b": (0.020, 0.015, (0.012, 0.030)), "c": (0.020, -0.015, (0.012, 0.030)),
-    "d": (0.0, -0.030, (0.038, 0.012)), "e": (-0.020, -0.015, (0.012, 0.030)), "f": (-0.020, 0.015, (0.012, 0.030)),
-    "g": (0.0, 0.0, (0.038, 0.012)),
-}  # thickened segments so digits read at macro distance
-
 
 def _held_pos(t):
     pose = act(t)
@@ -89,7 +80,7 @@ def dress(stage):
         props.shoot(stage, stage.kept["set"]["capsule"])
     except Exception:
         pass
-    _eyem = stage.paint("s088_eyem", "#15181d", rough=0.4)  # reflected eyes ON the glass (ghost silhouettes)
+    _eyem = stage.glow("s088_eyem", "#232830", 0.25, lights=False)  # dim translucent-feel reflection silhouettes (not opaque paint)
     kept["ghost_l"] = _ball(stage, "s088_ghost_l", (1.67, 1.31, 0.85), (0.030, 0.042, 0.008), _eyem)
     kept["ghost_r"] = _ball(stage, "s088_ghost_r", (1.67, 1.31, 0.85), (0.030, 0.042, 0.008), _eyem)
     kept["ghost_l"].scale = kept["ghost_r"].scale = (0.001, 0.001, 0.001)
@@ -118,7 +109,6 @@ def tick(stage, t):
         loftset.capsule(stage, False)
         seed = stage.kept["set"]["capsule"]
         props.carry(stage, seed, "up", t)
-        props.glow(stage, seed, 2.8)
     except Exception:
         pass
     # big readout (props.years) brought square-on to camera lower-right, as seed.py does;
@@ -132,7 +122,7 @@ def tick(stage, t):
         for _gk, _sgn in (("ghost_l", -1), ("ghost_r", 1)):
             _g = kept[_gk]
             _g.scale = (_gs, _gs, _gs)
-            _g.location = tuple(_cap2 + FWD * 0.145 + RIGHT * (0.048 * _sgn) + np.array([0.0, 0.0, 0.045]))  # on the glass over the seed, not cropped at top corners
+            _g.location = tuple(_cap2 + FWD * 0.16 + RIGHT * (0.030 * _sgn) + np.array([0.0, 0.0, 0.10]))  # between paws and readout plane, centred over the seed top
             _g.rotation_euler = (0.0, math.radians(90.0), math.radians(-HDG))
     except Exception:
         pass

@@ -100,13 +100,11 @@ def tick(stage, t):
             props.carry(stage, seed, "up", t)
             props.frost(stage, seed, 0.85)
             props.glow(stage, seed, 2.2)
-            _u = fx.smooth(f, 175, 210)  # matrix lerp STAND -> palms as paws close: no teleport
+            _u = fx.smooth(f, 175, 35)  # (start, DURATION) - capsule fully in palms by f210
             if _u < 1.0:
                 from mathutils import Matrix as _Mx2
                 _stand = _Mx2.Translation((1.55, 1.2, 0.45)) @ _Mx2.Rotation(math.pi, 4, "Z")
-                _cm = np.array(seed["capsule"].matrix_world, float)
-                _sm = np.array(_stand, float)
-                seed["capsule"].matrix_world = _Mx2(_sm * (1.0 - _u) + _cm * _u)
+                seed["capsule"].matrix_world = _stand.lerp(seed["capsule"].matrix_world, _u)  # proper slerp, no shear
     except Exception:
         pass
     # a dead capsule rolls off the table edge behind him as he lifts

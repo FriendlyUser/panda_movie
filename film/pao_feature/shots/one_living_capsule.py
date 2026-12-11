@@ -94,7 +94,6 @@ def tick(stage, t):
         loftset.lantern(stage, 0.9, swing=1.0 * math.sin(2 * math.pi * t / 4.6))
         loftset.capsule(stage, True)
         loftset.dust(stage, t)  # props.frost/readout/glow driven below (after capsule placed)
-        from . import props as _p
     except Exception:
         pass
     # dead capsule nudged TANGENTIALLY along the tabletop (stays within r=0.20 of centre)

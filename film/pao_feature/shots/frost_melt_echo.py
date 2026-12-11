@@ -24,34 +24,6 @@ FWD = np.array([math.sin(math.radians(HDG)), -math.cos(math.radians(HDG)), 0.0])
 RIGHT = np.array([math.cos(math.radians(HDG)), math.sin(math.radians(HDG)), 0.0])
 
 
-def _ball(stage, name, centre, radii, material):
-    rings, segs = 8, 16
-    verts = [(0.0, 0.0, radii[2])]
-    for j in range(1, rings):
-        phi = math.pi * j / rings
-        for i in range(segs):
-            th = 2 * math.pi * i / segs
-            verts.append((radii[0] * math.sin(phi) * math.cos(th), radii[1] * math.sin(phi) * math.sin(th), radii[2] * math.cos(phi)))
-    verts.append((0.0, 0.0, -radii[2]))
-    bot = len(verts) - 1
-    tris = []
-    for i in range(segs):
-        tris.append([0, 1 + (i + 1) % segs, 1 + i])
-    for j in range(1, rings - 1):
-        a0 = 1 + (j - 1) * segs
-        b0 = 1 + j * segs
-        for i in range(segs):
-            ni = (i + 1) % segs
-            tris.append([a0 + i, b0 + ni, b0 + i]); tris.append([a0 + i, a0 + ni, b0 + ni])
-    lb = 1 + (rings - 2) * segs
-    for i in range(segs):
-        tris.append([bot, lb + i, lb + (i + 1) % segs])
-    obj = stage.shape(name, np.array(verts, float), np.array(tris), material=material)
-    obj.location = centre
-    obj.visible_shadow = False
-    return obj
-
-
 def _held_pos(t):
     pose = act(t)
     core = {k: v for k, v in pose.items() if k not in acting.EXTRA and k not in ("at", "heading", "yaw")}
@@ -87,9 +59,9 @@ def act(t):
     f = t * 24.0
     pose = dict(moves.alive(t, seed=87), at=tuple(PAO_AT), heading=HDG)
     pose.update(props.ARMS["up"])
-    pose["head_nod"] = pose.get("head_nod", 0.0) + 8.0 * fx.smooth(f, 40, 60) - 4.0 * fx.smooth(f, 250, 60)
+    pose["head_nod"] = pose.get("head_nod", 0.0) + 3.0 * fx.smooth(f, 40, 60) - 4.0 * fx.smooth(f, 250, 60)  # mouth stays clear of the lid
     pose["breath"] = 0.5 + 0.5 * math.sin(2 * math.pi * t / 3.2)
-    pose["mouth"] = 0.35
+    pose["mouth"] = 0.18
     pose["eyes"] = mf.lids(0.25 * fx.smooth(f, 200, 80), 0.0)
     trem = 0.8 * math.sin(f * 1.5) * (1.0 - fx.smooth(f, 132, 40))
     pose["arm_l"] = mf.arm(*(tuple(a + (trem if i == 1 else 0.0) for i, a in enumerate(props.ARMS["up"]["arm_l"]))))
@@ -123,8 +95,9 @@ def tick(stage, t):
         props.readout(stage, _seed, k=0.45 + 0.55 * (0.5 + 0.5 * math.sin(f * 0.22)) * fx.smooth(f, 132, 60))
         props.glow(stage, _seed, 1.4 + 1.2 * melt)
         _uncurl = 0.55 + 0.60 * fx.smooth(f, 132, 115)
-        for _th in _seed.get("shoot", []):
+        for _th in _seed.get("shoot", []):  # pivot about SHOOT_TIP so the curl grows UP out of the seed tip
             _th.scale = (_uncurl, _uncurl, _uncurl)
+            _th.location = (0.0, 0.0, props.SHOOT_TIP * (1.0 - _uncurl))
         stage.lit(kept["greenlamp"], 4.0 + 16.0 * fx.smooth(f, 126, 90))
     except Exception:
         pass

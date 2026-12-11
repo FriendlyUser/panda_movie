@@ -54,10 +54,10 @@ def camera(t):
     f = t * 24.0
     track = fx.smooth(f, 0, 240)
     at = np.array([0.55, -2.0 + 2.6 * track, 1.02])
-    up = fx.smooth(f, 240, 80)
-    at = at * (1.0 - up) + np.array([2.35, -1.15, 1.05]) * up + np.array([0.0, -0.9, 0.0]) * math.sin(up * math.pi)  # front-3/4 end, arc bows south clear of his head
+    up = fx.smooth(f, 240, 45)  # tilt-up COMPLETE by the f288 cue: front-3/4 sad face in frame
+    at = at * (1.0 - up) + np.array([2.05, -0.95, 1.05]) * up + np.array([0.0, -0.9, 0.0]) * math.sin(up * math.pi)  # front-3/4 SE end west of rack plane
     look0 = np.array([RACK_X, -1.3 + 2.5 * track, 0.66]) * 0.62 + (PAO_AT + np.array([0.0, 0.0, 0.75])) * 0.38
-    look1 = PAO_AT + np.array([0.15, 0.0, 1.0])
+    look1 = PAO_AT + np.array([0.32, -0.15, 0.70])  # aimed at his bowed lips (socket-verified)
     look = look0 * (1.0 - up) + look1 * up
     return dict(at=tuple(at), look=tuple(look), lens=50.0, blur=0.4)
 
@@ -83,9 +83,9 @@ def dress(stage):
             _ball(stage, "s083_cap%d" % ci, (RACK_X, yy, sz + 0.048), (0.032, 0.032, 0.048), darkm if (k + si) % 3 else greym)  # slim glass bulbs, not eggs
             ci += 1
     # the loose dead capsule he lifts (ash-grey, hairline crack = pale stripe)
-    lift = _ball(stage, "s083_liftcap", (RACK_X, 0.55, 0.78), (0.038, 0.038, 0.052), greym)
+    lift = _ball(stage, "s083_liftcap", (RACK_X, 0.55, 0.79), (0.038, 0.038, 0.052), greym)  # seated cleanly on top shelf (surface 0.738)
     kept["liftcap"] = lift
-    kept["lift_home"] = np.array([RACK_X, 0.55, 0.78])
+    kept["lift_home"] = np.array([RACK_X, 0.55, 0.79])
     # the roller that trundles and stops
     roll = _ball(stage, "s083_rollcap", (RACK_X, -0.9, 0.578), (0.034, 0.034, 0.045), darkm)
     kept["rollcap"] = roll
@@ -111,8 +111,8 @@ def act(t):
     pose["head_nod"] = pose.get("head_nod", 0.0) - 8.0 * hover
     dip = fx.smooth(f, 240, 50)
     pose["crouch"] = pose.get("crouch", 0.0) + 6.0 * dip
-    pose["bow"] = pose.get("bow", 0.0) + 6.0 * dip
-    pose["head_nod"] = pose.get("head_nod", 0.0) + 4.0 * dip
+    pose["bow"] = pose.get("bow", 0.0) + 2.0 * dip  # pitch kept level so the sad face reads from the SE camera
+    pose["head_nod"] = pose.get("head_nod", 0.0) + 2.0 * dip
     pose["head_yaw"] = -32.0 * dip  # face turns toward the SE camera at the dip (sign verified in still)
     if dip > 0.01:
         pose = moves.face(pose, "sad", 0.5 * dip)
@@ -144,14 +144,14 @@ def tick(stage, t):
             palm = np.array(stage.socket("palm_r").translation, float)
         except Exception:
             palm = PAO_AT + np.array([0.45, 0.1, 0.95])
-        lift.location = tuple(home * (1.0 - up) + palm * up)
+        lift.location = tuple(home * (1.0 - up) + palm * up + np.array([0.0, 0.0, 0.10 * math.sin(up * math.pi)]))  # arc UP off the shelf before pulling west: no slice
     else:
         lift.location = tuple(home)
     # vial nudge toward the rack middle
     nud = fx.smooth(f, 312, 45)
     kept["vial"].location = tuple(kept["vial_home"] + np.array([0.10 * nud, 0.16 * nud, 0.0]))
     # the ignored nose mote settles at f312+
-    ms = max(0.001, fx.smooth(f, 312, 20))
+    ms = max(0.001, fx.smooth(f, 272, 24))  # mote settling BEFORE the f288 dip still
     kept["nosemote"].scale = (ms, ms, ms)
     try:
         _lips = np.array(stage.socket("lips").translation, float)
