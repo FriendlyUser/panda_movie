@@ -1,17 +1,160 @@
-"""S104 first_step_that_floats - stub generated from the act file; real performance to be authored in its sequence pass.
+"""First step that floats: the ordinary push is six times too strong; he coasts clean
+off the deck, turns gently inside the open iris ring and glides out toward the hard stars.
 
-Act file: act5_airlock_leap_and_home.md. Set tag airlock_iris (set module airlock), palette green, starlight, frost, slate. Transition: ['dip', 1.0, 'S105'].
-"""
+S104. Medium wide 35mm from just outside the iris looking back down into it; airlock set
+hidden and restaged as deck + ring + vanes over the Moon plain and Dome-04 crown."""
+import math
+
+import numpy as np
+
+from kit import fx
+from kit.panda import mf
+
+from .. import moves, props
 
 FRAMES = 480
 SET = "airlock"
-CUES = {"foot_leaves_deck": 1.250, "step_never_lands": 3.750, "weightless_rise": 8.750, "iris_starlight": 13.750}
-STILLS = (1.25, 3.75, 8.75, 13.75,)
+CUES = {"foot_leaves_deck": 1.25, "step_never_lands": 3.75, "weightless_rise": 8.75, "iris_starlight": 13.75}
+STILLS = (0.50, 1.25, 3.75, 8.75, 10.00, 13.75, 16.67, 19.96)
+
+RING_C = np.array([0.0, 1.84, 1.9])
+ZKEYS = [(0.0, 0.0), (60.0, 0.04), (119.0, 0.72), (180.0, 1.18), (239.0, 1.72),
+         (300.0, 2.32), (359.0, 2.92), (419.0, 3.38), (479.0, 3.28)]
+
+
+def _rise_z(f):
+    for (f0, z0), (f1, z1) in zip(ZKEYS, ZKEYS[1:]):
+        if f <= f1:
+            u = fx.smooth(f, f0, f1 - f0)
+            return z0 * (1.0 - u) + z1 * u
+    return ZKEYS[-1][1]
+
+
+def _ball(stage, name, centre, radii, material):
+    rings, segs = 8, 16
+    verts = [(0.0, 0.0, radii[2])]
+    for j in range(1, rings):
+        phi = math.pi * j / rings
+        for i in range(segs):
+            th = 2 * math.pi * i / segs
+            verts.append((radii[0] * math.sin(phi) * math.cos(th), radii[1] * math.sin(phi) * math.sin(th), radii[2] * math.cos(phi)))
+    verts.append((0.0, 0.0, -radii[2]))
+    bot = len(verts) - 1
+    tris = []
+    for i in range(segs):
+        tris.append([0, 1 + (i + 1) % segs, 1 + i])
+    for j in range(1, rings - 1):
+        a0 = 1 + (j - 1) * segs
+        b0 = 1 + j * segs
+        for i in range(segs):
+            ni = (i + 1) % segs
+            tris.append([a0 + i, b0 + ni, b0 + i]); tris.append([a0 + i, a0 + ni, b0 + ni])
+    lb = 1 + (rings - 2) * segs
+    for i in range(segs):
+        tris.append([bot, lb + i, lb + (i + 1) % segs])
+    obj = stage.shape(name, np.array(verts, float), np.array(tris), material=material)
+    obj.location = centre
+    obj.visible_shadow = False
+    return obj
 
 
 def camera(t):
-    """Placeholder camera (stub pass): a plain wide view of the set middle. The act
-    file's Framing/Camera prose replaces this in the sequence pass.
-    """
-    return dict(at=(0.0, -8.0, 2.0), look=(0.0, 0.0, 1.0), lens=35.0)
+    f = t * 24.0
+    z = _rise_z(f)
+    follow = fx.smooth(f, 150, 210)
+    look_low = RING_C + np.array([0.0, 0.0, -0.3])
+    look_high = np.array([0.7, 2.4, z + 1.35])
+    look = look_low * (1.0 - follow) + look_high * follow
+    return dict(at=(3.6, -3.6, 2.2), look=tuple(look), lens=35.0, blur=0.32)
 
+
+def dress(stage):
+    kept = stage.kept
+    for o in list(stage.scene.objects):
+        n = o.name.lower()
+        if any(s in n for s in ("airlock", "chamber", "iris_ring", "blade", "steps", "locker",
+                                "bracket", "button", "gauge", "plan_board", "door")):
+            o.hide_render = o.hide_viewport = True
+    kept["seed"] = props.capsule(stage)
+    kept["helmet_rig"] = props.helmet(stage)
+    steel = stage.paint("s104_steel", "#5d6269", rough=0.42, metal=0.85)
+    _ball(stage, "s104_deck", (0.0, 1.84, -0.07), (2.4, 2.4, 0.07), steel)
+    pts = [(RING_C[0] + 1.05 * math.cos(a), RING_C[1] + 1.05 * math.sin(a), RING_C[2]) for a in np.linspace(0, 2 * math.pi, 25)]
+    cs, ts = props._tube(pts, 0.13, around=10)
+    stage.shape("s104_ring", cs, ts, material=steel)
+    from .pebble_seed_jars import _box
+    for i in range(8):
+        th = math.radians(45.0 * i + 22.0)
+        vane = _box(stage, "s104_vane%d" % i, (0.0, 0.0, 0.0), (1.12, 0.05, 0.42), steel)
+        vane.location = (RING_C[0] + 0.80 * math.cos(th), RING_C[1] + 0.80 * math.sin(th), RING_C[2])
+        vane.rotation_euler = (0.0, 0.0, th + 0.42)
+    for i in range(4):
+        th = math.radians(90.0 * i + 45.0)
+        strut = _box(stage, "s104_strut%d" % i, (0.0, 0.0, 0.0), (0.12, 0.12, 1.95), steel)
+        strut.location = (RING_C[0] + 0.85 * math.cos(th), RING_C[1] + 0.85 * math.sin(th), 0.95)
+        strut.rotation_euler = (math.radians(24.0) * math.sin(th), -math.radians(24.0) * math.cos(th), 0.0)
+    moonm = stage.paint("s104_moon", "#8f959c", rough=1.0)
+    stage.mottle(moonm, "#767c84", scale=6.0, detail=5, bump=0.15, sharp=0.3)
+    moon = _ball(stage, "s104_moonplain", (0.0, 15.0, -20.0), (90.0, 90.0, 2.0), moonm)
+    moon.visible_shadow = False
+    _ball(stage, "s104_crown", (-26.0, 52.0, -36.0), (38.0, 38.0, 20.0),
+          stage.paint("s104_crownm", "#2b2e34", rough=0.7, metal=0.3))
+    starm = props._chalky(stage.paint("s104_starm", "#e8f2ff", rough=1.0), "#e8f2ff", glow=0.8, see=0.95)
+    rng = np.random.default_rng(4)
+    pts, sizes = [], []
+    for i in range(160):
+        th = rng.uniform(0, 2 * math.pi)
+        ph = rng.uniform(0.05, 1.35)
+        r = rng.uniform(55.0, 85.0)
+        pts.append((r * math.sin(ph) * math.cos(th), 1.84 + r * math.sin(ph) * math.sin(th), r * math.cos(ph)))
+        sizes.append(rng.uniform(0.05, 0.17))
+    kept["stars"] = props._motes(stage, "s104_stars", np.array(pts, float), np.array(sizes, float), material=starm, round_=True)
+    kept["dust"] = []
+    dustm = props._chalky(stage.paint("s104_dustm", "#c9ccd2", rough=1.0), "#c9ccd2", see=0.7, soft=True)
+    for i in range(6):
+        kept["dust"].append(_ball(stage, "s104_dust%d" % i, (0.0, 0.0, -60.0), (0.045, 0.045, 0.045), dustm))
+    kept["frostbits"] = []
+    for i in range(8):
+        kept["frostbits"].append(_ball(stage, "s104_frost%d" % i, (0.0, 0.0, -60.0), (0.04, 0.04, 0.04), dustm))
+
+
+def act(t):
+    f = t * 24.0
+    z = _rise_z(f)
+    drift = fx.smooth(f, 180, 300)
+    at = np.array([0.75 * drift, 1.84 + 0.7 * drift, z])
+    heading = moves.turned(180.0, 300.0, fx.smooth(f, 240, 60))
+    pose = dict(moves.alive(t, seed=104), at=tuple(at), heading=heading)
+    pose["arm_r"] = mf.arm(*props.ARMS["chest"]["arm_r"])  # clutching the green glow to his chest
+    pose["arm_l"] = mf.arm(*props.ARMS["chest"]["arm_l"])
+    push = 1.0 - fx.smooth(f, 60, 60)
+    pose["foot_l"] = (0.0, 26.0 * push, -30.0 * push, 40.0 * push, 0.0)  # trailing foot still pushing at f0
+    pose["head_nod"] = pose.get("head_nod", 0.0) - 6.0 - 14.0 * fx.smooth(f, 300, 120)
+    pose["breath"] = 0.5 + 0.5 * math.sin(2.0 * math.pi * t / 2.4)
+    pose["mouth"] = 0.08
+    pose["eyes"] = mf.lids(0.10, 0.03)
+    return pose
+
+
+def tick(stage, t):
+    kept = stage.kept
+    f = t * 24.0
+    seed = kept["seed"]
+    props.carry(stage, seed, "chest", t)
+    props.glow(stage, seed, 1.6)
+    props.wear(stage, kept["helmet_rig"], on=1.0, t=t)
+    for i, d in enumerate(kept["dust"]):
+        u = (f - 62.0 - i * 6.0) / 55.0
+        if 0.0 <= u <= 1.0:
+            d.location = (-0.35 + 0.14 * i, 1.6 + 0.09 * (i % 3), 0.06 - 1.1 * u)
+            d.scale = (1.0 - 0.4 * u,) * 3
+        else:
+            d.scale = (0.001, 0.001, 0.001)
+    for i, d in enumerate(kept["frostbits"]):
+        u = ((f + i * 23.0) % 200.0) / 200.0
+        if f < 330.0:
+            ang = i * 2.1
+            d.location = (0.95 * math.cos(ang), 1.84 + 0.95 * math.sin(ang), 1.75 - 0.8 * u)
+            d.scale = (1.0, 1.0, 1.0)
+        else:
+            d.scale = (0.001, 0.001, 0.001)

@@ -1,17 +1,187 @@
-"""S103 iris_open_total_silence - stub generated from the act file; real performance to be authored in its sequence pass.
+"""Iris open, total silence: eight blades grind open, gauge falls to zero, final air
+plume rushes out, then at f210 every external sound drops dead; ninety frames of stillness,
+then one slow breath inside the helmet.
 
-Act file: act5_airlock_leap_and_home.md. Set tag airlock_chamber (set module airlock), palette green, frost, red, black, starlight. Transition: ['cut', None, 'S104'].
-"""
+S103. Low angle from beside his boots, 28mm looking up at the overhead iris (airlock set;
+night-sky disc with stars just above the blades so the aperture opens onto hard stars)."""
+import math
+
+import numpy as np
+
+from kit import fx
+from kit.panda import mf
+
+from .. import moves, props
+from .pebble_seed_jars import _box
 
 FRAMES = 420
 SET = "airlock"
-CUES = {"iris_grind_open": 1.250, "dome_air_zero": 5.000, "final_air_plume": 6.250, "total_silence": 8.750, "solitary_breath_returns": 12.500}
-STILLS = (1.25, 5.00, 6.25, 8.75, 12.50,)
+CUES = {"iris_grind_open": 1.25, "dome_air_zero": 5.0, "final_air_plume": 6.25, "total_silence": 8.75, "solitary_breath_returns": 12.5}
+STILLS = (0.50, 1.25, 5.00, 6.25, 8.75, 12.50, 17.46)
+
+IRIS_C = np.array([0.0, 1.84, 1.9])
+GAUGE_AT = np.array([2.40, 1.3, 2.3])
+
+
+def _ball(stage, name, centre, radii, material):
+    rings, segs = 8, 16
+    verts = [(0.0, 0.0, radii[2])]
+    for j in range(1, rings):
+        phi = math.pi * j / rings
+        for i in range(segs):
+            th = 2 * math.pi * i / segs
+            verts.append((radii[0] * math.sin(phi) * math.cos(th), radii[1] * math.sin(phi) * math.sin(th), radii[2] * math.cos(phi)))
+    verts.append((0.0, 0.0, -radii[2]))
+    bot = len(verts) - 1
+    tris = []
+    for i in range(segs):
+        tris.append([0, 1 + (i + 1) % segs, 1 + i])
+    for j in range(1, rings - 1):
+        a0 = 1 + (j - 1) * segs
+        b0 = 1 + j * segs
+        for i in range(segs):
+            ni = (i + 1) % segs
+            tris.append([a0 + i, b0 + ni, b0 + i]); tris.append([a0 + i, a0 + ni, b0 + ni])
+    lb = 1 + (rings - 2) * segs
+    for i in range(segs):
+        tris.append([bot, lb + i, lb + (i + 1) % segs])
+    obj = stage.shape(name, np.array(verts, float), np.array(tris), material=material)
+    obj.location = centre
+    obj.visible_shadow = False
+    return obj
+
+
+def _gauge_value(f):
+    return 3.0 - 1.0 * fx.smooth(f, 45, 55) - 1.0 * fx.smooth(f, 95, 30) - 1.0 * fx.smooth(f, 118, 16)
 
 
 def camera(t):
-    """Placeholder camera (stub pass): a plain wide view of the set middle. The act
-    file's Framing/Camera prose replaces this in the sequence pass.
-    """
-    return dict(at=(0.0, -8.0, 2.0), look=(0.0, 0.0, 1.0), lens=35.0)
+    return dict(at=(1.5, -1.3, 0.35), look=(-0.1, 1.84, 1.75), lens=28.0, blur=0.25)  # mid (at+0.6) inside frustum (checker seen)
 
+
+def dress(stage):
+    kept = stage.kept
+    kept["seed"] = props.capsule(stage)
+    kept["helmet_rig"] = props.helmet(stage)
+    from mathutils import Vector as _V
+    kept["blades"] = []
+    for o in list(stage.scene.objects):
+        if o.name.lower().startswith("blade"):
+            try:
+                d = o.rotation_euler.to_matrix() @ _V((1.0, 0.0, 0.0))
+            except Exception:
+                d = _V((1.0, 0.0, 0.0))
+            kept["blades"].append((o, tuple(o.location), (d.x, d.y, d.z), float(o.rotation_euler.z)))
+    blackm = stage.paint("s103_sky", "#020306", rough=1.0)
+    sky = _ball(stage, "s103_skydisc", (0.0, 1.9, 3.32), (2.45, 2.45, 0.04), blackm)
+    sky.visible_shadow = False
+    starm = props._chalky(stage.paint("s103_starm", "#e8f2ff", rough=1.0), "#e8f2ff", glow=0.7, see=0.95)
+    rng = np.random.default_rng(3)
+    for i in range(46):
+        a = rng.uniform(0, 2 * math.pi)
+        r = 1.25 * math.sqrt(rng.uniform(0.02, 1.0))
+        s = rng.uniform(0.012, 0.032)
+        _ball(stage, "s103_star%d" % i, (r * math.cos(a), 1.9 + r * math.sin(a), 3.27), (s, s, s * 0.4), starm)
+    kept["frostbits"] = []
+    frostm = props._chalky(stage.paint("s103_frostm", "#dff2fa", rough=1.0), "#dff2fa", see=0.8, soft=True)
+    for i in range(10):
+        kept["frostbits"].append(_box(stage, "s103_frost%d" % i, (0.0, 0.0, -60.0), (0.045, 0.045, 0.045), frostm))
+    kept["plume"] = _ball(stage, "s103_plume", (0.0, 1.55, 0.9), (0.35, 0.35, 0.5),
+                          props._chalky(stage.paint("s103_plumem", "#eef4fa", rough=1.0), "#eef4fa", see=0.55, soft=True))
+    kept["streaks"] = []
+    for i in range(4):
+        kept["streaks"].append(_box(stage, "s103_streak%d" % i, (0.0, 0.0, -60.0), (0.07, 0.07, 1.5), kept["plume"].data.materials[0]))
+    steel = stage.paint("s103_steel", "#5a5f66", rough=0.4, metal=0.85)
+    _ball(stage, "s103_gaugerim", tuple(GAUGE_AT + np.array([0.03, 0.0, 0.0])), (0.05, 0.28, 0.28), steel)
+    _ball(stage, "s103_gaugeface", tuple(GAUGE_AT), (0.045, 0.24, 0.24),
+          stage.paint("s103_gaugem", "#e0e1dc", rough=0.3))
+    kept["needle"] = _box(stage, "s103_needle", (0.0, 0.0, 0.0), (0.015, 0.026, 0.17),
+                          stage.paint("s103_needlem", "#c8302a", rough=0.4))
+    kept["alarmmat"] = stage.glow("s103_alarm", "#ff3524", 1.0, lights=False)
+    _ball(stage, "s103_alarmball", (-2.38, 1.2, 2.3), (0.05, 0.10, 0.10), kept["alarmmat"])
+    kept["alarm"] = stage.lamp(at=(-2.2, 1.2, 2.3), strength=7, colour="#ff2a20", size=0.3, name="s103_red")
+    kept["fog"] = _ball(stage, "s101_fog103", (0.0, 0.0, -60.0), (0.17, 0.04, 0.145),
+                        props._chalky(stage.paint("s103_fogm", "#dfeaf2", rough=1.0), "#dfeaf2", see=0.45, soft=True))
+
+
+def act(t):
+    f = t * 24.0
+    brace = mf.bump(f, 150, 60)
+    pose = dict(moves.alive(t, seed=103), at=(0.0, 1.5, 0.0), heading=200.0)
+    pose["arm_r"] = mf.arm(*props.ARMS["chest"]["arm_r"])
+    pose["arm_l"] = mf.arm(*props.ARMS["chest"]["arm_l"])
+    pose["head_nod"] = pose.get("head_nod", 0.0) - 18.0  # looking up through the iris
+    pose["crouch"] = pose.get("crouch", 0.0) + 7.0 * brace
+    pose["ears"] = ((-30.0 * brace, 4.0), (-30.0 * brace, 4.0))  # flattened tight inside the glass to brace
+    pose["breath"] = 0.5 + 0.5 * math.sin(2.0 * math.pi * t / 2.4)
+    pose["mouth"] = 0.06
+    pose["eyes"] = mf.lids(0.12, 0.03)
+    return pose
+
+
+def tick(stage, t):
+    kept = stage.kept
+    f = t * 24.0
+    seed = kept["seed"]
+    props.carry(stage, seed, "chest", t)
+    props.glow(stage, seed, 1.4)
+    props.wear(stage, kept["helmet_rig"], on=1.0, t=t)
+    openk = fx.smooth(f, 10, 140)
+    for o, rest, d, rz in kept["blades"]:
+        o.location = (rest[0] + d[0] * openk * 0.52, rest[1] + d[1] * openk * 0.52, rest[2] + d[2] * openk * 0.52)
+        o.rotation_euler = (o.rotation_euler.x, o.rotation_euler.y, rz + openk * 0.35)
+    sky = stage.scene.objects.get("s103_skydisc")
+    if sky is not None:
+        sky.scale = (1.0, 1.0, 1.0)
+    v = _gauge_value(f)
+    a = math.radians(55.0 - (3.0 - v) * (110.0 / 3.0))
+    kept["needle"].location = tuple(GAUGE_AT + np.array([-0.055, math.sin(a) * 0.085, math.cos(a) * 0.085]))
+    kept["needle"].rotation_euler = (-a, 0.0, 0.0)
+    pulse = 0.5 + 0.5 * math.sin(f * 0.35)
+    stage.glows(kept["alarmmat"], 0.35 + 1.1 * pulse)  # keeps pulsing, silently, after f210
+    try:
+        kept["alarm"].data.energy = 3.0 + 6.0 * pulse
+    except Exception:
+        pass
+    for i, bit in enumerate(kept["frostbits"]):
+        if f < 210.0:
+            u = ((f + i * 17.0) % 90.0) / 90.0
+            ang = i * 2.4
+            bit.location = (0.85 * math.cos(ang), 1.84 + 0.85 * math.sin(ang), 1.88 - 1.45 * u)
+            bit.scale = (1.0, 1.0, 1.0)
+        elif f < 300.0:
+            bit.scale = (0.001, 0.001, 0.001)
+        else:  # frost crystals disperse into vacuum like disappearing sparks
+            u = (f - 300.0) / 110.0
+            ang = i * 2.4 + u * 0.8
+            rr = 0.3 + 1.5 * u
+            bit.location = (rr * math.cos(ang), 1.84 + rr * math.sin(ang), 2.0 + 0.9 * u)
+            s = max(0.02, 1.0 - u)
+            bit.scale = (s, s, s)
+    plume = kept["plume"]
+    if 150.0 <= f < 210.0:
+        u = fx.smooth(f, 150, 58)
+        plume.location = (0.05 * u, 1.55 + 0.3 * u, 0.9 + 1.5 * u)
+        s = 0.4 + 2.9 * u
+        plume.scale = (s, s, s)
+    else:
+        plume.scale = (0.001, 0.001, 0.001)  # flashes away instantly at total silence
+    for i, st in enumerate(kept["streaks"]):
+        if 150.0 <= f < 210.0:
+            u = fx.smooth(f, 150, 58)
+            ang = i * 1.7 + 0.4
+            st.location = (0.55 * math.cos(ang) * (0.4 + u), 1.55 + 0.45 * math.sin(ang) * (0.4 + u), 0.8 + 1.7 * u)
+            st.rotation_euler = (0.5 * math.sin(ang), 0.5 * math.cos(ang), 0.0)
+            st.scale = (1.0, 1.0, 0.5 + 1.8 * u)
+        else:
+            st.scale = (0.001, 0.001, 0.001)
+    try:
+        head = props._np(stage.socket("head"))
+        fog = kept["fog"]
+        fog.location = tuple((head @ np.array([0.0, -0.155, 0.02, 1.0]))[:3])
+        from mathutils import Matrix as _Mx
+        fog.rotation_euler = tuple(_Mx(head[:3, :3].tolist()).to_euler())
+        fs = (0.4 + 0.6 * (0.5 + 0.5 * math.sin(2.0 * math.pi * t / 2.4))) * fx.smooth(f, 300, 40)
+        fog.scale = (max(fs, 0.001), max(fs, 0.001), max(fs, 0.001))
+    except Exception:
+        pass

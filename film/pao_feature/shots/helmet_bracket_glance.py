@@ -1,17 +1,101 @@
-"""S098 helmet_bracket_glance - stub generated from the act file; real performance to be authored in its sequence pass.
+"""Helmet bracket glance: lands on the deck, steadies at the locker, reads the plan
+drawing, follows the dotted line to the ring bracket and crosses to the PAO helmet.
 
-Act file: act5_airlock_leap_and_home.md. Set tag airlock_mouth (set module airlock), palette green, cyan, warm_cream, slate. Transition: ['cut', None, 'S099'].
-"""
+S098. Medium wide 35mm at his height, deep focus; locker (frame right in set geometry)
+with the plan pinned inside, bubble helmet hanging in its bracket (airlock set)."""
+import math
+
+import numpy as np
+
+from kit import acting, fx
+from kit.panda import mf
+
+from .. import moves, props, world
+from .. import pictures
 
 FRAMES = 330
 SET = "airlock"
-CUES = {"plan_flutter": 2.500, "helmet_lamp_wakes": 7.500, "ring_bracket_creak": 12.500}
-STILLS = (2.50, 7.50, 12.50,)
+CUES = {"plan_flutter": 2.5, "helmet_lamp_wakes": 7.5, "ring_bracket_creak": 12.5}
+STILLS = (0.50, 2.50, 5.00, 7.50, 10.00, 13.71)
+
+BRACKET_C = np.array([-1.8, 1.78, 2.25])
+PLAN_AT = np.array([1.55, 1.12, 1.72])
 
 
 def camera(t):
-    """Placeholder camera (stub pass): a plain wide view of the set middle. The act
-    file's Framing/Camera prose replaces this in the sequence pass.
-    """
-    return dict(at=(0.0, -8.0, 2.0), look=(0.0, 0.0, 1.0), lens=35.0)
+    f = t * 24.0
+    sway = 0.01 * math.sin(f * 0.21) * (1.0 - fx.smooth(f, 150, 60))
+    return dict(at=(0.1 + sway, -2.9, 1.32), look=(0.0, 1.2, 1.25), lens=35.0, blur=0.06)
 
+
+def dress(stage):
+    kept = stage.kept
+    kept["seed"] = props.capsule(stage)
+    kept["helmet_rig"] = props.helmet(stage)
+    rig = kept["helmet_rig"]
+    for key in ("pack", "hose"):
+        stage.hide(rig[key], True)
+    pic = stage.picture("s098_plan", pictures.made("plan"), tuple(PLAN_AT), wide=0.85)
+    kept["planpic"] = pic
+    kept["pic_rest"] = pic.rotation_euler.copy() if pic is not None else None
+    kept["cyamat"] = stage.glow("s098_cyanlamp", world.CYAN, 0.0, lights=False)
+    lamp_ball = stage.shape("s098_cyanball", np.zeros((3, 3)) + np.array([0.0, 0.0, -60.0]),
+                            np.array([[0, 1, 2]]), material=kept["cyamat"])
+    kept["cyanball"] = lamp_ball
+    kept["cyanlamp"] = stage.lamp(at=(-1.8, 1.45, 1.95), strength=0.0, colour=world.CYAN, size=0.2, name="s098_cyan")
+
+
+def act(t):
+    f = t * 24.0
+    cross = fx.smooth(f, 220, 59)
+    at = np.array([0.95, 1.05, 0.0]) * (1.0 - cross) + np.array([-1.35, 1.3, 0.0]) * cross
+    at = at + np.array([0.0, 0.0, 0.05 * mf.bump(f, 0, 18)])  # landing settle
+    heading = moves.turned(95.0, 240.0, fx.smooth(f, 108, 48))
+    heading = moves.turned(heading, 258.0, cross)
+    heading = moves.turned(heading, 223.0, fx.smooth(f, 280, 30))
+    pose = dict(moves.alive(t, seed=98), at=tuple(at), heading=heading)
+    walked = 2.31 * cross
+    pose.update(acting.waddle(walked))
+    pose["arm_r"] = mf.arm(*props.ARMS["chest"]["arm_r"])  # right paw pressed to the seed throughout
+    reach = fx.smooth(f, 280, 24)
+    if reach > 0.01:
+        pose["arm_l"] = mf.mix(mf.arm(8.0, 10.0, 12.0, 10.0, 0.0), mf.arm(85.0, -15.0, 10.0, 10.0, 0.0), reach)
+    else:
+        pose["arm_l"] = mf.arm(8.0, 10.0, 12.0, 10.0, 0.0)
+    glance = fx.smooth(f, 50, 30) * (1.0 - fx.smooth(f, 100, 25))
+    follow = fx.smooth(f, 105, 45) * (1.0 - fx.smooth(f, 215, 30))
+    pose["head_yaw"] = pose.get("head_yaw", 0.0) + 20.0 * glance - 30.0 * follow + 8.0 * reach
+    pose["head_nod"] = pose.get("head_nod", 0.0) - 16.0 * glance - 22.0 * follow - 20.0 * reach
+    pose["head_tilt"] = pose.get("head_tilt", 0.0) + 10.0 * reach * (1.0 - fx.smooth(f, 310, 18))
+    pose["breath"] = 0.5 + 0.5 * math.sin(2.0 * math.pi * t / 1.6)
+    pose["mouth"] = 0.18 + 0.12 * math.sin(2.0 * math.pi * t / 1.6)
+    return pose
+
+
+def tick(stage, t):
+    kept = stage.kept
+    f = t * 24.0
+    seed = kept["seed"]
+    props.carry(stage, seed, "chest", t)
+    props.glow(stage, seed, 1.3)
+    from mathutils import Matrix as _Mx, Euler as _Eu
+    rig = kept["helmet_rig"]
+    rock = 0.035 * math.sin(t * 1.9) * (1.0 - 0.6 * fx.smooth(f, 220, 80))
+    m = _Mx.Translation(tuple(BRACKET_C)) @ _Eu((rock, 0.0, 0.5 * rock)).to_matrix().to_4x4()
+    rig["helmet"].matrix_world = m
+    for key in ("pack", "hose"):
+        stage.hide(rig[key], True)
+    wake = fx.smooth(f, 180, 25)
+    stage.glows(kept["cyamat"], 2.4 * wake * (0.55 + 0.45 * math.sin(t * 4.2)))
+    try:
+        kept["cyanlamp"].data.energy = 5.0 * wake
+        kept["cyanlamp"].location = tuple(BRACKET_C + np.array([0.0, -0.33, -0.3]))
+    except Exception:
+        pass
+    kept["cyanball"].location = tuple(BRACKET_C + np.array([0.0, -0.1, -0.31]))
+    kept["cyanball"].visible_shadow = False
+    pic = kept.get("planpic")
+    if pic is not None and kept.get("pic_rest") is not None:
+        r0 = kept["pic_rest"]
+        fl = 0.5 + 0.5 * math.sin(t * 3.1)
+        pic.rotation_euler = (r0.x + 0.035 * fl, r0.y, r0.z + 0.02 * math.sin(t * 2.3))
