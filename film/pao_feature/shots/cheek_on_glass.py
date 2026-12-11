@@ -54,9 +54,9 @@ def _ball(stage, name, centre, radii, material):
 def camera(t):
     """Very slow ten-degree orbit, then absolutely still."""
     f = t * 24.0
-    centre = CAP_T + np.array([0.02, 0.03, 0.26])  # z=0.92: span fits bowed head top + jar bottom  # lower: curved glass solid in lower third
+    centre = CAP_T + np.array([0.02, 0.03, 0.12])  # z=0.78: puts curved glass + seed in lower third (NEON verified)
     base_ang = math.atan2(FWD[1], FWD[0]) + math.radians(-5.0 + 10.0 * fx.smooth(f, 0, 155))
-    r = 1.55  # wide enough for head (top ~1.29) + jar (bottom ~0.55) in one 50mm frame  # pulled back: bowed face + capsule at chest both in frame
+    r = 1.90  # 50mm span: cap_z [0.39,1.17], pao_z [0.32,1.24] - full bowed head + jar/seed (NEON verified)
     at = centre + np.array([r * math.cos(base_ang), r * math.sin(base_ang), 0.12])  # level camera: no downward table slice
     return dict(at=tuple(at), look=tuple(centre), lens=50.0, blur=0.4)
 
