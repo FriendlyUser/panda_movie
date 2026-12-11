@@ -62,7 +62,7 @@ def camera(t):
     drop = fx.smooth(f, 48, 5) * 0.35 * math.exp(-max(0.0, f - 48) / 22.0) * math.cos(max(0.0, f - 48) * 1.1) if f >= 48 else 0.0
     shake = 0.05 * math.sin(f * 0.9) * fx.smooth(f, 48, 20) + 0.02 * math.sin(f * 0.6)
     cam = pao + np.array([2.4, -3.8, -1.1 + drop + shake])
-    look = pao + np.array([-0.4, 0.0, -0.35])  # wider/lower: tumbling plank + splinters in frame
+    look = pao + np.array([-0.4, 0.0, 0.10 - 0.45 * fx.smooth(f, 48, 40)])  # headroom early (crown clears top), easing down to the drop
     return dict(at=tuple(cam), look=tuple(look), lens=35.0, blur=0.4)
 
 
@@ -71,7 +71,8 @@ def dress(stage):
     p58 = np.array(domeset.bridge(0.67)["at"], float)
     # Kibo's dry-rotted replacement plank (rectangular, darker grain) spanning the gap's east edge + single knot
     from .pebble_seed_jars import _box
-    plank = _box(stage, "s078_plank", p58 + np.array([0.0, 0.0, 0.02]), (0.34, 1.24, 0.045), stage.paint("s078_plankm", "#8a6f4d", rough=1.0))  # brighter dry wood: reads against starfield
+    plank = _box(stage, "s078_plank", (0.0, 0.0, 0.0), (0.34, 1.24, 0.045), stage.paint("s078_plankm", "#8a6f4d", rough=1.0))  # _box bakes centre into verts: build at origin, place after
+    plank.location = tuple(p58 + np.array([0.0, 0.0, 0.02]))  # brighter dry wood: reads against starfield
     kept["plank"] = plank
     kept["plank_home"] = np.array(plank.location)
     knot_pts = [(0.09 * math.cos(a), 0.09 * math.sin(a), 0.02 * math.sin(a * 2)) for a in np.linspace(0, 2 * math.pi, 13)]
@@ -81,7 +82,8 @@ def dress(stage):
     knot.visible_shadow = False
     kept["knot"] = knot
     # loose slat that swings and knocks his knee late in the shot
-    slat = _box(stage, "s078_slat", p58 + np.array([1.05, 0.45, -0.25]), (0.30, 1.1, 0.04), stage.paint("s078_slatm", "#5d4b38", rough=1.0))
+    slat = _box(stage, "s078_slat", (0.0, 0.0, 0.0), (0.30, 1.1, 0.04), stage.paint("s078_slatm", "#5d4b38", rough=1.0))
+    slat.location = tuple(p58 + np.array([1.05, 0.45, -0.25]))
     kept["slat"] = slat
     kept["splinters"] = fx.burst(16, 79, tuple(p58 + np.array([0.3, 0.0, 0.15])), speed=0.5, up=0.3, spread=(0.3, 0.3, 0.2), life=(0.8, 1.6), size=(0.04, 0.10))
     kept["splinter_mat"] = stage.paint("s078_splinterm", "#9a7c55", rough=1.0)

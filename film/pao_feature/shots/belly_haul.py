@@ -67,16 +67,17 @@ def camera(t):
     f = t * 24.0
     pao, _h = _pos(f)
     settle = fx.smooth(f, 324, 60)
-    cam = pao + np.array([0.6, -3.1, 0.85]) + np.array([1.2, 1.9, 1.1]) * fx.smooth(f, 250, 60) + np.array([0.0, -0.9, 0.5]) * settle  # INSIDE the porch rail for the roll
+    cam = pao + np.array([0.6, -3.1, 0.85]) + np.array([1.2, 3.4, 1.1]) * fx.smooth(f, 250, 60) + np.array([0.0, 0.0, 0.5]) * settle  # genuinely INSIDE the porch rail; settle lifts only
     look = pao + np.array([0.0, 0.0, 0.45])
     return dict(at=tuple(cam), look=tuple(look), lens=35.0, blur=0.4)
 
 
 def dress(stage):
     kept = stage.kept
-    p70, _h = _at70 = (np.array(domeset.bridge(0.93)["at"], float), -88.5)  # slat behind his f204 position
+    p70, _h = _at70 = (np.array(domeset.bridge(0.88)["at"], float), -88.5)  # slat BEHIND him (+x east, s smaller) at f204
     from .pebble_seed_jars import _box
-    slat = _box(stage, "s079_slat", p70 + np.array([-0.7, 0.0, -0.05]), (0.30, 1.15, 0.04), stage.paint("s079_slatm", "#54402e", rough=1.0))
+    slat = _box(stage, "s079_slat", (0.0, 0.0, 0.0), (0.30, 1.15, 0.04), stage.paint("s079_slatm", "#54402e", rough=1.0))  # _box bakes centre: build at origin
+    slat.location = tuple(p70 + np.array([0.0, 0.0, -0.02]))
     kept["slat"] = slat
     kept["slat_home"] = np.array(slat.location)
     kept["dust"] = fx.burst(16, 80, tuple(PORCH + np.array([0.0, 0.0, 0.4])), speed=0.35, up=0.3, spread=(0.5, 0.4, 0.3), life=(1.0, 2.0), size=(0.04, 0.10))

@@ -52,14 +52,14 @@ def dress(stage):
 def act(t):
     """Slumped panting, breath slows, brow wipe, watches reflection, rises, both paws shove the door, steps through into gold."""
     f = t * 24.0
-    if f < 288:
-        pose = dict(mf.sitting(), **moves.alive(t, seed=80), at=SIT_AT)
+    if f < 255:
+        pose = dict(mf.sitting(), **moves.alive(t, seed=80), at=SIT_AT)  # branch split AT rise start: continuous (no f288 teleport)
         pose.pop("yaw", None)
         pose["heading"] = 160.0  # true profile from this camera (85deg off axis), face toward door/window side
         slump = fx.smooth(f, 0, 40)
         pose["bow"] = pose.get("bow", 0.0) + 12.0 * slump
         pose["head_nod"] = pose.get("head_nod", 0.0) + 18.0 * slump - 16.0 * fx.smooth(f, 72, 60)
-        pose["head_yaw"] = -28.0 * fx.smooth(f, 168, 60)  # notices his warm reflection in the round window
+        pose["head_yaw"] = -28.0 * fx.smooth(f, 168, 60) * (1.0 - fx.smooth(f, 235, 25))  # reflection glance, faded out before the rise branch
         wipe = mf.bump(f, 168, 40)
         pose["arm_r"] = mf.mix(pose.get("arm_r", mf.arm(8, 10, 0, 10)), mf.arm(85, 25, 35, 26), wipe)  # wipes his brow
         pose["breath"] = 0.5 + 0.5 * math.sin(2 * math.pi * t / (1.6 + 1.8 * fx.smooth(f, 72, 150)))
@@ -71,12 +71,12 @@ def act(t):
     pose["heading"] = moves.turned(160.0, 182.0, rise)
     sit_crouch = pose.get("crouch", 0.0)
     pose["crouch"] = sit_crouch * (1.0 - rise)
-    push = fx.smooth(f, 285, 35)  # paws ON the door by the f300 cue
-    at = np.array(SIT_AT) * (1.0 - fx.smooth(f, 255, 95)) + np.array(DOOR_AT) * fx.smooth(f, 255, 95)
+    push = fx.smooth(f, 275, 25)  # full press by the f300 cue  # paws ON the door by the f300 cue
+    at = np.array(SIT_AT) * (1.0 - fx.smooth(f, 255, 50)) + np.array(DOOR_AT) * fx.smooth(f, 255, 50)  # centred on the leaf by f300
     pose["at"] = tuple(at)
     pose["arm_l"] = mf.mix(pose.get("arm_l", mf.arm(8, 10, 0, 10)), mf.arm(20, 62, 8, 22), push)  # tucked forward ONTO the leaf, no T-splay
     pose["arm_r"] = mf.mix(pose.get("arm_r", mf.arm(8, 10, 0, 10)), mf.arm(20, 62, 8, 22), push)
-    pose["bow"] = 14.0 * push
+    pose["bow"] = 14.0 * push + 12.0 * (1.0 - rise)  # carry the slump bow across the branch (continuous)
     step = fx.smooth(f, 408, 72)
     pose["at"] = tuple(np.array(pose["at"]) * (1.0 - step) + np.array(INSIDE_AT) * step)
     pose["breath"] = 0.5 + 0.5 * math.sin(2 * math.pi * t / 3.4)
