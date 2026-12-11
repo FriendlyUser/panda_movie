@@ -22,14 +22,13 @@ PAO_AT = np.array([-9.3, -18.4, terrain.ground(-9.3, -18.4)])
 
 
 def _stalk_piece(stage, name, base, length, mat, ring_mat):
-    top = base + np.array([0.0, 0.0, length])
-    pts = [tuple((top - base) * (i / 10.0)) for i in range(11)]
+    pts = [(0.0, 0.0, -length * 0.5 + length * (i / 10.0)) for i in range(11)]  # centred on base: -L/2..+L/2
     cs, ts = props._tube(pts, 0.055, around=8)
     o = stage.shape(name, cs, ts, material=mat)
     o.location = tuple(base)
     o.visible_shadow = False
     for k in range(1, 4):
-        c = (top - base) * (k / 4.0)
+        c = np.array([0.0, 0.0, -length * 0.5 + length * (k / 4.0)])
         rp = [(c[0] + 0.068 * math.cos(a), c[1] + 0.068 * math.sin(a), c[2]) for a in np.linspace(0, 2 * math.pi, 10)]
         cs2, ts2 = props._tube(rp, 0.016, around=6)
         r = stage.shape(name + "_ring%d" % k, cs2, ts2, material=ring_mat)
@@ -78,13 +77,13 @@ def act(t):
     high = mf.bump(f, 114, 16)
     pose["arm_r"] = mf.mix(pose["arm_r"], mf.arm(85, 25, 10, 18), high)  # releases
     catch = mf.bump(f, 180, 16)
-    pose["arm_l"] = mf.mix(pose["arm_l"], mf.arm(60, 35, 18, 22), catch)  # caught smoothly in both paws
-    pose["arm_r"] = mf.mix(pose["arm_r"], mf.arm(60, 35, 18, 22), catch)
+    pose["arm_l"] = mf.mix(pose["arm_l"], mf.arm(55, 45, 28, 26), catch)  # caught smoothly in both paws
+    pose["arm_r"] = mf.mix(pose["arm_r"], mf.arm(55, 45, 28, 26), catch)
     pose["head_nod"] = -20.0 * mf.bump(f, 150, 40)  # eyes follow the high throw
     hug = fx.smooth(f, 211, 20)
-    pose["arm_l"] = mf.mix(pose["arm_l"], mf.arm(25, 55, -20, 28), hug)  # hugs the stalk to his chest
-    pose["arm_r"] = mf.mix(pose["arm_r"], mf.arm(25, 55, -20, 28), hug)
-    pose["eyes"] = mf.lids(0.55 * mf.bump(f, 218, 20), 0.0)  # happy curved eyes
+    pose["arm_l"] = mf.mix(pose["arm_l"], mf.arm(25, 55, 35, 28), hug)  # hugs the stalk to his chest (across INWARD)
+    pose["arm_r"] = mf.mix(pose["arm_r"], mf.arm(25, 55, 35, 28), hug)
+    pose["eyes"] = mf.lids(0.0, 0.9 * mf.bump(f, 218, 20))  # happy curved eyes: lower-lid smile (mf.HAPPY)
     if f > 211:
         pose["crouch"] = pose.get("crouch", 0.0) + 6.0 * math.sin((f - 211) * 0.6) * math.exp(-(f - 211) / 40.0)  # little bounce
     return pose
@@ -128,11 +127,11 @@ def tick(stage, t):
         piece.rotation_euler = ((f - 121) * 0.22, 0.0, 0.3)
     elif f < 211:
         pos = (pl + pr) * 0.5 + np.array([0.0, 0.0, 0.12 * math.exp(-(f - 181) / 12.0)])
-        piece.rotation_euler = (1.05, 0.0, 0.3)
+        piece.rotation_euler = (0.15, 1.45, 0.3)  # held across his chest, clear of face
     else:
-        chest = PAO_AT + np.array([0.05, -0.32, 1.05])
+        chest = PAO_AT + np.array([0.19, -0.30, 0.72])
         k = fx.smooth(f, 211, 20)
         pos = ((pl + pr) * 0.5) * (1.0 - k) + chest * k
-        piece.rotation_euler = (1.0, 0.0, 0.15)
+        piece.rotation_euler = (0.12, 1.5, 0.12)
     if pos is not None:
         piece.location = tuple(pos)

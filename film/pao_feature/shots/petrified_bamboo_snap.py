@@ -36,8 +36,9 @@ def _stalk(stage, name, base, top, mat, ring_mat, radius=0.055):
         rp = [(c[0] + (radius + 0.013) * math.cos(a), c[1] + (radius + 0.013) * math.sin(a), c[2]) for a in np.linspace(0, 2 * math.pi, 10)]
         cs2, ts2 = props._tube(rp, 0.016, around=6)
         r = stage.shape(name + "_ring%d" % k, cs2, ts2, material=ring_mat)
-        r.location = tuple(base)
         r.visible_shadow = False
+        r.parent = o
+        r.location = (0.0, 0.0, 0.0)
     return o
 
 
@@ -61,14 +62,15 @@ def dress(stage):
     bonem = stage.paint("s065_bonem", "#cfc8b4", rough=0.9)
     ringm = stage.paint("s065_ringm", "#a5a6a8", rough=0.95)
     _stalk(stage, "s065_stump", STUMP, STUMP + np.array([0.05, 0.03, 0.55]), bonem, ringm, radius=0.09)
-    lean_base = STUMP + np.array([-0.7, -0.5, 0.0])
-    lean_top = STUMP + np.array([-0.35, -0.25, 2.3])
+    lean_base = PAO_END + np.array([-0.55, 0.25, 0.0])  # within arm reach ahead of his heading-245 facing
+    lean_top = lean_base + np.array([-0.45, 0.35, 2.3])
     mid = lean_base + (lean_top - lean_base) * 0.52
     _stalk(stage, "s065_leanlow", lean_base, mid, bonem, ringm)
     kept["stalk_top"] = _stalk(stage, "s065_leantop", mid, lean_top, bonem, ringm)
     kept["top_home"] = np.array(mid)
     kept["top_mat"] = bonem
     kept["dust"] = fx.burst(18, 65, tuple(mid + np.array([0.0, 0.0, 0.4])), speed=0.15, up=-0.3, spread=(0.25, 0.25, 0.35), life=(1.4, 2.4), size=(0.06, 0.14))
+    kept["dust_origin"] = np.array(mid + np.array([0.0, 0.0, 0.4]))
     kept["dust_mat"] = props._chalky(stage.paint("s065_dustm", "#cfc8b8", rough=1.0), "#cfc8b8", see=0.5, soft=True)
 
 
@@ -82,11 +84,12 @@ def act(t):
         arrived = dict(moves.alive(t, seed=65), at=tuple(PAO_END), heading=moves.turned(245.0, 32.0, fx.smooth(f, 141, 30)), yaw=0.0)
         pose = acting.blend(pose, arrived, 1.0 - walking)
     grip = fx.smooth(f, 91, 25)
-    pose["arm_r"] = mf.mix(pose.get("arm_r", mf.arm(8, 10, 0, 10)), mf.arm(55, 45, 10, 20), grip * (1.0 - fx.smooth(f, 150, 30)))
+    pose["arm_r"] = mf.mix(pose.get("arm_r", mf.arm(8, 10, 0, 10)), mf.arm(35, 60, 30, 24), grip * (1.0 - fx.smooth(f, 150, 30)))
     triumph = fx.smooth(f, 126, 25)
     pose["arm_r"] = mf.mix(pose["arm_r"], mf.arm(70, 30, 15, 25), triumph)
     tap = mf.bump(f, 168, 42)
     pose["arm_r"] = mf.mix(pose["arm_r"], mf.arm(45, 40, 10, 24), tap * 0.8)  # taps it hollow and dry
+    pose["arm_l"] = mf.mix(pose.get("arm_l", mf.arm(8, 10, 0, 10)), mf.arm(45, 60, 45, 26), tap)  # left paw across to the held stalk
     pose["head_yaw"] = 14.0 * mf.bump(f, 150, 40)  # turns to us with it, triumphant
     shrug = fx.smooth(f, 251, 15) * (1.0 - fx.smooth(f, 275, 15))
     pose["arm_l"] = mf.mix(pose.get("arm_l", mf.arm(8, 10, 0, 10)), mf.arm(30, 10, -25, 15), shrug)
@@ -119,6 +122,11 @@ def tick(stage, t):
     if f >= 200:  # chalky dust falls from the broken stalk
         dtf = (t - 222 / 24.0) % 1.8
         places, there = fx.fly(kept["dust"], dtf, pull=fx.EARTH, floor=terrain.ground(-10.6, -19.4))
+        try:  # dust falls from the HELD stalk (palm_r), not the old break point
+            _palm = np.array(stage.socket("palm_r").translation, float)
+            places[there] = places[there] + (_palm - kept["dust_origin"])
+        except Exception:
+            pass
         if np.any(there):
             thing = props._motes(stage, "s065_dust", places[there],
                                  fx.fade(kept["dust"], dtf)[there] * fx.smooth(f, 214, 16) * (1.0 - fx.smooth(f, 280, 20)),

@@ -21,9 +21,9 @@ STILLS = (4.50, 6.00, 9.75, 11.00, 13.25,)
 
 STUMP = np.array([-10.2, -19.0, terrain.ground(-10.2, -19.0)])
 PAO_AT = np.array([-9.85, -18.1, terrain.ground(-9.85, -18.1)])
-DIG = np.array([-9.7, -17.35, terrain.ground(-9.7, -17.35)])
+DIG = np.array([-9.55, -17.55, terrain.ground(-9.55, -17.55)])  # NE of his hip, at his extended fore-paw, pad visible clear of body
 LANTERN = np.array(world.LANTERN, float)
-CABLE = [tuple(DIG + np.array([0.0, 0.0, 0.07])), (-6.8, -14.2, terrain.ground(-6.8, -14.2) + 0.07), (-4.2, -10.8, terrain.ground(-4.2, -10.8) + 0.07), (-1.9, -7.4, terrain.ground(-1.9, -7.4) + 0.07), (0.2, -4.8, terrain.ground(0.2, -4.8) + 0.15), (1.1, -4.3, 6.0), (1.8, -4.2, 13.0), (2.1, -4.1, 20.0), (1.9, -4.0, 27.0), (1.3, -3.9, 34.0), (0.7, -3.8, 40.0), tuple(LANTERN + np.array([0.0, 0.0, -0.4]))]
+CABLE = [tuple(DIG + np.array([0.0, 0.0, 0.03])), (-6.8, -14.2, terrain.ground(-6.8, -14.2) + 0.025), (-4.2, -10.8, terrain.ground(-4.2, -10.8) + 0.025), (-1.9, -7.4, terrain.ground(-1.9, -7.4) + 0.025), (0.2, -4.8, terrain.ground(0.2, -4.8) + 0.15), (1.1, -4.3, 6.0), (1.8, -4.2, 13.0), (2.1, -4.1, 20.0), (1.9, -4.0, 27.0), (1.3, -3.9, 34.0), (0.7, -3.8, 40.0), tuple(LANTERN + np.array([0.0, 0.0, -0.4]))]
 
 
 def _cable_pt(u):
@@ -57,8 +57,8 @@ def camera(t):
     """Close on the paw, then a fast tilt up following the pulse to the crown point."""
     f = t * 24.0
     k = fx.smooth(f, 150, 95)
-    at0 = DIG + np.array([1.15, -2.1, 0.75])
-    at1 = DIG + np.array([2.6, -4.6, 1.2])
+    at0 = DIG + np.array([1.3, -2.3, 0.8])
+    at1 = DIG + np.array([3.1, -4.6, 1.2])  # nudged east: stalk-free sightline to the lantern
     at = at0 * (1.0 - k) + at1 * k
     look0 = DIG + np.array([0.0, 0.0, 0.18])
     mid = np.array([1.2, -4.2, 18.0])
@@ -81,12 +81,22 @@ def dress(stage):
     _st = stage.shape("s071_stump", _cs, _ts, material=stage.paint("s071_stumpm", "#b3aa94", rough=0.95))
     _st.location = tuple(STUMP)
     _st.visible_shadow = False
-    sensor = stage.shape("s071_sensor", np.array([(0.20 * math.cos(a), 0.20 * math.sin(a), z) for z in (0.0, 0.05) for a in np.linspace(0, 2 * math.pi, 14, endpoint=False)], float), np.array([[i, (i + 1) % 14, i + 14] for i in range(14)] + [[i, i + 14, (i + 1) % 14 + 14] for i in range(14)]), material=stage.paint("s071_sensorm", "#2a2e33", rough=0.5, metal=0.6))
+    _rm = stage.paint("s071_stumprm", "#98907e", rough=0.95)
+    for _k in (1, 2):  # ringed like the grove stumps, parented so they stay on
+        _rp2 = [(0.165 * math.cos(a), 0.165 * math.sin(a), 0.14 + 0.17 * _k) for a in np.linspace(0, 2 * math.pi, 10)]
+        _rc2, _rt2 = props._tube(_rp2, 0.015, around=6)
+        _rg = stage.shape("s071_stumpring%d" % _k, _rc2, _rt2, material=_rm)
+        _rg.visible_shadow = False
+        _rg.parent = _st
+        _rg.location = (0.0, 0.0, 0.0)
+    sensor = stage.shape("s071_sensor", np.array([(0.20 * math.cos(a), 0.20 * math.sin(a), z) for z in (0.0, 0.05) for a in np.linspace(0, 2 * math.pi, 14, endpoint=False)], float), np.array([[i, (i + 1) % 14, i + 14] for i in range(14)] + [[(i + 1) % 14, (i + 1) % 14 + 14, i + 14] for i in range(14)]), material=stage.paint("s071_sensorm", "#2a2e33", rough=0.5, metal=0.6))
     sensor.location = tuple(DIG + np.array([0.0, 0.0, 0.03]))
     sensor.visible_shadow = False
     kept["sensor"] = sensor
     ring_m = stage.glow("s071_ringm", world.CYAN, 0.15, lights=False)
-    ring = stage.shape("s071_sring", np.array([(0.16 * math.cos(a), 0.16 * math.sin(a), 0.0) for a in np.linspace(0, 2 * math.pi, 18)], float), np.array([[i, (i + 1) % 18, (i + 2) % 18] for i in range(18)]), material=ring_m)
+    _rp = [(0.16 * math.cos(a), 0.16 * math.sin(a), 0.0) for a in np.linspace(0, 2 * math.pi, 19)]
+    _rcs, _rts = props._tube(_rp, 0.018, around=6)  # real tube ring, no fan deform
+    ring = stage.shape("s071_sring", _rcs, _rts, material=ring_m)
     ring.location = tuple(DIG + np.array([0.0, 0.0, 0.09]))
     ring.visible_shadow = False
     kept["sring"] = ring
@@ -114,7 +124,7 @@ def act(t):
     pose["arm_r"] = mf.arm(18, 55, -18, 10)
     brush = fx.smooth(f, 41, 20) * (1.0 - fx.smooth(f, 101, 16))
     sweep = math.sin(f * 0.7) * brush
-    pose["arm_r"] = mf.mix(pose["arm_r"], mf.arm(38, 40 + 18 * sweep, 14, 24), max(0.0, brush))
+    pose["arm_r"] = mf.mix(pose["arm_r"], mf.arm(45, 62 + 20 * sweep, 52, 26), max(0.0, brush))  # fore-paw extended onto the pad
     pose["head_nod"] = pose.get("head_nod", 0.0) + 10.0 * fx.smooth(f, 71, 24) - 18.0 * fx.smooth(f, 150, 40)
     pose["eyes"] = mf.lids(0.4 * (1.0 - fx.smooth(f, 71, 20)), 0.0)
     pose["pupil"] = 1.2
@@ -139,10 +149,7 @@ def tick(stage, t):
         kept["pulse"].scale = (1.0, 1.0, 1.0)
     elif f >= 230:
         kept["pulse"].scale = (0.001, 0.001, 0.001)
-    k = 0.0
-    for fk in (234, 264, 294):
-        k = max(k, mf.bump(f, fk - 10, 20))
-    k = max(k, 1.0 * fx.smooth(f, 300, 14))
+    k = max(0.55 * mf.bump(f, 224, 20), 0.85 * mf.bump(f, 254, 20), mf.bump(f, 284, 20), fx.smooth(f, 306, 14))  # blink 0.55 -> 0.85 -> 1.0 hold
     try:
         domeset.lantern(stage, k, swing=1.5 * math.sin(2 * math.pi * t / 5.0) * k)
         domeset.door(stage, 1.0)

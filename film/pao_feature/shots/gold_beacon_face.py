@@ -48,16 +48,17 @@ def camera(t):
     """Push-in on his face, reverse arc over his shoulder to the beacon, back to his profile as he rises."""
     f = t * 24.0
     push = fx.smooth(f, 0, 160)
-    at_a = np.array([-8.2, -20.6, PAO_AT[2] + 1.9]) * (1.0 - push) + np.array([-8.6, -20.6, PAO_AT[2] + 1.75]) * push
+    at_a = np.array([-8.7, -19.8, PAO_AT[2] + 2.0]) * (1.0 - push) + np.array([-8.6, -20.4, PAO_AT[2] + 1.8]) * push  # high over upturned face lying, easing low-front as he sits up to wipe
     rise_c = fx.smooth(f, 161, 40)
-    look_a = PAO_AT + np.array([-0.25 * (1.0 - rise_c), 0.0, 0.5 + 0.4 * rise_c])
-    rev = fx.smooth(f, 238, 42) * (1.0 - fx.smooth(f, 320, 50))
-    at_b = np.array([-10.4, -21.3, PAO_AT[2] + 1.5])
+    look_a = PAO_AT + np.array([-0.4 * (1.0 - rise_c), 0.25 * (1.0 - rise_c), 0.42 + 0.5 * rise_c])
+    rev = fx.smooth(f, 238, 42) * (1.0 - fx.smooth(f, 320, 50))  # camera swings back first...
+    rev_look = fx.smooth(f, 255, 45) * (1.0 - fx.smooth(f, 320, 50))  # ...look follows, so Pao stays ahead of the view plane
+    at_b = np.array([-9.9, -22.0, PAO_AT[2] + 1.6])  # stalk-free sightline over shoulder to trunk+beacon
     look_b = np.array([-0.8, -5.2, 36.0])
     at = at_a * (1.0 - rev) + at_b * rev
-    look = look_a * (1.0 - rev) + look_b * rev
+    look = look_a * (1.0 - rev_look) + look_b * rev_look
     prof = fx.smooth(f, 330, 50)
-    at_c = np.array([-6.9, -20.9, PAO_AT[2] + 1.2])
+    at_c = np.array([-7.8, -19.8, PAO_AT[2] + 1.2])  # west-shifted: stalk-free profile sightline
     look_c = STEP_AT + np.array([0.0, 0.0, 0.85])
     at = at * (1.0 - prof) + at_c * prof
     look = look * (1.0 - prof) + look_c * prof
@@ -67,10 +68,10 @@ def camera(t):
 def dress(stage):
     kept = stage.kept
     stage.sky("#54627c", 1.25)
-    stage.lamp(at=(-7.4, -22.8, 3.5), strength=90, colour="#c8d4e2", size=1.2, name="s072_key")
-    kept["gold_lamp"] = stage.lamp(at=tuple(PAO_AT + np.array([1.7, 1.3, 2.0])), strength=140, colour="#ffc878", size=0.35, name="s072_gold")
+    stage.lamp(at=(-7.4, -22.8, 3.5), strength=35, colour="#c8d4e2", size=1.2, name="s072_key")  # cool fill dropped: gold must dominate one half of his face
+    kept["gold_lamp"] = stage.lamp(at=tuple(PAO_AT + np.array([1.5, 1.2, 1.8])), strength=200, colour="#ffc878", size=0.35, name="s072_gold")
     _ball(stage, "s072_ashbed", tuple(PAO_AT + np.array([0.0, 0.0, 0.03])), (0.85, 0.75, 0.10), stage.paint("s072_ashm", "#8d8f94", rough=1.0))
-    kept["wipe"] = fx.burst(14, 72, tuple(PAO_AT + np.array([0.15, -0.25, 0.55])), speed=0.25, up=0.2, spread=(0.15, 0.15, 0.15), life=(0.7, 1.2), size=(0.05, 0.11))
+    kept["wipe"] = fx.burst(14, 72, tuple(PAO_AT + np.array([0.30, -0.42, 0.95])), speed=0.25, up=0.2, spread=(0.15, 0.15, 0.15), life=(0.7, 1.2), size=(0.05, 0.11))  # at his nose/muzzle when sat up
     kept["wipe_mat"] = props._chalky(stage.paint("s072_wipem", "#a3a5a8", rough=1.0), "#a3a5a8", see=0.5, soft=True)
 
 
@@ -89,7 +90,7 @@ def act(t):
     pose["arm_r"] = mf.mix(pose["arm_r"], mf.arm(24, 48, -12, 16), twitch)
     pose["arm_l"] = mf.mix(pose["arm_l"], mf.arm(24, 48, -12, 16), twitch)
     nose = mf.bump(f, 201, 40)
-    pose["arm_r"] = mf.mix(pose["arm_r"], mf.arm(45, 75, 55, 26), nose)
+    pose["arm_r"] = mf.mix(pose["arm_r"], mf.arm(100, 10, 60, 28, -30), nose)  # diag-verified: palm lands on muzzle (0.22 m from nose target)
     pose["head_nod"] = pose.get("head_nod", 0.0) + 8.0 * nose
     up = fx.smooth(f, 241, 40)
     pose["head_nod"] = pose.get("head_nod", 0.0) - 16.0 * up
@@ -114,7 +115,7 @@ def tick(stage, t):
     try:
         domeset.lantern(stage, 0.55 + 0.35 * tremble, swing=1.2 * math.sin(2 * math.pi * t / 5.0))
         domeset.door(stage, 1.0)
-        stage.lit(kept["gold_lamp"], 175.0 * tremble)
+        stage.lit(kept["gold_lamp"], 340.0 * tremble)
     except Exception:
         pass
     if f >= 216:

@@ -18,10 +18,10 @@ SET = "dome"
 CUES = {"shard_shatter": 2.250, "hollow_snap": 6.750, "dust_rain": 11.500, "grove_realization": 14.000}
 STILLS = (2.25, 6.75, 11.50, 14.00,)
 
-S1 = np.array([-10.6, -18.0, terrain.ground(-10.6, -18.0)])
-S2 = np.array([-12.0, -20.6, terrain.ground(-12.0, -20.6)])
-S3 = np.array([-11.0, -16.8, terrain.ground(-11.0, -16.8)])
-KEYS = [(0, (-9.3, -18.4)), (40, (-9.95, -17.95)), (90, (-9.95, -17.95)), (150, (-11.3, -19.95)), (180, (-11.3, -19.95)), (240, (-10.4, -17.35)), (290, (-10.4, -17.35)), (340, (-10.0, -18.0)), (420, (-10.0, -18.0))]
+S1 = np.array([-8.6, -17.8, terrain.ground(-8.6, -17.8)])  # within 2.1 m of CLEARING
+S2 = np.array([-8.8, -20.0, terrain.ground(-8.8, -20.0)])
+S3 = np.array([-11.0, -17.7, terrain.ground(-11.0, -17.7)])
+KEYS = [(0, (-9.3, -18.4)), (40, (-9.15, -18.35)), (90, (-9.15, -18.35)), (150, (-9.35, -19.45)), (180, (-9.35, -19.45)), (240, (-11.55, -18.25)), (290, (-11.55, -18.25)), (340, (-10.0, -18.0)), (420, (-10.0, -18.0))]
 
 
 def _pos(f):
@@ -87,13 +87,22 @@ def act(t):
     """Dash-tap-shatter, dash-tug-snap, dash-shake-dust, spin at the whole grove, breath quickens, sinks to his knees."""
     f = t * 24.0
     pos = _pos(f)
-    # heading: toward next key while moving, toward stalk while testing
-    nxt = KEYS[-1][1]
-    for (f0, p0), (f1, p1) in zip(KEYS, KEYS[1:]):
-        if f < f1:
-            nxt = p1; break
-    dx, dy = nxt[0] - pos[0], nxt[1] - pos[1]
-    heading = math.degrees(math.atan2(dx, -dy)) if abs(dx) + abs(dy) > 0.05 else 245.0
+    # heading: toward next key while moving, toward the stalk while testing (3/4-front/profile to SE camera)
+    def _hdg(a, b):
+        return math.degrees(math.atan2(b[0] - a[0], -(b[1] - a[1])))
+    heading = None
+    for _tf, _stk in ((90, S1), (180, S2), (290, S3)):
+        if abs(f - _tf) <= 45:
+            heading = _hdg(pos[:2], _stk[:2])
+            break
+    if heading is None:
+        nxt = KEYS[-1][1]
+        for (f0, p0), (f1, p1) in zip(KEYS, KEYS[1:]):
+            if f < f1:
+                nxt = p1; break
+        heading = _hdg(pos[:2], nxt) if math.dist(pos[:2], nxt) > 0.05 else 45.0
+    if 291 <= f <= 340:
+        heading = heading + 360.0 * fx.smooth(f, 291, 39)  # BODY spin at the whole grove, ends profile to camera
     pose = dict(moves.alive(t, seed=68), at=tuple(pos), heading=heading, yaw=0.0)
     moving = 1.0
     for (f0, p0), (f1, p1) in zip(KEYS, KEYS[1:]):
@@ -107,15 +116,15 @@ def act(t):
         pose["crouch"] = pose.get("crouch", 0.0) + 4.0 * abs(math.sin(f * 0.9))
         pose["rock"] = 5.0 * math.sin(f * 0.9)
     tap1 = mf.bump(f, 46, 16)
-    pose["arm_r"] = mf.arm(52, 42, 12, 20) if tap1 > 0.3 else pose.get("arm_r", mf.arm(8, 10, 0, 10))
+    pose["arm_r"] = mf.arm(45, 60, 30, 24) if tap1 > 0.3 else pose.get("arm_r", mf.arm(8, 10, 0, 10))
     recoil = mf.bump(f, 92, 24)
     pose["head_nod"] = pose.get("head_nod", 0.0) + 16.0 * recoil - 10.0 * recoil
     pose["crouch"] = pose.get("crouch", 0.0) + 8.0 * recoil
     tug = mf.bump(f, 158, 20)
-    pose["arm_l"] = mf.arm(48, 45, 14, 22) if tug > 0.3 else pose.get("arm_l", mf.arm(8, 10, 0, 10))
+    pose["arm_l"] = mf.arm(45, 60, 35, 26) if tug > 0.3 else pose.get("arm_l", mf.arm(8, 10, 0, 10))
     shake = mf.bump(f, 268, 24)
-    pose["arm_r"] = mf.arm(70, 25, 12, 18) if shake > 0.3 else pose.get("arm_r", mf.arm(8, 10, 0, 10))
-    pose["head_yaw"] = 360.0 * fx.smooth(f, 291, 39)  # spins, looking at the whole grove
+    pose["arm_r"] = mf.arm(80, 40, 20, 20) if shake > 0.3 else pose.get("arm_r", mf.arm(8, 10, 0, 10))
+    pose["head_yaw"] = 25.0 * math.sin(f * 0.35) * fx.smooth(f, 291, 30) * (1.0 - fx.smooth(f, 330, 15))  # scans the grove during the body spin
     sink = fx.smooth(f, 371, 48)
     pose["crouch"] = pose.get("crouch", 0.0) + 18.0 * sink + (6.0 * math.sin(f * 0.5) * fx.smooth(f, 331, 30))
     pose["head_nod"] = pose.get("head_nod", 0.0) + 14.0 * sink
@@ -133,7 +142,7 @@ def tick(stage, t):
         domeset.door(stage, 1.0)
     except Exception:
         pass
-    sh = fx.smooth(f, 54, 14)  # first stalk shatters to bone shards on the tap
+    sh = fx.smooth(f, 46, 12)  # leads the f54 cue: break underway, shards read ON the cue
     s1 = kept["stalk1"]
     s1.scale = (1.0, 1.0, max(0.06, 1.0 - 0.94 * sh))
     s1.rotation_euler = (0.5 * sh, 0.3 * sh, 0.0)
@@ -142,10 +151,10 @@ def tick(stage, t):
         places, there = fx.fly(kept["shards"], dtf, pull=fx.EARTH, floor=terrain.ground(S1[0], S1[1]))
         if np.any(there):
             thing = props._motes(stage, "s068_shards", places[there],
-                                 fx.fade(kept["shards"], dtf)[there] * fx.smooth(f, 52, 8),
+                                 fx.fade(kept["shards"], dtf)[there] * fx.smooth(f, 50, 8),
                                  material=kept["shard_mat"], round_=True)
             stage.hide(thing, False)
-    sn = fx.smooth(f, 162, 18)  # second stalk snaps hollow and falls
+    sn = fx.smooth(f, 154, 16)  # leads the f162 cue: top falling as the cue lands
     top2 = kept["stalk2top"]
     top2.location = tuple(np.array([S2[0], S2[1], S2[2] + 1.3]) + np.array([0.9, -0.4, -1.15]) * sn)
     top2.rotation_euler = (0.0, 0.0, -1.35 * sn)
