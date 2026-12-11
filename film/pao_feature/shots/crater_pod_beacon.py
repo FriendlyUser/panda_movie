@@ -19,7 +19,8 @@ CUES = {"beacon_ping": 1.250, "pod_reveal": 2.000, "cyan_band_wake": 4.000, "hat
 STILLS = (0.50, 1.25, 2.00, 4.00, 5.55, 7.50, 9.25, 11.21)
 
 PAO_AT = np.array([2.5, 2.8, moonset.deck(3.75)])
-POD_AT = (12.0, 55.0, moonset._ground(12.0, 55.0))
+_pb = moonset.bearing(5.0, 186.0)
+POD_AT = (_pb[0], _pb[1], moonset._ground(_pb[0], _pb[1]))  # TRUE pod place (visible over rim); scaled up to read
 
 
 def _ball(stage, name, centre, radii, material):
@@ -51,21 +52,21 @@ def _ball(stage, name, centre, radii, material):
 
 
 def camera(t):
-    return dict(at=(1.9, 1.5, PAO_AT[2] + 1.8), look=(11.0, 52.0, POD_AT[2] + 2.2), lens=85.0, blur=0.5)
+    return dict(at=(0.95, -1.15, PAO_AT[2] + 1.53), look=(16.2, 185.3, POD_AT[2] + 4.0), lens=35.0, blur=0.5)  # behind-left of helmet on pod axis: helmet soft frame-right, true pod centre
 
 
 def dress(stage):
     kept = stage.kept
     kept["seed"] = props.capsule(stage)
     kept["helmet_rig"] = props.helmet(stage)
-    moonset.pod_at(stage, at=POD_AT, heading=0.0, size=1.5)  # cheated nearer/bigger so it reads as a ship
+    moonset.pod_at(stage, at=POD_AT, heading=0.0, size=6.0)  # true place, 6x cheat: resolves as a ship at 186m
     kept["bandmat"] = stage.glow("s111_band", world.CYAN, 0.0, lights=False)
-    pts = [(POD_AT[0] + 1.72 * math.cos(a), POD_AT[1] + 1.72 * math.sin(a), POD_AT[2] + 2.5) for a in np.linspace(0, 2 * math.pi, 25)]
-    cs, ts = props._tube(pts, 0.07, around=8)
+    pts = [(POD_AT[0] + 6.9 * math.cos(a), POD_AT[1] + 6.9 * math.sin(a), POD_AT[2] + 10.2) for a in np.linspace(0, 2 * math.pi, 25)]
+    cs, ts = props._tube(pts, 0.35, around=8)
     stage.shape("s111_bandring", cs, ts, material=kept["bandmat"])
     kept["winmat"] = stage.glow("s111_windows", world.CYAN, 0.0, lights=False)
-    for i, dx in enumerate((-0.8, 0.8)):
-        _ball(stage, "s111_win%d" % i, (POD_AT[0] + dx, POD_AT[1] - 1.62, POD_AT[2] + 2.7), (0.17, 0.06, 0.17), kept["winmat"])
+    for i, dx in enumerate((-4.7, 4.7)):
+        _ball(stage, "s111_win%d" % i, (POD_AT[0] + dx, POD_AT[1] - 6.9, POD_AT[2] + 13.0), (0.9, 0.3, 0.9), kept["winmat"])
 
 
 def act(t):
@@ -88,6 +89,7 @@ def tick(stage, t):
     props.glow(stage, seed, 1.5)
     props.wear(stage, kept["helmet_rig"], on=1.0, t=t)
     moonset.iris(stage, 1.0)
+    moonset.pod_at(stage, at=POD_AT, heading=0.0, size=6.0)  # re-assert cheat every frame
     wake = fx.smooth(f, 90, 45)
     stage.glows(kept["bandmat"], 3.0 * wake)  # cyan band wakes and runs with light
     stage.glows(kept["winmat"], 2.2 * fx.smooth(f, 180, 45))  # windows glow cyan late

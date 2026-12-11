@@ -55,8 +55,8 @@ def _ball(stage, name, centre, radii, material):
 def camera(t):
     f = t * 24.0
     push = fx.smooth(f, 240, 60)
-    at = np.array([2.45, 0.55 - 0.18 * push, PAO_AT[2] + 0.92])
-    look = np.array([2.5, 2.78, PAO_AT[2] + 0.86 + 0.06 * fx.smooth(f, 60, 120) - 0.04 * push])
+    at = np.array([2.45, -0.3 - 0.18 * push, PAO_AT[2] + 0.78])
+    look = np.array([2.5, 2.79, PAO_AT[2] + 0.72 + 0.05 * fx.smooth(f, 60, 120) - 0.03 * push])  # chest+seed+paw in frame, helmet glass above
     return dict(at=tuple(at), look=tuple(look), lens=60.0, blur=0.42)
 
 
@@ -64,8 +64,6 @@ def dress(stage):
     kept = stage.kept
     kept["seed"] = props.capsule(stage)
     kept["helmet_rig"] = props.helmet(stage)
-    kept["earth"] = _ball(stage, "s109_earth", (0.0, 0.0, -60.0), (0.18, 0.028, 0.18),
-                          props._chalky(stage.paint("s109_earthm", "#3a78ff", rough=0.6), "#3a78ff", glow=0.4, see=0.25, soft=True))
 
 
 def act(t):
@@ -99,11 +97,4 @@ def tick(stage, t):
     props.glow(stage, seed, flare)
     props.wear(stage, kept["helmet_rig"], on=1.0, t=t)
     moonset.iris(stage, 1.0)
-    try:
-        head = props._np(stage.socket("head"))
-        from mathutils import Matrix as _Mx
-        kept["earth"].location = tuple((head @ np.array([0.0, -0.32, 0.08, 1.0]))[:3])
-        kept["earth"].rotation_euler = tuple(_Mx(head[:3, :3].tolist()).to_euler())
-        kept["earth"].scale = (0.8, 0.8, 0.8)
-    except Exception:
-        pass
+    moonset.plumes(stage, t, pane=0.0)

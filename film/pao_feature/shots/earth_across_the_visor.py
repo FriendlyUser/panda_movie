@@ -52,7 +52,7 @@ def _ball(stage, name, centre, radii, material):
 def camera(t):
     f = t * 24.0
     ang = math.radians(-3.0 + 6.0 * fx.smooth(f, 0, 450))  # slow 6-degree orbit
-    off = np.array([-0.45, -3.35, 0.45])
+    off = np.array([-2.3, -2.0, 0.45])  # camera SW of Pao: real sky Earth (NW horizon) leaves the frame
     ca, sa = math.cos(ang), math.sin(ang)
     rot = np.array([off[0] * ca - off[1] * sa, off[0] * sa + off[1] * ca, off[2]])
     at = np.array([2.5, 2.8, PAO_AT[2] + 0.55]) + rot
@@ -63,11 +63,11 @@ def dress(stage):
     kept = stage.kept
     kept["seed"] = props.capsule(stage)
     kept["helmet_rig"] = props.helmet(stage)
-    kept["earth"] = _ball(stage, "s107_earth", (0.0, 0.0, -60.0), (0.20, 0.03, 0.20),
+    kept["earth"] = _ball(stage, "s107_earth", (0.0, 0.0, -60.0), (0.17, 0.028, 0.17),
                           props._chalky(stage.paint("s107_earthm", "#3a78ff", rough=0.6), "#3a78ff", glow=0.5, see=0.55, soft=True))
     kept["clouds"] = []
     cloudm = props._chalky(stage.paint("s107_cloudm", "#eef4ff", rough=1.0), "#eef4ff", glow=0.4, see=0.6, soft=True)
-    for i, off in enumerate(((-0.07, 0.05), (0.05, -0.02), (0.0, 0.09))):
+    for i, off in enumerate(((-0.07, 0.10), (0.05, 0.03), (0.0, 0.14))):
         kept["clouds"].append(_ball(stage, "s107_cloud%d" % i, (0.0, 0.0, -60.0), (0.075, 0.014, 0.035), cloudm))
         kept["clouds"][-1]["off"] = off
 
@@ -92,16 +92,17 @@ def tick(stage, t):
     props.glow(stage, seed, 1.4)
     props.wear(stage, kept["helmet_rig"], on=1.0, t=t)
     moonset.iris(stage, 1.0)
+    moonset.plumes(stage, t, pane=0.0)
     swell = 0.05 + 0.95 * fx.smooth(f, 60, 180)  # thin blue line grows into the full Earth curve
     try:
         head = props._np(stage.socket("head"))
         from mathutils import Matrix as _Mx
-        kept["earth"].location = tuple((head @ np.array([0.0, -0.325, 0.01, 1.0]))[:3])
+        kept["earth"].location = tuple((head @ np.array([-0.02, -0.325, 0.06, 1.0]))[:3])  # up-left on visor, clear of his eyes
         kept["earth"].rotation_euler = tuple(_Mx(head[:3, :3].tolist()).to_euler())
         kept["earth"].scale = (swell, swell, swell)
         for c in kept["clouds"]:
             ox, oz = c["off"]
-            c.location = tuple((head @ np.array([ox, -0.34, 0.01 + oz, 1.0]))[:3])
+            c.location = tuple((head @ np.array([ox, -0.34, 0.06 + oz, 1.0]))[:3])
             c.rotation_euler = tuple(_Mx(head[:3, :3].tolist()).to_euler())
             c.scale = (swell, swell, swell)
     except Exception:

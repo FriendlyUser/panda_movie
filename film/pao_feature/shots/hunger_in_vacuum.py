@@ -51,7 +51,7 @@ def _ball(stage, name, centre, radii, material):
 
 def camera(t):
     f = t * 24.0
-    return dict(at=(5.9, 1.9, PAO_AT[2] + 1.08), look=(2.5, 2.8, PAO_AT[2] + 0.95), lens=45.0, blur=0.35 + 0.25 * fx.smooth(f, 120, 120))
+    return dict(at=(2.6, -0.7, PAO_AT[2] + 0.95), look=(2.5, 2.8, PAO_AT[2] + 0.8), lens=45.0, blur=0.35 + 0.25 * fx.smooth(f, 120, 120))  # south side: true profile, belly in frame
 
 
 def dress(stage):
@@ -87,6 +87,7 @@ def tick(stage, t):
     props.glow(stage, seed, 1.4)
     props.wear(stage, kept["helmet_rig"], on=1.0, t=t)
     moonset.iris(stage, 1.0)
+    moonset.plumes(stage, t, pane=0.0)
     try:
         head = props._np(stage.socket("head"))
         from mathutils import Matrix as _Mx

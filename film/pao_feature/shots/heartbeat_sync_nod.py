@@ -59,9 +59,10 @@ def _ball(stage, name, centre, radii, material):
 def camera(t):
     f = t * 24.0
     pos = _pos(f)
-    at = pos + np.array([0.0, -2.45, 1.12])
+    off = np.array([0.0, -2.45, 1.12]) * (1.0 - fx.smooth(f, 135, 44)) + np.array([2.0, -1.7, 1.25]) * fx.smooth(f, 135, 44)  # swing to his front-right as he turns to the rim
+    at = pos + off
     down = fx.smooth(f, 180, 60)
-    look = (pos + np.array([0.0, 0.0, 1.02])) * (1.0 - down) + (pos + np.array([0.0, 0.35, 0.12])) * down
+    look = (pos + np.array([0.0, 0.0, 1.02])) * (1.0 - down) + (pos + np.array([0.3, 0.35, 0.12])) * down
     return dict(at=tuple(at), look=tuple(look), lens=50.0, blur=0.36)
 
 
@@ -71,7 +72,7 @@ def dress(stage):
     kept["helmet_rig"] = props.helmet(stage)
     kept["goldmat"] = stage.glow("s112_gold", world.GOLD, 0.0, lights=False)
     kept["gold"] = _ball(stage, "s112_goldball", (0.0, 0.0, -60.0), (0.045, 0.02, 0.045), kept["goldmat"])
-    kept["earth"] = _ball(stage, "s112_earth", (0.0, 0.0, -60.0), (0.10, 0.02, 0.10),
+    kept["earth"] = _ball(stage, "s112_earth", (0.0, 0.0, -60.0), (0.075, 0.018, 0.075),
                           props._chalky(stage.paint("s112_earthm", "#3a78ff", rough=0.6), "#3a78ff", glow=0.45, see=0.35, soft=True))
 
 
@@ -106,6 +107,7 @@ def tick(stage, t):
     props.glow(stage, seed, 1.5)
     props.wear(stage, kept["helmet_rig"], on=1.0, t=t)
     moonset.iris(stage, 1.0)
+    moonset.plumes(stage, t, pane=0.0)
     moonset.beacon(stage, t, k=1.0, hue=world.GOLD)  # the pod's gold blink, 30-frame beat
     blink = fx.pulse(t, every=1.25, on=0.22, soft=0.06)  # its reflection low-left in the visor
     stage.glows(kept["goldmat"], 0.5 + 3.0 * blink)

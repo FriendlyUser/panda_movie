@@ -24,9 +24,9 @@ PAO_AT = np.array([2.5, 2.8, moonset.deck(3.75)])
 def camera(t):
     f = t * 24.0
     drift = fx.smooth(f, 0, 360)
-    at = np.array([3.2, -2.2, 2.4]) * (1.0 - drift) + np.array([0.8, -2.6, 2.1]) * drift
-    look = np.array([-3.0, 38.0, 1.2])  # across the ridge: sister domes sprawled beyond
-    return dict(at=tuple(at), look=tuple(look), lens=24.0, blur=0.18)
+    at = np.array([3.4, -1.2, 1.8]) * (1.0 - drift) + np.array([1.2, -1.6, 1.5]) * drift  # lower: Pao mid stays in 35mm frustum
+    look = np.array([-6.0, 60.0, 0.5])  # lower look + longer lens: sister domes read bigger mid-frame
+    return dict(at=tuple(at), look=tuple(look), lens=35.0, blur=0.18)
 
 
 def dress(stage):

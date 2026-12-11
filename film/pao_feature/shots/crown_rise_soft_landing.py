@@ -73,3 +73,4 @@ def tick(stage, t):
     props.glow(stage, seed, 1.4)
     props.wear(stage, kept["helmet_rig"], on=1.0, t=t)
     moonset.iris(stage, 1.0)
+    moonset.plumes(stage, t, pane=0.0)  # dome empty since S103: pane jet dead, pipes only

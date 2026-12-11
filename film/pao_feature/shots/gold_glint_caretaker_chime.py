@@ -57,7 +57,7 @@ def dress(stage):
     kept["seed"] = props.capsule(stage)
     kept["helmet_rig"] = props.helmet(stage)
     kept["glintmat"] = stage.glow("s110_glint", world.GOLD, 0.0, lights=False)
-    kept["glint"] = _ball(stage, "s110_glintball", (0.0, 0.0, -60.0), (0.02, 0.012, 0.02), kept["glintmat"])
+    kept["glint"] = _ball(stage, "s110_glintball", (0.0, 0.0, -60.0), (0.012, 0.008, 0.012), kept["glintmat"])  # needle-small
 
 
 def act(t):
@@ -84,14 +84,15 @@ def tick(stage, t):
     props.glow(stage, seed, 1.5)
     props.wear(stage, kept["helmet_rig"], on=1.0, t=t)
     moonset.iris(stage, 1.0)
+    moonset.plumes(stage, t, pane=0.0)  # kill the pane-jet waterfall at frame right
     flash = mf.bump(f, 120, 55)  # the needle-small gold glint at the glass edge
     stage.glows(kept["glintmat"], 3.0 * flash + 0.8 * fx.smooth(f, 180, 40))
     try:
         head = props._np(stage.socket("head"))
         from mathutils import Matrix as _Mx
-        kept["glint"].location = tuple((head @ np.array([-0.17, -0.31, -0.09, 1.0]))[:3])
+        kept["glint"].location = tuple((head @ np.array([-0.19, -0.31, -0.09, 1.0]))[:3])  # at the glass EDGE
         kept["glint"].rotation_euler = tuple(_Mx(head[:3, :3].tolist()).to_euler())
-        gs = 0.4 + 1.6 * flash
+        gs = 0.5 + 0.9 * flash
         kept["glint"].scale = (gs, gs, gs)
     except Exception:
         pass
