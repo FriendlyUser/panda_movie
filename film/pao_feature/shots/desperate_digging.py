@@ -26,18 +26,26 @@ DIG = np.array([-9.0, -18.45, terrain.ground(-9.0, -18.45)])
 
 def _ball(stage, name, centre, radii, material):
     rings, segs = 8, 16
-    verts = []
-    for j in range(rings + 1):
+    verts = [(0.0, 0.0, radii[2])]  # single pole vertices: closed caps, no degenerate hole
+    for j in range(1, rings):
         phi = math.pi * j / rings
         for i in range(segs):
             th = 2 * math.pi * i / segs
             verts.append((radii[0] * math.sin(phi) * math.cos(th), radii[1] * math.sin(phi) * math.sin(th), radii[2] * math.cos(phi)))
+    verts.append((0.0, 0.0, -radii[2]))
+    bot = len(verts) - 1
     tris = []
-    for j in range(rings):
+    for i in range(segs):
+        tris.append([0, 1 + (i + 1) % segs, 1 + i])
+    for j in range(1, rings - 1):
+        a0 = 1 + (j - 1) * segs
+        b0 = 1 + j * segs
         for i in range(segs):
-            a = j * segs + i
-            b = j * segs + (i + 1) % segs
-            tris.append([a, b, b + segs]); tris.append([a, b + segs, a + segs])
+            ni = (i + 1) % segs
+            tris.append([a0 + i, b0 + ni, b0 + i]); tris.append([a0 + i, a0 + ni, b0 + ni])
+    lb = 1 + (rings - 2) * segs
+    for i in range(segs):
+        tris.append([bot, lb + i, lb + (i + 1) % segs])
     obj = stage.shape(name, np.array(verts, float), np.array(tris), material=material)
     obj.location = centre
     obj.visible_shadow = False
@@ -79,13 +87,13 @@ def dress(stage):
     _hm = stage.paint("s069_holem", "#2e2a24", rough=1.0)
     for _i, (_dx, _dy, _r) in enumerate(((-0.12, 0.05, 0.20), (0.10, -0.06, 0.17), (0.0, 0.14, 0.15))):  # irregular layered hole, no pole-pinch disc
         _ob = _ball(stage, "s069_hole%d" % _i, tuple(DIG + np.array([_dx, _dy, 0.015])), (_r, _r * 0.85, 0.045), _hm)
-        _ob.rotation_euler = (1.5708, 0.0, 0.0)  # poles sideways: no pinch dots on top
+        _ob.rotation_euler = (0.0, 0.0, 0.0)  # caps fixed in _ball: no rotation needed
     _mm = stage.paint("s069_moundm", "#6a655a", rough=1.0)
     kept["mound"] = _ball(stage, "s069_mound", tuple(DIG + np.array([0.38, 0.12, 0.045])), (0.30, 0.28, 0.10), _mm)
-    kept["mound"].rotation_euler = (1.5708, 0.0, 0.0)
+    kept["mound"].rotation_euler = (0.0, 0.0, 0.0)
     for _i, (_dx, _dy, _r) in enumerate(((0.18, 0.22, 0.15), (0.52, -0.05, 0.13), (0.30, -0.12, 0.12))):  # scattered dirt lumps round the dig pile
         _ob = _ball(stage, "s069_moundb%d" % _i, tuple(DIG + np.array([_dx, _dy, 0.04])), (_r, _r * 0.9, 0.07), _mm)
-        _ob.rotation_euler = (1.5708, 0.0, 0.0)
+        _ob.rotation_euler = (0.0, 0.0, 0.0)
     kept["dust"] = fx.burst(30, 69, tuple(DIG + np.array([0.0, 0.0, 0.25])), speed=0.55, up=0.8, spread=(0.3, 0.3, 0.4), life=(0.9, 1.9), size=(0.07, 0.18))
     kept["dust_mat"] = props._chalky(stage.paint("s069_dustm", "#9a968e", rough=1.0), "#9a968e", see=0.5, soft=True)
     kept["cloud"] = fx.burst(36, 70, tuple(PAO_AT + np.array([0.1, 0.15, 0.7])), speed=0.12, up=0.15, spread=(0.35, 0.3, 0.4), life=(1.8, 3.0), size=(0.12, 0.26))

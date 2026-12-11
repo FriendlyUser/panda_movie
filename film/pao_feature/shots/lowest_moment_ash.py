@@ -25,18 +25,26 @@ FLOP_AT = np.array([-9.85, -18.1, terrain.ground(-9.85, -18.1)])
 
 def _ball(stage, name, centre, radii, material, segs=16):
     rings = 8
-    verts = []
-    for j in range(rings + 1):
+    verts = [(0.0, 0.0, radii[2])]  # single pole vertices: closed caps, no degenerate hole
+    for j in range(1, rings):
         phi = math.pi * j / rings
         for i in range(segs):
             th = 2 * math.pi * i / segs
             verts.append((radii[0] * math.sin(phi) * math.cos(th), radii[1] * math.sin(phi) * math.sin(th), radii[2] * math.cos(phi)))
+    verts.append((0.0, 0.0, -radii[2]))
+    bot = len(verts) - 1
     tris = []
-    for j in range(rings):
+    for i in range(segs):
+        tris.append([0, 1 + (i + 1) % segs, 1 + i])
+    for j in range(1, rings - 1):
+        a0 = 1 + (j - 1) * segs
+        b0 = 1 + j * segs
         for i in range(segs):
-            a = j * segs + i
-            b = j * segs + (i + 1) % segs
-            tris.append([a, b, b + segs]); tris.append([a, b + segs, a + segs])
+            ni = (i + 1) % segs
+            tris.append([a0 + i, b0 + ni, b0 + i]); tris.append([a0 + i, a0 + ni, b0 + ni])
+    lb = 1 + (rings - 2) * segs
+    for i in range(segs):
+        tris.append([bot, lb + i, lb + (i + 1) % segs])
     obj = stage.shape(name, np.array(verts, float), np.array(tris), material=material)
     obj.location = centre
     obj.visible_shadow = False
@@ -104,8 +112,8 @@ def act(t):
     pose["arm_l"] = mf.mix(pose["arm_l"], mf.arm(18, 55, -18, 10), flop)
     pose["arm_r"] = mf.mix(pose["arm_r"], mf.arm(18, 55, -18, 10), flop)
     canopy = fx.smooth(f, 231, 25)
-    pose["head_nod"] = pose.get("head_nod", 0.0) - 12.0 * canopy
-    pose["head_yaw"] = 30.0 * canopy  # face turns back toward camera for the dull-blink read
+    pose["head_nod"] = pose.get("head_nod", 0.0) - 4.0 * canopy
+    pose["head_yaw"] = -35.0 * canopy  # face turns TOWARD camera for the dull-blink read (sign per NEON)
     dull = fx.smooth(f, 271, 30)
     pose["eyes"] = mf.lids(0.55 * dull + 0.18 * math.sin(f * 0.22) * dull, 0.0)
     pose["pupil"] = 0.85
@@ -121,9 +129,9 @@ def tick(stage, t):
         domeset.door(stage, 1.0)
     except Exception:
         pass
-    if f >= 144:  # puff bursts ON the f150 cue
-        dtf = (t - 150 / 24.0) % 1.8
+    if f >= 142:  # puff bursts ON the f150 cue
+        dtf = (t - 142 / 24.0) % 1.8
         places, there = fx.fly(kept["puff"], dtf, pull=fx.EARTH, floor=FLOP_AT[2] + 0.05)
         if np.any(there):
-            thing = props._motes(stage, "s070_puff", places[there], fx.fade(kept["puff"], dtf)[there] * fx.smooth(f, 143, 10) * (1.0 - fx.smooth(f, 270, 30)), material=kept["puff_mat"], round_=True)
+            thing = props._motes(stage, "s070_puff", places[there], fx.fade(kept["puff"], dtf)[there] * fx.smooth(f, 142, 6) * (1.0 - fx.smooth(f, 270, 30)), material=kept["puff_mat"], round_=True)
             stage.hide(thing, False)
