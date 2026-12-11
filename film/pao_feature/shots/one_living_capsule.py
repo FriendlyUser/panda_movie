@@ -17,7 +17,7 @@ SET = "loft"
 CUES = {"rack_scanned": 1.000, "cyan_strip": 4.000, "green_bloom": 6.000, "chin_lit": 7.500}
 STILLS = (1.00, 4.00, 6.00, 7.50,)
 
-PAO_AT = np.array([1.98, 1.5, 0.0])
+PAO_AT = np.array([2.04, 1.54, 0.0])  # backed off ~0.07m: pull-ring clears his nose
 CAP = np.array([1.55, 1.2, 0.52])
 
 
@@ -80,7 +80,7 @@ def act(t):
     wide = fx.smooth(f, 48, 30)
     if wide > 0.01:
         pose = moves.face(pose, "wonder", 0.85 * wide)
-    pose["head_nod"] = pose.get("head_nod", 0.0) + 14.0 * fx.smooth(f, 48, 40) - 6.0 * fx.smooth(f, 204, 60)  # chin drops in, then leans closer
+    pose["head_nod"] = pose.get("head_nod", 0.0) + 11.0 * fx.smooth(f, 48, 40) - 6.0 * fx.smooth(f, 204, 60)  # chin drops in (ring clears muzzle), then leans closer
     pose["mouth"] = 0.38 * fx.smooth(f, 120, 40)
     pose["crouch"] = pose.get("crouch", 0.0) + 4.0 * fx.smooth(f, 204, 70)
     pose["breath"] = 0.5 + 0.5 * math.sin(2 * math.pi * t / 2.6)
@@ -97,9 +97,11 @@ def tick(stage, t):
         from . import props as _p
     except Exception:
         pass
-    # dead capsule nudged aside, stays resting on the tabletop
+    # dead capsule nudged TANGENTIALLY along the tabletop (stays within r=0.20 of centre)
     pu = fx.smooth(f, 0, 47)
-    kept["deadcap"].location = tuple(kept["deadcap_home"] + np.array([-0.10 * pu, -0.06 * pu, -0.01 * pu]))
+    _ang0 = math.atan2(kept["deadcap_home"][1] - CAP[1], kept["deadcap_home"][0] - CAP[0]) - 0.9 * pu
+    _rad0 = math.hypot(kept["deadcap_home"][0] - CAP[0], kept["deadcap_home"][1] - CAP[1])
+    kept["deadcap"].location = (CAP[0] + _rad0 * math.cos(_ang0), CAP[1] + _rad0 * math.sin(_ang0), kept["deadcap_home"][2] - 0.01 * pu)
     kept["deadcap"].rotation_euler = (0.8 * pu, 0.3 * pu, 0.0)
     # built-in strip/readout: one blink at f96, frosted jar, glow dim until the bloom
     blink = mf.bump(f, 88, 16)

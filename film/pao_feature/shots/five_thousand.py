@@ -84,31 +84,6 @@ def camera(t):
 
 def dress(stage):
     kept = stage.kept
-    holder = stage.shape("s088_readout", np.array([[0, 0, 0], [0.01, 0, 0], [0, 0.01, 0]], float), np.array([[0, 1, 2]]), material=stage.paint("s088_readm", "#10151c", rough=0.6))
-    holder.visible_shadow = False
-    kept["holder"] = holder
-    kept["digit_groups"] = []
-    cyanm = stage.glow("s088_cyanm", "#39e6ff", 0.4, lights=False)
-    text = "5,000"
-    x0 = -0.062
-    for di, ch in enumerate(text):
-        grp = []
-        if ch == ",":
-            seg = _box(stage, "s088_seg_comma", (0.0, 0.0, 0.0), (0.009, 0.009, 0.003), cyanm)
-            seg.parent = holder
-            seg.location = (x0 + 0.018, -0.030, 0.004)
-            seg.visible_shadow = False
-            grp.append(seg)
-        else:
-            for sname in SEGS[ch]:
-                dx, dy, (sx, sy) = SEG_POS[sname]
-                seg = _box(stage, "s088_seg_%d%s" % (di, sname), (0.0, 0.0, 0.0), (sx, sy, 0.003), cyanm)
-                seg.parent = holder
-                seg.location = (x0 + dx, dy, 0.004)
-                seg.visible_shadow = False
-                grp.append(seg)
-        kept["digit_groups"].append(grp)
-        x0 += 0.042 if ch != "," else 0.020
     try:
         props.years(stage, stage.kept["set"]["capsule"])  # big readout case (repositioned camera-relative in tick)
         props.shoot(stage, stage.kept["set"]["capsule"])
@@ -157,7 +132,7 @@ def tick(stage, t):
         for _gk, _sgn in (("ghost_l", -1), ("ghost_r", 1)):
             _g = kept[_gk]
             _g.scale = (_gs, _gs, _gs)
-            _g.location = tuple(_cap2 + FWD * 0.125 + RIGHT * (0.048 * _sgn) + np.array([0.0, 0.0, 0.085]))
+            _g.location = tuple(_cap2 + FWD * 0.145 + RIGHT * (0.048 * _sgn) + np.array([0.0, 0.0, 0.045]))  # on the glass over the seed, not cropped at top corners
             _g.rotation_euler = (0.0, math.radians(90.0), math.radians(-HDG))
     except Exception:
         pass
@@ -174,12 +149,12 @@ def tick(stage, t):
         _right = np.cross(_ahead, np.array([0.0, 0.0, 1.0]))
         _right = _right / np.linalg.norm(_right)
         _up = np.cross(_right, _ahead)
-        _wide = 0.30 * 36.0 / 50.0
+        _wide = 0.20 * 36.0 / 50.0
         _high = _wide * 9.0 / 16.0
         _sw, _sh = props.YEARS_SCREEN[0] / 2, props.YEARS_SCREEN[1] / 2
         _rim = props.YEARS_CASE[0]
         _size = (0.98 - 0.47) * _wide / (2 * (_sw + _rim))
-        _corner = _at + _ahead * 0.30 + _right * (0.47 - 0.5) * _wide + _up * (0.5 - 0.60) * _high
+        _corner = _at + _ahead * 0.20 + _right * (0.47 - 0.5) * _wide + _up * (0.5 - 0.44) * _high  # READOUT_OFF 0.20 (seed.py): readout in FRONT of paws, top anchor raised
         _middle = _corner + _right * _size * (_sw + _rim) - _up * _size * (_sh + _rim)
         _put = np.eye(4)
         _put[:3, 0], _put[:3, 1], _put[:3, 2], _put[:3, 3] = _right * _size, _ahead * _size, _up * _size, _middle

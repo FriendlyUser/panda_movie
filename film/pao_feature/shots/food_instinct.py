@@ -17,7 +17,7 @@ SET = "loft"
 CUES = {"lean_in": 1.000, "sniff_one": 3.500, "lip_smack": 4.000, "capsule_lifted": 10.000}
 STILLS = (1.00, 3.50, 4.00, 10.00,)
 
-PAO_AT = np.array([1.98, 1.5, 0.0])
+PAO_AT = np.array([2.01, 1.52, 0.0])  # backed off 3cm: snout clears the pull-ring
 CAP = np.array([1.55, 1.2, 0.52])
 
 
@@ -69,7 +69,7 @@ def act(t):
     f = t * 24.0
     lean = fx.smooth(f, 0, 47)
     pose = dict(moves.alive(t, seed=85), at=tuple(PAO_AT), heading=-58.0)
-    pose["head_nod"] = pose.get("head_nod", 0.0) + 8.0 * lean + 5.0 * mf.bump(f, 16, 16) + 8.0 * mf.bump(f, 76, 18)  # sniff one, deeper two (no chin/lid collision)
+    pose["head_nod"] = pose.get("head_nod", 0.0) + 8.0 * lean + 4.0 * mf.bump(f, 16, 16) + 6.0 * mf.bump(f, 76, 18)  # sniff one, deeper two (no chin/lid collision)
     pose["head_yaw"] = -8.0 * mf.bump(f, 84, 24)  # eyes cross on it
     pose["mouth"] = 0.55 * mf.bump(f, 92, 14) + 0.3 * mf.bump(f, 120, 40)  # wet lip smack, tongue at the corner
     spread = fx.smooth(f, 108, 35)
@@ -99,7 +99,14 @@ def tick(stage, t):
             seed = stage.kept["set"]["capsule"]
             props.carry(stage, seed, "up", t)
             props.frost(stage, seed, 0.85)
-            props.glow(stage, seed, 2.2)  # capsule lerps STAND->palms as paws close (blend from f165)
+            props.glow(stage, seed, 2.2)
+            _u = fx.smooth(f, 175, 210)  # matrix lerp STAND -> palms as paws close: no teleport
+            if _u < 1.0:
+                from mathutils import Matrix as _Mx2
+                _stand = _Mx2.Translation((1.55, 1.2, 0.45)) @ _Mx2.Rotation(math.pi, 4, "Z")
+                _cm = np.array(seed["capsule"].matrix_world, float)
+                _sm = np.array(_stand, float)
+                seed["capsule"].matrix_world = _Mx2(_sm * (1.0 - _u) + _cm * _u)
     except Exception:
         pass
     # a dead capsule rolls off the table edge behind him as he lifts

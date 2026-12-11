@@ -17,7 +17,7 @@ SET = "loft"
 CUES = {"jaw_opens": 0.750, "capsule_at_mouth": 2.000, "chord_thins": 4.000, "held_note": 13.000}
 STILLS = (0.75, 2.00, 4.00, 13.00,)
 
-PAO_AT = np.array([1.98, 1.5, 0.0])
+PAO_AT = np.array([2.01, 1.52, 0.0])  # backed off: lid teeth clear of the open jaw
 CAP_T = np.array([1.67, 1.31, 0.72])
 
 
@@ -25,9 +25,9 @@ def camera(t):
     """Slow push in on the jaw with a slight tilt down toward the belly and back."""
     f = t * 24.0
     k = fx.smooth(f, 0, 320)
-    at = np.array([2.35, 0.55, 1.05]) * (1.0 - k) + np.array([2.15, 0.85, 0.98]) * k  # SE side: TRUE profile (jaw/capsule/belly band)
+    at = np.array([2.3, -0.5, 1.15]) * (1.0 - k) + np.array([2.2, -0.1, 1.05]) * k  # SE side pulled back (inside east wall x<=2.5): jaw+capsule+belly framed
     dip = math.sin(fx.smooth(f, 120, 180) * math.pi) * 0.10 * (1.0 - fx.smooth(f, 240, 60))
-    look = CAP_T + np.array([0.05, 0.05, 0.10 - dip])
+    look = CAP_T + np.array([0.03, 0.03, -0.06 - dip])
     return dict(at=tuple(at), look=tuple(look), lens=50.0, blur=0.45)
 
 
@@ -62,6 +62,12 @@ def tick(stage, t):
         loftset.capsule(stage, False)
         seed = stage.kept["set"]["capsule"]
         props.carry(stage, seed, "up", t)
+        try:  # carried capsule lowered 3cm clear of the open jaw/lid teeth
+            from mathutils import Matrix as _Mx3
+            _root = seed["capsule"]
+            _root.matrix_world = _Mx3.Translation((0.0, 0.0, -0.03)) @ _root.matrix_world
+        except Exception:
+            pass
         props.frost(stage, seed, 0.85)
         props.glow(stage, seed, 2.4 + 0.8 * math.sin(f * 0.2))
         _pl = np.array(stage.socket("palm_l").translation, float)

@@ -55,7 +55,7 @@ def camera(t):
     track = fx.smooth(f, 0, 240)
     at = np.array([0.55, -2.0 + 2.6 * track, 1.02])
     up = fx.smooth(f, 240, 80)
-    at = at * (1.0 - up) + np.array([0.8, -0.35, 1.1]) * up  # SW end: sees his front 3/4 cheek/eye at the dip
+    at = at * (1.0 - up) + np.array([2.35, -1.15, 1.05]) * up + np.array([0.0, -0.9, 0.0]) * math.sin(up * math.pi)  # front-3/4 end, arc bows south clear of his head
     look0 = np.array([RACK_X, -1.3 + 2.5 * track, 0.66]) * 0.62 + (PAO_AT + np.array([0.0, 0.0, 0.75])) * 0.38
     look1 = PAO_AT + np.array([0.15, 0.0, 1.0])
     look = look0 * (1.0 - up) + look1 * up
@@ -105,17 +105,17 @@ def dress(stage):
 def act(t):
     """Face at frame edge: paw hovers, lifts a dead capsule, sets it back, shoulders dip, leans on the rack, nudges the vial."""
     f = t * 24.0
-    pose = dict(moves.alive(t, seed=83), at=tuple(PAO_AT), heading=88.0)
+    pose = dict(moves.alive(t, seed=83), at=tuple(PAO_AT), heading=88.0)  # facing the rack (+x); SE end camera sees his front 3/4
     hover = fx.smooth(f, 144, 30) * (1.0 - fx.smooth(f, 240, 30))
     pose["arm_r"] = mf.mix(pose.get("arm_r", mf.arm(8, 10, 0, 10)), mf.arm(42, 55, 20, 22), hover)
     pose["head_nod"] = pose.get("head_nod", 0.0) - 8.0 * hover
     dip = fx.smooth(f, 240, 50)
     pose["crouch"] = pose.get("crouch", 0.0) + 6.0 * dip
-    pose["bow"] = pose.get("bow", 0.0) + 14.0 * dip
-    pose["head_nod"] = pose.get("head_nod", 0.0) + 10.0 * dip
-    pose["head_yaw"] = -38.0 * dip  # face turns toward the SW track camera: sad face + nose mote read
+    pose["bow"] = pose.get("bow", 0.0) + 6.0 * dip
+    pose["head_nod"] = pose.get("head_nod", 0.0) + 4.0 * dip
+    pose["head_yaw"] = -32.0 * dip  # face turns toward the SE camera at the dip (sign verified in still)
     if dip > 0.01:
-        pose = moves.face(pose, "sad", 0.65 * dip)
+        pose = moves.face(pose, "sad", 0.5 * dip)
     lean = fx.smooth(f, 312, 40)
     pose["bow"] = pose.get("bow", 0.0) + 8.0 * lean
     pose["arm_l"] = mf.mix(pose.get("arm_l", mf.arm(8, 10, 0, 10)), mf.arm(18, 45, 15, 18), lean)  # nudges the empty vial toward the rack middle

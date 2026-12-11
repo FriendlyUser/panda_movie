@@ -18,7 +18,7 @@ SET = "loft"
 CUES = {"frost_glints": 1.000, "breath_rolls": 4.000, "frost_melts": 5.250, "shoot_uncurls": 8.500}
 STILLS = (1.00, 4.00, 5.25, 8.50,)
 
-PAO_AT = np.array([1.98, 1.5, 0.0])
+PAO_AT = np.array([2.03, 1.53, 0.0])  # cheated back 5cm: collar/mouth clear of frame top (seed.py style)
 HDG = -58.0
 FWD = np.array([math.sin(math.radians(HDG)), -math.cos(math.radians(HDG)), 0.0])
 RIGHT = np.array([math.cos(math.radians(HDG)), math.sin(math.radians(HDG)), 0.0])
@@ -67,8 +67,8 @@ def camera(t):
     f = t * 24.0
     cap = _held_pos(t) + np.array([0.0, 0.0, 0.06])
     drift = 0.012 * math.sin(f * 0.05)
-    at = cap + FWD * 0.34 + np.array([0.0, 0.0, 0.15]) + RIGHT * drift
-    return dict(at=tuple(at), look=tuple(cap), lens=50.0, blur=0.55, roll=math.radians(20.0))  # 25deg jar tilt read via frame roll
+    at = cap + FWD * 0.42 + np.array([0.0, 0.0, 0.19]) + RIGHT * drift  # wider: seed low in frame, paws at edges not centre
+    return dict(at=tuple(at), look=tuple(cap + np.array([0.0, 0.0, -0.03])), lens=50.0, blur=0.55, roll=25.0)  # roll is DEGREES (stage._aim converts); aim lower so seed+shoot sit centre
 
 
 def dress(stage):
@@ -128,11 +128,4 @@ def tick(stage, t):
         stage.lit(kept["greenlamp"], 4.0 + 16.0 * fx.smooth(f, 126, 90))
     except Exception:
         pass
-    if f >= 60:  # breath vapour: SMALL soft wisps hugging the glass (never macro diamonds)
-        dtf = (t - 96 / 24.0) % 2.0
-        places, there = fx.fly(kept["vapour"], dtf, pull=0.25, floor=cap[2] - 0.05)
-        if np.any(there):
-            pp = places[there].copy()
-            pp = pp + (glass - np.array([1.62, 1.26, 0.80])) * 0.55 + np.array([0.0, 0.0, 0.03])
-            thing = props._motes(stage, "s087_vapour", pp, fx.fade(kept["vapour"], dtf)[there] * fx.smooth(f, 60, 30) * 0.35, material=kept["vapour_mat"], round_=True)
-            stage.hide(thing, False)
+    # (vapour motes removed: macro diamonds; frost shader + glow carry the breath read)
