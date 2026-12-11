@@ -22,10 +22,39 @@ BRACKET_C = np.array([-1.8, 1.78, 2.25])
 PLAN_AT = np.array([1.55, 1.12, 1.72])
 
 
+
+def _ball(stage, name, centre, radii, material):
+    rings, segs = 8, 16
+    verts = [(0.0, 0.0, radii[2])]
+    for j in range(1, rings):
+        phi = math.pi * j / rings
+        for i in range(segs):
+            th = 2 * math.pi * i / segs
+            verts.append((radii[0] * math.sin(phi) * math.cos(th), radii[1] * math.sin(phi) * math.sin(th), radii[2] * math.cos(phi)))
+    verts.append((0.0, 0.0, -radii[2]))
+    bot = len(verts) - 1
+    tris = []
+    for i in range(segs):
+        tris.append([0, 1 + (i + 1) % segs, 1 + i])
+    for j in range(1, rings - 1):
+        a0 = 1 + (j - 1) * segs
+        b0 = 1 + j * segs
+        for i in range(segs):
+            ni = (i + 1) % segs
+            tris.append([a0 + i, b0 + ni, b0 + i]); tris.append([a0 + i, a0 + ni, b0 + ni])
+    lb = 1 + (rings - 2) * segs
+    for i in range(segs):
+        tris.append([bot, lb + i, lb + (i + 1) % segs])
+    obj = stage.shape(name, np.array(verts, float), np.array(tris), material=material)
+    obj.location = centre
+    obj.visible_shadow = False
+    return obj
+
+
 def camera(t):
     f = t * 24.0
     sway = 0.01 * math.sin(f * 0.21) * (1.0 - fx.smooth(f, 150, 60))
-    return dict(at=(0.1 + sway, -2.9, 1.32), look=(0.0, 1.2, 1.25), lens=35.0, blur=0.06)
+    return dict(at=(0.3 + sway, -4.6, 1.55), look=(0.0, 1.25, 1.3), lens=32.0, blur=0.06)  # wide enough: plan + helmet + Pao share frame
 
 
 def dress(stage):
@@ -39,10 +68,9 @@ def dress(stage):
     kept["planpic"] = pic
     kept["pic_rest"] = pic.rotation_euler.copy() if pic is not None else None
     kept["cyamat"] = stage.glow("s098_cyanlamp", world.CYAN, 0.0, lights=False)
-    lamp_ball = stage.shape("s098_cyanball", np.zeros((3, 3)) + np.array([0.0, 0.0, -60.0]),
-                            np.array([[0, 1, 2]]), material=kept["cyamat"])
-    kept["cyanball"] = lamp_ball
+    kept["cyanball"] = _ball(stage, "s098_cyanball", (0.0, 0.0, -60.0), (0.05, 0.05, 0.05), kept["cyamat"])
     kept["cyanlamp"] = stage.lamp(at=(-1.8, 1.45, 1.95), strength=0.0, colour=world.CYAN, size=0.2, name="s098_cyan")
+    stage.lamp(at=(0.0, -2.2, 2.7), strength=40, colour="#e8eefc", size=0.5, name="s098_fill")
 
 
 def act(t):

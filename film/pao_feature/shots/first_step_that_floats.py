@@ -61,11 +61,11 @@ def _ball(stage, name, centre, radii, material):
 def camera(t):
     f = t * 24.0
     z = _rise_z(f)
-    follow = fx.smooth(f, 150, 210)
-    look_low = RING_C + np.array([0.0, 0.0, -0.3])
-    look_high = np.array([0.7, 2.4, z + 1.35])
-    look = look_low * (1.0 - follow) + look_high * follow
-    return dict(at=(3.6, -3.6, 2.2), look=tuple(look), lens=35.0, blur=0.32)
+    drift = fx.smooth(f, 180, 300)
+    head = np.array([0.4 * drift, 1.84 + 0.4 * drift, z + 1.15])
+    follow = fx.smooth(f, 60, 240)
+    look = (RING_C + np.array([0.0, 0.0, -0.6])) * (1.0 - follow) + head * follow
+    return dict(at=(3.2, -3.4, 3.4), look=tuple(look), lens=35.0, blur=0.32)
 
 
 def dress(stage):
@@ -75,6 +75,8 @@ def dress(stage):
         if any(s in n for s in ("airlock", "chamber", "iris_ring", "blade", "steps", "locker",
                                 "bracket", "button", "gauge", "plan_board", "door")):
             o.hide_render = o.hide_viewport = True
+    stage.lamp(at=(6.0, -6.0, 14.0), strength=3200, colour="#cfd8e6", size=6.0, name="s104_sun")
+    stage.lamp(at=(-5.0, -9.0, 3.0), strength=900, colour="#9db8e8", size=4.0, name="s104_fill")
     kept["seed"] = props.capsule(stage)
     kept["helmet_rig"] = props.helmet(stage)
     steel = stage.paint("s104_steel", "#5d6269", rough=0.42, metal=0.85)
@@ -93,12 +95,12 @@ def dress(stage):
         strut = _box(stage, "s104_strut%d" % i, (0.0, 0.0, 0.0), (0.12, 0.12, 1.95), steel)
         strut.location = (RING_C[0] + 0.85 * math.cos(th), RING_C[1] + 0.85 * math.sin(th), 0.95)
         strut.rotation_euler = (math.radians(24.0) * math.sin(th), -math.radians(24.0) * math.cos(th), 0.0)
-    moonm = stage.paint("s104_moon", "#8f959c", rough=1.0)
+    moonm = stage.paint("s104_moon", "#a3a9b1", rough=1.0)
     stage.mottle(moonm, "#767c84", scale=6.0, detail=5, bump=0.15, sharp=0.3)
-    moon = _ball(stage, "s104_moonplain", (0.0, 15.0, -20.0), (90.0, 90.0, 2.0), moonm)
+    moon = _ball(stage, "s104_moonplain", (0.0, 20.0, -20.0), (120.0, 120.0, 2.0), moonm)
     moon.visible_shadow = False
-    _ball(stage, "s104_crown", (-26.0, 52.0, -36.0), (38.0, 38.0, 20.0),
-          stage.paint("s104_crownm", "#2b2e34", rough=0.7, metal=0.3))
+    _ball(stage, "s104_crown", (-18.0, 38.0, -30.0), (30.0, 30.0, 16.0),
+          stage.paint("s104_crownm", "#3a3f47", rough=0.7, metal=0.3))
     starm = props._chalky(stage.paint("s104_starm", "#e8f2ff", rough=1.0), "#e8f2ff", glow=0.8, see=0.95)
     rng = np.random.default_rng(4)
     pts, sizes = [], []
@@ -107,7 +109,7 @@ def dress(stage):
         ph = rng.uniform(0.05, 1.35)
         r = rng.uniform(55.0, 85.0)
         pts.append((r * math.sin(ph) * math.cos(th), 1.84 + r * math.sin(ph) * math.sin(th), r * math.cos(ph)))
-        sizes.append(rng.uniform(0.05, 0.17))
+        sizes.append(rng.uniform(0.09, 0.26))
     kept["stars"] = props._motes(stage, "s104_stars", np.array(pts, float), np.array(sizes, float), material=starm, round_=True)
     kept["dust"] = []
     dustm = props._chalky(stage.paint("s104_dustm", "#c9ccd2", rough=1.0), "#c9ccd2", see=0.7, soft=True)
@@ -122,7 +124,7 @@ def act(t):
     f = t * 24.0
     z = _rise_z(f)
     drift = fx.smooth(f, 180, 300)
-    at = np.array([0.75 * drift, 1.84 + 0.7 * drift, z])
+    at = np.array([0.4 * drift, 1.84 + 0.4 * drift, z])
     heading = moves.turned(180.0, 300.0, fx.smooth(f, 240, 60))
     pose = dict(moves.alive(t, seed=104), at=tuple(at), heading=heading)
     pose["arm_r"] = mf.arm(*props.ARMS["chest"]["arm_r"])  # clutching the green glow to his chest

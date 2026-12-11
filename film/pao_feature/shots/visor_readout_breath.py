@@ -60,12 +60,12 @@ def dress(stage):
     kept = stage.kept
     kept["seed"] = props.capsule(stage)
     kept["helmet_rig"] = props.helmet(stage)
-    kept["fog"] = _ball(stage, "s101_fog", (0.0, 0.0, -60.0), (0.20, 0.045, 0.17),
-                        props._chalky(stage.paint("s101_fogm", "#dfeaf2", rough=1.0), "#dfeaf2", see=0.5, soft=True))
+    kept["fog"] = _ball(stage, "s101_fog", (0.0, 0.0, -60.0), (0.20, 0.035, 0.17),
+                        props._chalky(stage.paint("s101_fogm", "#dfeaf2", rough=1.0), "#dfeaf2", see=0.8, soft=True))
     kept["barmat"] = stage.glow("s101_bar", "#53e9ff", 0.0, lights=False)
     kept["bars"] = []
     for i in range(5):
-        kept["bars"].append(_box(stage, "s101_bar%d" % i, (0.0, 0.0, -60.0), (0.042, 0.016, 1.0), kept["barmat"]))
+        kept["bars"].append(_box(stage, "s101_bar%d" % i, (0.0, 0.0, -60.0), (0.05, 0.016, 1.0), kept["barmat"]))
     kept["alarmmat"] = stage.glow("s101_alarm", "#ff3524", 0.6, lights=False)
     _ball(stage, "s101_alarmball", (-0.4, 1.92, 2.45), (0.09, 0.05, 0.09), kept["alarmmat"])
 
@@ -74,7 +74,7 @@ def act(t):
     f = t * 24.0
     pose = dict(moves.alive(t, seed=101), at=tuple(PAO_AT), heading=0.0)
     pose["arm_r"] = mf.arm(*props.ARMS["chest"]["arm_r"])  # paw still on the seed
-    touch = mf.arm(80.0, 16.0, 6.0, 10.0, 0.0)
+    touch = mf.arm(80.0, 32.0, 6.0, 10.0, 0.0)  # paw flat centre-visor
     pose["arm_l"] = mf.mix(mf.arm(10.0, 8.0, 12.0, 10.0, 0.0), touch, fx.smooth(f, 300, 40))
     beat = math.sin(f * 2.0 * math.pi / 15.0) * fx.smooth(f, 240, 20)
     pose["head_nod"] = pose.get("head_nod", 0.0) + 1.6 * beat + 2.0 * math.sin(f * 0.05) * (1.0 - fx.smooth(f, 180, 60))
@@ -83,7 +83,7 @@ def act(t):
     blink = mf.bump(f, 150, 7) + mf.bump(f, 260, 7)
     pose["eyes"] = mf.lids(min(1.0, lids + 0.5 * blink), 0.03)
     pose["breath"] = 0.5 + 0.5 * math.sin(2.0 * math.pi * t / 1.05)
-    pose["mouth"] = 0.12 + 0.10 * math.sin(2.0 * math.pi * t / 1.05)
+    pose["mouth"] = 0.05 + 0.04 * math.sin(2.0 * math.pi * t / 1.05)
     return pose
 
 
@@ -102,16 +102,16 @@ def tick(stage, t):
     try:
         head = props._np(stage.socket("head"))
         fog = kept["fog"]
-        fog.location = tuple((head @ np.array([0.0, -0.15, 0.02, 1.0]))[:3])
+        fog.location = tuple((head @ np.array([0.0, -0.30, 0.02, 1.0]))[:3])  # between nose and glass
         from mathutils import Matrix as _Mx
         fog.rotation_euler = tuple(_Mx(head[:3, :3].tolist()).to_euler())
         fs = 1.0 - 0.78 * fx.smooth(f, 120, 65)
         fs *= 0.92 + 0.08 * math.sin(2.0 * math.pi * t / 1.05)
         fog.scale = (fs, fs, fs)
         for i, bar in enumerate(kept["bars"]):
-            hmax = 0.055 + 0.028 * i
+            hmax = 0.06 + 0.035 * i
             h = max(0.012, hmax * fx.smooth(f, 60 + i * 9, 45) * (0.9 + 0.1 * math.sin(f * 0.7 + i * 1.7)))
-            off = np.array([-0.09 + 0.045 * i, -0.215, -0.21 + h / 2.0, 1.0])
+            off = np.array([-0.10 + 0.05 * i, -0.30, -0.24 + h / 2.0, 1.0])  # in front of chin, inside the glass
             bar.location = tuple((head @ off)[:3])
             bar.rotation_euler = tuple(_Mx(head[:3, :3].tolist()).to_euler())
             bar.scale = (1.0, 1.0, h)

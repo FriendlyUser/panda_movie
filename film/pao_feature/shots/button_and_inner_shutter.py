@@ -51,8 +51,8 @@ def _ball(stage, name, centre, radii, material):
 def camera(t):
     f = t * 24.0
     down = fx.smooth(f, 120, 60)
-    look = np.array([0.35, 0.75, 0.85]) * (1.0 - down) + np.array([0.15, 0.9, 0.45]) * down
-    return dict(at=(-2.0, -2.7, 1.75), look=tuple(look), lens=32.0, blur=0.30)
+    look = np.array([0.35, 0.7, 0.75]) * (1.0 - down) + np.array([0.15, 0.9, 0.4]) * down
+    return dict(at=(-1.6, -2.2, 2.35), look=tuple(look), lens=32.0, blur=0.30)  # higher: grate top reads, button right
 
 
 def dress(stage):
@@ -60,7 +60,8 @@ def dress(stage):
     kept["seed"] = props.capsule(stage)
     kept["helmet_rig"] = props.helmet(stage)
     kept["btnmat"] = stage.glow("airlock_button", world.GOLD, 1.2, lights=False)
-    steel = stage.paint("s102_steel", "#5d6269", rough=0.42, metal=0.85)
+    steel = stage.paint("s102_steel", "#7a8087", rough=0.42, metal=0.85)
+    stage.lamp(at=(-1.0, -1.5, 3.0), strength=45, colour="#ffe2b8", size=0.5, name="s102_fill")
     rim = stage.paint("s102_rim", "#3a3e44", rough=0.5, metal=0.7)
     _box(stage, "s102_pit", (GRATE_C[0], GRATE_C[1], 0.045), (1.56, 1.16, 0.02),
          stage.paint("s102_pitm", "#0b0c0e", rough=1.0))
@@ -72,11 +73,12 @@ def dress(stage):
         leaf = _box(stage, "s102_leaf%d" % sgn, (GRATE_C[0] + sgn * 0.86, GRATE_C[1], 0.068), (0.84, 1.16, 0.028), steel)
         kept["leaves"].append(leaf)
         for j in range(3):
-            tooth = _box(stage, "s102_tooth%d_%d" % sgn, (0.0, 0.0, 0.0), (0.07, 0.10, 0.03), steel)
+            tooth = _box(stage, "s102_tooth%d_%d" % (sgn, j), (0.0, 0.0, 0.0), (0.07, 0.10, 0.03), steel)
             tooth.location = (-sgn * 0.45, -0.36 + 0.36 * j, 0.0)
             tooth.parent = leaf
     kept["lantmat"] = stage.glow("s102_lantglow", "#ffb347", 2.2, lights=False)
-    kept["lant"] = _ball(stage, "s102_lant", (GRATE_C[0], GRATE_C[1], 0.05), (0.085, 0.085, 0.03), kept["lantmat"])
+    kept["lant"] = _ball(stage, "s102_lant", (GRATE_C[0], GRATE_C[1], 0.075), (0.11, 0.11, 0.035), kept["lantmat"])
+    kept["lantlamp"] = stage.lamp(at=(GRATE_C[0], GRATE_C[1], 0.3), strength=5, colour="#ffb347", size=0.2, name="s102_lantlamp")
     kept["dustbits"] = []
     dustm = stage.paint("s102_dustm", "#9aa0a6", rough=1.0)
     for i in range(8):
@@ -87,7 +89,7 @@ def act(t):
     f = t * 24.0
     kneel = fx.smooth(f, 120, 45)
     hug = fx.smooth(f, 300, 30)
-    at = np.array([0.05, 0.35, 0.0]) * (1.0 - kneel) + np.array([0.0, 0.85, -0.26]) * kneel
+    at = np.array([0.05, 0.35, 0.0]) * (1.0 - kneel) + np.array([0.0, 0.85, -0.17]) * kneel
     heading = moves.turned(0.0, 95.0, fx.smooth(f, 0, 55))
     heading = moves.turned(heading, 185.0, fx.smooth(f, 120, 45))
     pose = dict(moves.alive(t, seed=102), at=tuple(at), heading=heading)
@@ -118,7 +120,11 @@ def tick(stage, t):
     for leaf, sgn in zip(kept["leaves"], (-1, 1)):
         leaf.location = (GRATE_C[0] + sgn * (0.86 - 0.84 * close), GRATE_C[1], 0.068)
     gut = (1.0 - fx.smooth(f, 180, 102)) * (0.65 + 0.35 * math.sin(f * 2.3) * math.sin(f * 0.37))
-    stage.glows(kept["lantmat"], 2.2 * max(gut, 0.0))
+    stage.glows(kept["lantmat"], 2.6 * max(gut, 0.0))
+    try:
+        kept["lantlamp"].data.energy = 7.0 * max(gut, 0.0)
+    except Exception:
+        pass
     ls = max(0.001, 1.0 - fx.smooth(f, 274, 22))
     kept["lant"].scale = (ls, ls, ls)
     for i, bit in enumerate(kept["dustbits"]):

@@ -56,7 +56,7 @@ def _gauge_value(f):
 
 
 def camera(t):
-    return dict(at=(1.5, -1.3, 0.35), look=(-0.1, 1.84, 1.75), lens=28.0, blur=0.25)  # mid (at+0.6) inside frustum (checker seen)
+    return dict(at=(-1.4, -1.5, 0.35), look=(0.2, 1.84, 1.85), lens=28.0, blur=0.25)  # low from his left boots: ring high centre, button out of frame
 
 
 def dress(stage):
@@ -66,14 +66,15 @@ def dress(stage):
     from mathutils import Vector as _V
     kept["blades"] = []
     for o in list(stage.scene.objects):
-        if o.name.lower().startswith("blade"):
+        if "blade" in o.name.lower():
             try:
-                d = o.rotation_euler.to_matrix() @ _V((1.0, 0.0, 0.0))
+                mw = o.matrix_world.copy()
+                d = mw.to_3x3() @ _V((1.0, 0.0, 0.0))
+                kept["blades"].append((o, mw, (d.x, d.y, d.z)))
             except Exception:
-                d = _V((1.0, 0.0, 0.0))
-            kept["blades"].append((o, tuple(o.location), (d.x, d.y, d.z), float(o.rotation_euler.z)))
+                pass
     blackm = stage.paint("s103_sky", "#020306", rough=1.0)
-    sky = _ball(stage, "s103_skydisc", (0.0, 1.9, 3.32), (2.45, 2.45, 0.04), blackm)
+    sky = _ball(stage, "s103_skydisc", (0.0, 1.87, 1.9), (1.35, 0.03, 1.35), blackm)  # vertical void disc behind the porthole ring
     sky.visible_shadow = False
     starm = props._chalky(stage.paint("s103_starm", "#e8f2ff", rough=1.0), "#e8f2ff", glow=0.7, see=0.95)
     rng = np.random.default_rng(3)
@@ -81,7 +82,7 @@ def dress(stage):
         a = rng.uniform(0, 2 * math.pi)
         r = 1.25 * math.sqrt(rng.uniform(0.02, 1.0))
         s = rng.uniform(0.012, 0.032)
-        _ball(stage, "s103_star%d" % i, (r * math.cos(a), 1.9 + r * math.sin(a), 3.27), (s, s, s * 0.4), starm)
+        _ball(stage, "s103_star%d" % i, (r * math.cos(a), 1.855, 1.9 + r * math.sin(a)), (s, s * 0.4, s), starm)
     kept["frostbits"] = []
     frostm = props._chalky(stage.paint("s103_frostm", "#dff2fa", rough=1.0), "#dff2fa", see=0.8, soft=True)
     for i in range(10):
@@ -127,9 +128,10 @@ def tick(stage, t):
     props.glow(stage, seed, 1.4)
     props.wear(stage, kept["helmet_rig"], on=1.0, t=t)
     openk = fx.smooth(f, 10, 140)
-    for o, rest, d, rz in kept["blades"]:
-        o.location = (rest[0] + d[0] * openk * 0.52, rest[1] + d[1] * openk * 0.52, rest[2] + d[2] * openk * 0.52)
-        o.rotation_euler = (o.rotation_euler.x, o.rotation_euler.y, rz + openk * 0.35)
+    from mathutils import Matrix as _Mx103
+    for o, mw, d in kept["blades"]:
+        delta = _Mx103.Translation((d[0] * openk * 0.52, d[1] * openk * 0.52, d[2] * openk * 0.52))
+        o.matrix_world = delta @ mw  # world-space radial slide, parenting-proof
     sky = stage.scene.objects.get("s103_skydisc")
     if sky is not None:
         sky.scale = (1.0, 1.0, 1.0)
@@ -147,7 +149,7 @@ def tick(stage, t):
         if f < 210.0:
             u = ((f + i * 17.0) % 90.0) / 90.0
             ang = i * 2.4
-            bit.location = (0.85 * math.cos(ang), 1.84 + 0.85 * math.sin(ang), 1.88 - 1.45 * u)
+            bit.location = (0.85 * math.cos(ang), 1.84, 1.9 + 0.85 * math.sin(ang) - 1.55 * u)  # falls in the ring plane
             bit.scale = (1.0, 1.0, 1.0)
         elif f < 300.0:
             bit.scale = (0.001, 0.001, 0.001)
@@ -155,13 +157,13 @@ def tick(stage, t):
             u = (f - 300.0) / 110.0
             ang = i * 2.4 + u * 0.8
             rr = 0.3 + 1.5 * u
-            bit.location = (rr * math.cos(ang), 1.84 + rr * math.sin(ang), 2.0 + 0.9 * u)
+            bit.location = (rr * math.cos(ang), 1.84 - 0.35 * u, 1.9 + rr * math.sin(ang))  # sparks disperse in the ring plane
             s = max(0.02, 1.0 - u)
             bit.scale = (s, s, s)
     plume = kept["plume"]
     if 150.0 <= f < 210.0:
         u = fx.smooth(f, 150, 58)
-        plume.location = (0.05 * u, 1.55 + 0.3 * u, 0.9 + 1.5 * u)
+        plume.location = (0.05 * u, 1.55 + 0.38 * u, 0.9 + 1.05 * u)  # rushes up past Pao through the ring
         s = 0.4 + 2.9 * u
         plume.scale = (s, s, s)
     else:
@@ -170,7 +172,7 @@ def tick(stage, t):
         if 150.0 <= f < 210.0:
             u = fx.smooth(f, 150, 58)
             ang = i * 1.7 + 0.4
-            st.location = (0.55 * math.cos(ang) * (0.4 + u), 1.55 + 0.45 * math.sin(ang) * (0.4 + u), 0.8 + 1.7 * u)
+            st.location = (0.55 * math.cos(ang) * (0.4 + u), 1.62 + 0.28 * u, 0.85 + 1.35 * u)
             st.rotation_euler = (0.5 * math.sin(ang), 0.5 * math.cos(ang), 0.0)
             st.scale = (1.0, 1.0, 0.5 + 1.8 * u)
         else:
@@ -178,7 +180,7 @@ def tick(stage, t):
     try:
         head = props._np(stage.socket("head"))
         fog = kept["fog"]
-        fog.location = tuple((head @ np.array([0.0, -0.155, 0.02, 1.0]))[:3])
+        fog.location = tuple((head @ np.array([0.0, -0.29, 0.02, 1.0]))[:3])  # between nose and glass
         from mathutils import Matrix as _Mx
         fog.rotation_euler = tuple(_Mx(head[:3, :3].tolist()).to_euler())
         fs = (0.4 + 0.6 * (0.5 + 0.5 * math.sin(2.0 * math.pi * t / 2.4))) * fx.smooth(f, 300, 40)

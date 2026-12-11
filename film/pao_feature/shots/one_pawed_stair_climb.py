@@ -21,7 +21,7 @@ STILLS = (0.00, 1.25, 5.00, 7.50, 10.00, 12.08)
 KEYS = [(0.0, (0.0, -2.95, 0.0)), (45.0, (0.0, -2.45, 0.09)), (90.0, (0.0, -2.02, 0.29)),
         (150.0, (0.0, -1.58, 0.42)), (210.0, (0.0, -1.32, 0.53)), (245.0, (0.0, -1.15, 0.38)),
         (299.0, (0.0, -0.72, 0.06))]
-GAUGE_AT = np.array([2.38, 0.9, 2.35])
+GAUGE_AT = np.array([1.9, 1.92, 2.6])  # on the back wall upper right, facing the camera
 
 
 def _path(f):
@@ -66,8 +66,8 @@ def _ball(stage, name, centre, radii, material):
 
 def camera(t):
     f = t * 24.0
-    at = np.array([-0.95 + 0.03 * math.sin(f * 0.33), -4.7, 0.52 + 0.02 * math.sin(f * 0.41)])
-    look = np.array([0.0, -1.05, 0.8 + 0.45 * fx.smooth(f, 0, 299)])
+    at = np.array([-3.4 + 0.04 * math.sin(f * 0.33), -7.6, 0.85 + 0.03 * math.sin(f * 0.41)])
+    look = np.array([0.1, -0.95, 1.15 + 0.8 * fx.smooth(f, 0, 299)])  # Pao small in lower third, tilt follows him up
     return dict(at=tuple(at), look=tuple(look), lens=24.0, blur=0.35)
 
 
@@ -80,19 +80,20 @@ def dress(stage):
     for i, (py, pz) in enumerate(((-2.8, 0.78), (-1.12, 1.34))):
         cs, ts = props._tube([(-1.05, py, 0.05), (-1.05, py, pz)], 0.028, around=8)
         stage.shape("s097_post%d" % i, cs, ts, material=steel)
-    _ball(stage, "s097_gaugerim", tuple(GAUGE_AT + np.array([0.03, 0.0, 0.0])), (0.05, 0.30, 0.30), steel)
-    _ball(stage, "s097_gaugeface", tuple(GAUGE_AT), (0.045, 0.26, 0.26),
+    _ball(stage, "s097_gaugerim", tuple(GAUGE_AT + np.array([0.0, 0.03, 0.0])), (0.30, 0.05, 0.30), steel)
+    _ball(stage, "s097_gaugeface", tuple(GAUGE_AT), (0.26, 0.045, 0.26),
           stage.paint("s097_gaugem", "#e0e1dc", rough=0.3))
-    hub = _ball(stage, "s097_gaugehub", tuple(GAUGE_AT + np.array([-0.06, 0.0, 0.0])), (0.03, 0.045, 0.045),
+    hub = _ball(stage, "s097_gaugehub", tuple(GAUGE_AT + np.array([0.0, -0.06, 0.0])), (0.045, 0.03, 0.045),
                 stage.paint("s097_hubm", "#26282c", rough=0.5))
     hub.visible_shadow = False
     kept["needle"] = _box(stage, "s097_needle", (0.0, 0.0, 0.0), (0.015, 0.028, 0.19),
                           stage.paint("s097_needlem", "#c8302a", rough=0.4))
     kept["redlamp"] = stage.lamp(at=(0.0, -0.2, 3.05), strength=20, colour="#ff2a20", size=0.4, name="s097_red")
     kept["lantmat"] = stage.glow("s097_lantglow", world.GOLD, 1.8, lights=False)
-    _ball(stage, "s097_lant", (0.0, -2.52, 0.15), (0.09, 0.09, 0.06), kept["lantmat"])
+    _ball(stage, "s097_lant", (0.0, -2.5, 0.07), (0.055, 0.055, 0.04), kept["lantmat"])
+    stage.lamp(at=(1.5, -3.5, 3.4), strength=70, colour="#dfe8ff", size=0.6, name="s097_fill")  # work-light fill on his back
     kept["papers"] = []
-    paperm = stage.paint("s097_paper", "#d8d2c2", rough=0.95)
+    paperm = stage.paint("s097_paper", "#e6dfca", rough=0.9, glow="#fff2d8", glows=0.4)
     for i in range(5):
         kept["papers"].append(_box(stage, "s097_paper%d" % i, (0.0, 0.0, 0.0), (0.17, 0.008, 0.23), paperm))
     kept["tassel"] = _box(stage, "s097_tassel", (0.0, 0.0, 0.0), (0.05, 0.28, 0.05),
@@ -127,8 +128,8 @@ def tick(stage, t):
     props.glow(stage, seed, 1.4)
     v = _gauge_value(f)
     a = math.radians(55.0 - (18.0 - v) * (110.0 / 18.0))
-    kept["needle"].location = tuple(GAUGE_AT + np.array([-0.055, math.sin(a) * 0.09, math.cos(a) * 0.09]))
-    kept["needle"].rotation_euler = (-a, 0.0, 0.0)
+    kept["needle"].location = tuple(GAUGE_AT + np.array([math.sin(a) * 0.09, -0.055, math.cos(a) * 0.09]))
+    kept["needle"].rotation_euler = (0.0, a, 0.0)
     try:
         kept["redlamp"].data.energy = 16.0 + 13.0 * (0.5 + 0.5 * math.sin(f * 0.42))
     except Exception:
