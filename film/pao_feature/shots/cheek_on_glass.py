@@ -64,8 +64,7 @@ def camera(t):
 def dress(stage):
     kept = stage.kept
     kept["greenlamp"] = stage.lamp(at=tuple(CAP_T + np.array([0.0, 0.0, 0.12])), strength=12, colour="#3dff7a", size=0.12, name="s091_green")
-    kept["fogspot"] = _ball(stage, "s091_fogspot", tuple(CAP_T + FWD * 0.10 + np.array([0.0, 0.0, 0.05])), (0.045, 0.045, 0.012), props._chalky(stage.paint("s091_fogm", "#e4f0f6", rough=1.0), "#e4f0f6", see=0.3, soft=True))
-    kept["fogspot"].scale = (0.001, 0.001, 0.001)
+    # breath fog driven via props.frost at=cheek/lips (no opaque disc on the cap)
 
 
 def act(t):
@@ -74,15 +73,15 @@ def act(t):
     pose = dict(moves.alive(t, seed=91), at=tuple(PAO_AT), heading=HDG)
     pose.update(props.ARMS["chest"])
     curl = fx.smooth(f, 0, 120)
-    pose["head_nod"] = pose.get("head_nod", 0.0) + 20.0 * curl
-    pose["head_tilt"] = 12.0 * curl
+    pose["head_nod"] = pose.get("head_nod", 0.0) + 14.0 * curl
+    pose["head_tilt"] = 20.0 * curl  # cheek (not nose) meets the glass side
     pose["bow"] = pose.get("bow", 0.0) + 8.0 * curl
     pose["eyes"] = mf.lids(0.85 * fx.smooth(f, 110, 30), 0.0)  # eye closes at contact
     rock = fx.smooth(f, 252, 40) * (1.0 - fx.smooth(f, 348, 40))
     pose["crouch"] = pose.get("crouch", 0.0) + 2.0 * math.sin(f * 0.35) * rock
     flick = mf.bump(f, 270, 18)
     pose["ears"] = ((4 + 12 * flick, 2), (4, 2))  # one ear flicks at the wind
-    pose["mouth"] = 0.15 * fx.smooth(f, 348, 50)  # almost-sleep smile
+    pose["mouth"] = 0.04 * fx.smooth(f, 348, 50)  # closed-mouth tender smile (no mouth hole into the cap)
     pose["breath"] = 0.5 + 0.5 * math.sin(2 * math.pi * t / 3.8)
     return pose
 
@@ -96,15 +95,13 @@ def tick(stage, t):
         loftset.capsule(stage, False)
         seed = stage.kept["set"]["capsule"]
         props.carry(stage, seed, "chest", t)
-        props.frost(stage, seed, 0.15)
+        props.frost(stage, seed, k=0.15 + 0.30 * mf.bump(f, 180, 110))  # breath fog via frost shader at lips
         props.glow(stage, seed, 2.6)
         _pl = np.array(stage.socket("palm_l").translation, float)
         _pr = np.array(stage.socket("palm_r").translation, float)
         _cap = (_pl + _pr) / 2.0 + np.array([0.0, 0.0, 0.06])
         kept["greenlamp"].location = tuple(_cap + np.array([0.0, 0.0, 0.10]))
-        _fs = max(0.001, fx.smooth(f, 156, 40) * (1.0 - 0.6 * fx.smooth(f, 220, 60)))
-        kept["fogspot"].scale = (_fs, _fs, _fs)
-        kept["fogspot"].location = tuple(_cap + FWD * 0.105 + np.array([0.0, 0.0, 0.05]))
-        kept["fogspot"].rotation_euler = (0.0, math.radians(90.0), math.radians(HDG - 90.0))
+        _fogk = 0.15 + 0.30 * mf.bump(f, 180, 110)  # breath fogs a spot on the glass, then clears
+        props.frost(stage, seed, k=_fogk)
     except Exception:
         pass

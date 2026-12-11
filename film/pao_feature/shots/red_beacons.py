@@ -17,7 +17,7 @@ SET = "loft"
 CUES = {"beacons_pulse": 1.000, "alarm_two_tone": 3.000, "mist_rips": 6.000, "pao_crouches": 9.000}
 STILLS = (1.00, 3.00, 6.00, 9.00,)
 
-PAO_AT = np.array([1.98, 1.5, 0.0])
+PAO_AT = np.array([2.22, 1.65, 0.0])  # stepped clear of the round table (STAND 1.55,1.2)
 CORNER = np.array([2.6, 2.7, 1.9])
 
 
@@ -62,12 +62,7 @@ def camera(t):
 
 def dress(stage):
     kept = stage.kept
-    kept["papers"] = []
-    paperm = stage.paint("s094_paperm", "#cbbfa4", rough=0.9)
-    for i in range(5):
-        y0 = -1.2 + i * 0.75
-        p = _ball(stage, "s094_paper%d" % i, (0.6, y0, 1.1 + 0.15 * (i % 3)), (0.16, 0.12, 0.006), paperm)
-        kept["papers"].append((p, np.array([0.6, y0, 1.1 + 0.15 * (i % 3)]), i))
+    kept["papers"] = []  # loft.burst's own LoftPapers carry the debris (no giant floating ovals)
     kept["stream"] = fx.burst(24, 94, (0.4, 0.0, 1.1), speed=0.25, up=0.05, spread=(1.2, 1.6, 0.8), life=(1.4, 2.4), size=(0.03, 0.08))
     kept["stream_mat"] = props._chalky(stage.paint("s094_streamm", "#d8e2ea", rough=1.0), "#d8e2ea", see=0.35, soft=True)
 
@@ -77,12 +72,14 @@ def act(t):
     f = t * 24.0
     pose = dict(moves.alive(t, seed=94), at=tuple(PAO_AT), heading=-58.0)
     pose.update(props.ARMS["chest"])
-    crouch = fx.smooth(f, 150, 66)
+    crouch = 0.45 + 0.55 * fx.smooth(f, 150, 66)  # already crouched/scared at f0 (S093 continuity), tightening to a ball
     pose["crouch"] = pose.get("crouch", 0.0) + 16.0 * crouch + 1.2 * math.sin(f * 1.1) * fx.smooth(f, 120, 40)
     pose["bow"] = pose.get("bow", 0.0) + 22.0 * crouch
     pose["head_nod"] = pose.get("head_nod", 0.0) + 18.0 * crouch
     pose["eyes"] = mf.lids(0.85 * fx.smooth(f, 190, 40), 0.0)
     pose["ears"] = ((4 + 14 * crouch, 2 + 20 * crouch), (4 + 14 * crouch, 2 + 20 * crouch))
+    if fx.smooth(f, 0, 30) > 0.01:
+        pose = moves.face(pose, "scared", 0.55 * fx.smooth(f, 0, 30))  # terror from S093 carries in
     pose["breath"] = 0.5 + 0.5 * math.sin(2 * math.pi * t / 2.8)
     return pose
 
@@ -93,7 +90,7 @@ def tick(stage, t):
     try:
         loftset.lantern(stage, 0.8, swing=5.0 * math.sin(2 * math.pi * t / 2.0))
         loftset.alarm(stage, (f - 24) / 24.0, k=fx.smooth(f, 24, 20))  # beacons pulse from f24
-        loftset.burst(stage, 3.0)  # air still streaming out of the hole (shards long gone)
+        loftset.burst(stage, 3.0 + f / 24.0)  # time-varying: built-in papers/mist/gust run naturally
         loftset.dust(stage, t)
         loftset.capsule(stage, False)
         seed = stage.kept["set"]["capsule"]

@@ -17,7 +17,7 @@ SET = "loft"
 CUES = {"lantern_swings": 1.000, "seismic_groan": 4.000, "eyes_to_belly": 7.000, "glass_ticks_quicken": 12.000}
 STILLS = (1.00, 4.00, 7.00, 12.00,)
 
-PAO_AT = np.array([1.98, 1.5, 0.0])
+PAO_AT = np.array([2.22, 1.65, 0.0])  # stepped clear of the round table (STAND 1.55,1.2)
 WIN = np.array([0.0, -3.0, 1.45])
 
 
@@ -27,7 +27,7 @@ def camera(t):
     at = np.array([0.35, -2.3, 1.3])
     tilt = mf.bump(f, 30, 170)  # toward window f30-200, snapped back by f228
     look_pao = PAO_AT + np.array([-0.1, -0.05, 0.95])
-    look = look_pao * (1.0 - tilt) + WIN * tilt
+    look = look_pao * (1.0 - 0.45 * tilt) + WIN * (0.45 * tilt)  # MODERATE tilt: pane reads behind him, no 150deg whip into the mullion
     shake = 2.5 * math.sin(f * 0.9) * fx.smooth(f, 48, 20) * (1.0 - fx.smooth(f, 150, 60))
     at = at + np.array([0.01 * shake, 0.008 * math.cos(f * 0.8) * shake, 0.01 * shake])
     return dict(at=tuple(at), look=tuple(look), lens=35.0, blur=0.35)
@@ -54,7 +54,6 @@ def act(t):
     pose["bow"] = pose.get("bow", 0.0) + 8.0 * clutch
     pose["crouch"] = pose.get("crouch", 0.0) + 4.0 * clutch + 1.2 * math.sin(f * 0.8) * mf.bump(f, 80, 80)
     pose["breath"] = 0.5 + 0.5 * math.sin(2 * math.pi * t / 3.2)
-    pose["mouth"] = 0.12
     return pose
 
 

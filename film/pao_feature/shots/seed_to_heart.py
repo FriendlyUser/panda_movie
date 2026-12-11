@@ -17,16 +17,16 @@ SET = "loft"
 CUES = {"mouth_closes": 3.750, "capsule_descends": 7.500, "chest_reached": 10.500, "chord_swells": 13.000, "seed_held": 17.000}
 STILLS = (3.75, 7.50, 10.50, 13.00, 17.00,)
 
-PAO_AT = np.array([1.98, 1.5, 0.0])
+PAO_AT = np.array([2.22, 1.65, 0.0])  # stepped clear of the round table (STAND 1.55,1.2)
 
 
 def camera(t):
     """Starts tight on the mouth, backs off and descends with the capsule, then holds."""
     f = t * 24.0
     back = fx.smooth(f, 168, 120)
-    at = np.array([1.08, 0.5, 1.02]) * (1.0 - back) + np.array([1.45, 0.05, 1.18]) * back
-    look0 = np.array([1.72, 1.36, 0.92])
-    look1 = np.array([1.85, 1.42, 0.78])
+    at = np.array([0.7, 0.1, 0.95]) * (1.0 - back) + np.array([1.05, -0.25, 1.05]) * back  # loft VIEWS[hug] azimuth (-x, lower): pane reads over his right shoulder
+    look0 = np.array([1.9, 1.5, 0.9])
+    look1 = np.array([2.0, 1.55, 0.72])  # whole capsule framed mouth->heart, nothing cropped
     look = look0 * (1.0 - back) + look1 * back
     return dict(at=tuple(at), look=tuple(look), lens=40.0, blur=0.4)
 
@@ -67,6 +67,12 @@ def tick(stage, t):
         seed = stage.kept["set"]["capsule"]
         how = "up" if f < 215 else "chest"  # same palm-midpoint anchor: seamless switch mid-descent
         props.carry(stage, seed, how, t)
+        try:  # capsule lowered clear of chin/lid teeth
+            from mathutils import Matrix as _Mx9
+            _rt = seed["capsule"]
+            _rt.matrix_world = _Mx9.Translation((0.0, 0.0, -0.02)) @ _rt.matrix_world
+        except Exception:
+            pass
         props.frost(stage, seed, 0.15)
         props.glow(stage, seed, 2.2 + 0.9 * fx.smooth(f, 312, 80))
         _pl = np.array(stage.socket("palm_l").translation, float)

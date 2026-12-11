@@ -17,7 +17,7 @@ SET = "loft"
 CUES = {"jaw_trembles": 1.500, "tummy_rumble": 5.000, "ears_droop": 9.000, "hunger_wars": 14.000}
 STILLS = (1.50, 5.00, 9.00, 14.00,)
 
-PAO_AT = np.array([1.98, 1.5, 0.0])
+PAO_AT = np.array([2.22, 1.65, 0.0])  # stepped clear of the round table (STAND 1.55,1.2)
 CAP_T = np.array([1.67, 1.31, 0.72])
 
 
@@ -25,12 +25,12 @@ def camera(t):
     """Tight handheld micro-tremble; one rack focus jaw -> belly -> seed."""
     f = t * 24.0
     trem = np.array([0.006 * math.sin(f * 1.7), 0.005 * math.sin(f * 1.3 + 1.0), 0.006 * math.cos(f * 1.5)])
-    at = np.array([1.02, 0.42, 1.0]) + trem
+    at = np.array([0.82, 0.22, 1.05]) + trem  # pulled back: jaw+capsule+belly share frame
     jaw = CAP_T + np.array([0.10, 0.08, 0.22])
-    belly = PAO_AT + np.array([-0.15, -0.12, 0.42])
-    focus = mf.bump(f, 70, 110)  # jaw -> belly -> back to seed
-    look = jaw * (1.0 - focus) + belly * focus
-    return dict(at=tuple(at), look=tuple(look), lens=50.0, blur=0.45)
+    belly = PAO_AT + np.array([-0.18, -0.14, 0.40])
+    focus = mf.bump(f, 70, 110)  # jaw -> belly -> back to seed (subtle tilt only; rack focus via blur)
+    look = jaw * (1.0 - 0.3 * focus) + belly * (0.3 * focus)
+    return dict(at=tuple(at), look=tuple(look), lens=50.0, blur=0.45 + 0.25 * focus)  # rack focus rides blur, frame holds
 
 
 def dress(stage):
@@ -69,6 +69,12 @@ def tick(stage, t):
         loftset.capsule(stage, False)
         seed = stage.kept["set"]["capsule"]
         props.carry(stage, seed, "up", t)
+        try:  # capsule hovers inches from the open jaw, lid clear of teeth
+            from mathutils import Matrix as _Mx9
+            _rt = seed["capsule"]
+            _rt.matrix_world = _Mx9.Translation((0.0, 0.0, -0.025)) @ _rt.matrix_world
+        except Exception:
+            pass
         props.frost(stage, seed, 0.15)
         props.glow(stage, seed, 2.2)
         _pl = np.array(stage.socket("palm_l").translation, float)

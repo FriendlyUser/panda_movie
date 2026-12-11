@@ -17,7 +17,7 @@ SET = "loft"
 CUES = {"first_crack": 1.000, "three_cracks": 2.000, "pane_explodes": 3.000, "air_roars": 6.000}
 STILLS = (1.00, 2.00, 3.00, 6.00,)
 
-PAO_AT = np.array([1.98, 1.5, 0.0])
+PAO_AT = np.array([2.22, 1.65, 0.0])  # stepped clear of the round table: no chin-on-tabletop clip
 CORNER = np.array([2.6, 2.7, 1.9])
 
 
@@ -43,7 +43,9 @@ def act(t):
     pose = dict(moves.alive(t, seed=93), at=tuple(PAO_AT), heading=-58.0)
     pose.update(props.ARMS["chest"])
     pose["head_nod"] = pose.get("head_nod", 0.0) - 14.0 * fx.smooth(f, 30, 42)  # up at the pane as cracks creep
-    flat = fx.smooth(f, 72, 24)
+    if fx.smooth(f, 48, 24) > 0.01:
+        pose = moves.face(pose, "scared", 0.7 * fx.smooth(f, 48, 24))  # flinch starts on the crack ramp (f48+)
+    flat = fx.smooth(f, 60, 24)  # flatten begins BEFORE the burst cue
     pose["bow"] = pose.get("bow", 0.0) + 20.0 * flat
     pose["head_nod"] = pose.get("head_nod", 0.0) + 22.0 * flat  # head tucked down over the seed
     pose["crouch"] = pose.get("crouch", 0.0) + 10.0 * flat
@@ -61,7 +63,7 @@ def tick(stage, t):
             loftset.crack(stage, 0.15 + 0.35 * fx.smooth(f, 24, 12) + 0.5 * fx.smooth(f, 48, 12))
             loftset.burst(stage, -1.0)
         else:
-            loftset.burst(stage, (f - 72) / 24.0)
+            loftset.burst(stage, (f - 66) / 24.0)  # shards already flying at the f72 burst frame
         loftset.dust(stage, t)
         loftset.capsule(stage, False)
         seed = stage.kept["set"]["capsule"]
