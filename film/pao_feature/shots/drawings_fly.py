@@ -112,8 +112,9 @@ def act(t):
     pose["crouch"] = pose.get("crouch", 0.0) + 12.0
     pose["bow"] = pose.get("bow", 0.0) + 16.0
     pose["head_yaw"] = 30.0 * fx.smooth(f, 290, 30)  # turns his head toward the cyan lamp
+    pose["head_nod"] = pose.get("head_nod", 0.0) - 14.0 * fx.smooth(f, 290, 30)  # chin up-left at the lamp
     pose["head_tilt"] = 8.0 * fx.smooth(f, 290, 30)
-    pose["eyes"] = mf.lids(0.4, 0.0)
+    pose["eyes"] = mf.lids(0.4 * (1.0 - fx.smooth(f, 240, 40)), 0.0)  # opens toward the lamp late
     pose["breath"] = 0.5 + 0.5 * math.sin(2 * math.pi * t / 2.8)
     return pose
 
@@ -138,9 +139,10 @@ def tick(stage, t):
             damp = (1.0 - 0.85 * fx.smooth(f, 165, 25)) if name == "keepers" else 1.0  # faces lens during the close pass
             rot = Euler((u * 5.0 * damp, u * 3.0 * damp, u * 4.0 * damp)).to_matrix().to_4x4()
             thing.matrix_world = Matrix.Translation(Vector(pos)) @ rot @ Matrix.Translation(-rest_pos) @ rest
-            if name == "keepers" and f > 192:  # vanishes into the mist at the hole
-                s = max(0.05, 1.0 - 0.9 * fx.smooth(f, 192, 14))
-                thing.scale = (s, s, s)
+            _sc = 1.0
+            if u >= 0.92:  # ALL drawings scale out past the hole (no frozen hoverers at f252+)
+                _sc = max(0.05, 1.0 - 0.95 * fx.smooth(u, 0.92, 1.0))
+            thing.scale = (_sc, _sc, _sc)
     except Exception:
         pass
     try:

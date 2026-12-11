@@ -17,7 +17,7 @@ SET = "loft"
 CUES = {"mouth_closes": 3.750, "capsule_descends": 7.500, "chest_reached": 10.500, "chord_swells": 13.000, "seed_held": 17.000}
 STILLS = (3.75, 7.50, 10.50, 13.00, 17.00,)
 
-PAO_AT = np.array([2.22, 1.65, 0.0])  # stepped clear of the round table (STAND 1.55,1.2)
+PAO_AT = np.array([2.12, 1.59, 0.0])  # stepped clear of table, back clear of +x wall (2.50)
 
 
 def camera(t):
@@ -25,8 +25,8 @@ def camera(t):
     f = t * 24.0
     back = fx.smooth(f, 168, 120)
     at = np.array([0.7, 0.1, 0.95]) * (1.0 - back) + np.array([1.05, -0.25, 1.05]) * back  # loft VIEWS[hug] azimuth (-x, lower): pane reads over his right shoulder
-    look0 = np.array([1.9, 1.5, 0.9])
-    look1 = np.array([2.0, 1.55, 0.72])  # whole capsule framed mouth->heart, nothing cropped
+    look0 = np.array([1.86, 1.43, 0.9])
+    look1 = np.array([1.96, 1.49, 0.72])  # shifted with PAO_AT; whole capsule framed mouth->heart
     look = look0 * (1.0 - back) + look1 * back
     return dict(at=tuple(at), look=tuple(look), lens=40.0, blur=0.4)
 

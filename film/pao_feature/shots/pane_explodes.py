@@ -17,7 +17,7 @@ SET = "loft"
 CUES = {"first_crack": 1.000, "three_cracks": 2.000, "pane_explodes": 3.000, "air_roars": 6.000}
 STILLS = (1.00, 2.00, 3.00, 6.00,)
 
-PAO_AT = np.array([2.22, 1.65, 0.0])  # stepped clear of the round table: no chin-on-tabletop clip
+PAO_AT = np.array([2.12, 1.59, 0.0])  # stepped clear of table, back clear of +x wall (2.50)
 CORNER = np.array([2.6, 2.7, 1.9])
 
 

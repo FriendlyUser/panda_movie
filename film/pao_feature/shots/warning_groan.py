@@ -17,7 +17,7 @@ SET = "loft"
 CUES = {"lantern_swings": 1.000, "seismic_groan": 4.000, "eyes_to_belly": 7.000, "glass_ticks_quicken": 12.000}
 STILLS = (1.00, 4.00, 7.00, 12.00,)
 
-PAO_AT = np.array([2.22, 1.65, 0.0])  # stepped clear of the round table (STAND 1.55,1.2)
+PAO_AT = np.array([2.12, 1.59, 0.0])  # stepped clear of table, back clear of +x wall (2.50)
 WIN = np.array([0.0, -3.0, 1.45])
 
 

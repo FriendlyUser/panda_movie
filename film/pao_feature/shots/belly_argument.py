@@ -17,8 +17,8 @@ SET = "loft"
 CUES = {"jaw_trembles": 1.500, "tummy_rumble": 5.000, "ears_droop": 9.000, "hunger_wars": 14.000}
 STILLS = (1.50, 5.00, 9.00, 14.00,)
 
-PAO_AT = np.array([2.22, 1.65, 0.0])  # stepped clear of the round table (STAND 1.55,1.2)
-CAP_T = np.array([1.67, 1.31, 0.72])
+PAO_AT = np.array([2.12, 1.59, 0.0])  # stepped clear of table, back clear of +x wall (2.50)
+CAP_T = np.array([1.81, 1.40, 0.72])  # shifted with PAO_AT (jaw aim centred)
 
 
 def camera(t):
@@ -72,7 +72,7 @@ def tick(stage, t):
         try:  # capsule hovers inches from the open jaw, lid clear of teeth
             from mathutils import Matrix as _Mx9
             _rt = seed["capsule"]
-            _rt.matrix_world = _Mx9.Translation((0.0, 0.0, -0.025)) @ _rt.matrix_world
+            _rt.matrix_world = _Mx9.Translation((-0.017, -0.011, -0.025)) @ _rt.matrix_world  # -0.02fwd + -0.025z: hovers inches from jaw
         except Exception:
             pass
         props.frost(stage, seed, 0.15)

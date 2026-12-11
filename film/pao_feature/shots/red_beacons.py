@@ -17,7 +17,7 @@ SET = "loft"
 CUES = {"beacons_pulse": 1.000, "alarm_two_tone": 3.000, "mist_rips": 6.000, "pao_crouches": 9.000}
 STILLS = (1.00, 3.00, 6.00, 9.00,)
 
-PAO_AT = np.array([2.22, 1.65, 0.0])  # stepped clear of the round table (STAND 1.55,1.2)
+PAO_AT = np.array([2.12, 1.59, 0.0])  # stepped clear of table, back clear of +x wall (2.50)
 CORNER = np.array([2.6, 2.7, 1.9])
 
 
@@ -79,7 +79,7 @@ def act(t):
     pose["eyes"] = mf.lids(0.85 * fx.smooth(f, 190, 40), 0.0)
     pose["ears"] = ((4 + 14 * crouch, 2 + 20 * crouch), (4 + 14 * crouch, 2 + 20 * crouch))
     if fx.smooth(f, 0, 30) > 0.01:
-        pose = moves.face(pose, "scared", 0.55 * fx.smooth(f, 0, 30))  # terror from S093 carries in
+        pose = moves.face(pose, "scared", 0.55)  # terror held from f0 (S093 cut continuity)
     pose["breath"] = 0.5 + 0.5 * math.sin(2 * math.pi * t / 2.8)
     return pose
 
@@ -99,12 +99,6 @@ def tick(stage, t):
         props.glow(stage, seed, 2.4)
     except Exception:
         pass
-    gust = fx.smooth(f, 120, 30)  # hurricane mist rips toward the hole
-    for p, home, i in kept.get("papers", []):
-        u = ((f * 0.011 + i * 0.37) % 1.0) * gust
-        pos = home * (1.0 - u) + CORNER * u + np.array([0.0, 0.0, 0.25 * math.sin(u * 9.0 + i)])
-        p.location = tuple(pos)
-        p.rotation_euler = (u * 7.0 + i, u * 5.0, u * 3.0)
     if f >= 130:
         dtf = (t - 144 / 24.0) % 2.0
         places, there = fx.fly(kept["stream"], dtf, pull=0.5, floor=0.1)

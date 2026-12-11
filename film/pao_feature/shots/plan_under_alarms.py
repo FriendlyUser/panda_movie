@@ -49,20 +49,19 @@ def _ball(stage, name, centre, radii, material):
 
 
 def camera(t):
-    """Locked off, dead square on the plan."""
-    return dict(at=(1.55, -2.55, 1.70), look=tuple(BOARD), lens=50.0, blur=0.3)
+    """Locked off, dead square on the plan (closer: art fills ~2/3 frame height)."""
+    return dict(at=(1.55, -1.55, 1.70), look=tuple(BOARD), lens=50.0, blur=0.3)
 
 
 def dress(stage):
     kept = stage.kept
     try:
-        pic = stage.picture("s096_plan", pictures.made("plan"), at=tuple(BOARD + np.array([0.0, -0.03, 0.0])), wide=0.85, glows=0.05)  # the real crayon plan (pictures.py), upright facing -y
+        pic = stage.picture("s096_plan", pictures.made("plan"), at=tuple(BOARD + np.array([0.0, -0.03, 0.0])), wide=0.95, glows=0.05)  # the real crayon plan (pictures.py), upright facing -y
         pic.visible_shadow = False
     except Exception:
         pic = None
     kept["planpic"] = pic
-    flap = _ball(stage, "s096_flap", (1.20, BOARD[1] - 0.045, 1.16), (0.065, 0.008, 0.055), stage.paint("s096_flapm", "#ddd5c2", rough=0.95))  # loose bottom corner
-    kept["flap"] = flap
+    kept["flap"] = None  # corner flutter rides the picture itself (rotation rattle in tick)
     caster = _ball(stage, "s096_caster", (1.15, 0.35, 2.55), (0.16, 0.10, 0.19), stage.paint("s096_castm", "#101216", rough=1.0))  # unseen helmet-shaped shadow caster
     try:
         caster.visible_camera = False
@@ -88,6 +87,14 @@ def tick(stage, t):
     except Exception:
         pass
     gust = 0.6 + 0.4 * math.sin(f * 0.22)
-    kept["flap"].rotation_euler = (0.35 * gust * math.sin(f * 1.9), 0.0, 0.15 * gust * math.cos(f * 1.6))  # loose corner rattles fiercely
+    _pic = kept.get("planpic")
+    if _pic is not None:  # whole sheet rattles in the draft (corner-first micro-rotation)
+        try:
+            _r0 = _pic.rotation_euler
+            _pic.rotation_euler = (_r0.x + 0.02 * gust * math.sin(f * 1.9), _r0.y, _r0.z + 0.012 * gust * math.cos(f * 1.6))
+        except Exception:
+            pass
     sw = fx.smooth(f, 252, 95)
-    kept["caster"].location = (1.15 + 0.85 * sw, 0.35, 2.55 + 0.50 * sw)  # cast shadow sweeps Earth side upward, leaves out of frame
+    _cs = 0.001 if f < 252 else 1.0  # off-beam (no shadow) until the sweep cue
+    kept["caster"].scale = (_cs, _cs, _cs)
+    kept["caster"].location = (1.15 + 0.85 * sw, 0.35, 2.55 + 0.50 * sw)  # cast shadow sweeps Earth side upward, leaves out of frame by f347

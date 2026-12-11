@@ -102,6 +102,6 @@ def tick(stage, t):
         _cap = (_pl + _pr) / 2.0 + np.array([0.0, 0.0, 0.06])
         kept["greenlamp"].location = tuple(_cap + np.array([0.0, 0.0, 0.10]))
         _fogk = 0.15 + 0.30 * mf.bump(f, 180, 110)  # breath fogs a spot on the glass, then clears
-        props.frost(stage, seed, k=_fogk)
+        props.frost(stage, seed, k=_fogk)  # (single frost call; duplicate below removed)
     except Exception:
         pass
