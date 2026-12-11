@@ -84,7 +84,7 @@ def tick(stage, t):
     seed = kept["seed"]
     props.carry(stage, seed, "paw_r", t)  # seed anchored to clamped right paw while left arm works
     props.glow(stage, seed, 1.4)
-    props.visor(stage, rig, k=0.0)  # readout dark until S101 wakes it
+    props.visor(stage, kept["helmet_rig"], k=0.0)  # readout dark until S101 wakes it
     rig = kept["helmet_rig"]
     on = _on(f)
     if f < 80.0:

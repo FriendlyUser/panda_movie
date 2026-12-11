@@ -79,7 +79,7 @@ def dress(stage):
             tooth.location = (-sgn * 0.45, -0.36 + 0.36 * j, 0.0)
             tooth.parent = leaf
     kept["lantmat"] = stage.glow("s102_lantglow", "#ffb347", 2.2, lights=False)
-    kept["lant"] = _ball(stage, "s102_lant", (GRATE_C[0], GRATE_C[1], 0.075), (0.11, 0.11, 0.035), kept["lantmat"])
+    kept["lant"] = _ball(stage, "s102_lant", (GRATE_C[0], GRATE_C[1], 0.06), (0.07, 0.07, 0.025), kept["lantmat"])  # small ember in the gap, not a disc
     kept["lantlamp"] = stage.lamp(at=(GRATE_C[0], GRATE_C[1], 0.3), strength=5, colour="#ffb347", size=0.2, name="s102_lantlamp")
     kept["dustbits"] = []
     dustm = stage.paint("s102_dustm", "#9aa0a6", rough=1.0)
@@ -91,7 +91,7 @@ def act(t):
     f = t * 24.0
     kneel = fx.smooth(f, 120, 45)
     hug = fx.smooth(f, 300, 30)
-    at = np.array([0.62, 0.45, 0.0]) * (1.0 - kneel) + np.array([0.0, 0.32, 0.0]) * kneel  # start near post; kneels on deck at pit edge, leaning over
+    at = np.array([0.62, 0.45, 0.0]) * (1.0 - kneel) + np.array([0.0, 0.18, 0.0]) * kneel  # on deck fully south of pit edge (0.27), leaning over it
     heading = moves.turned(0.0, 95.0, fx.smooth(f, 0, 55))
     heading = moves.turned(heading, 185.0, fx.smooth(f, 120, 45))
     pose = dict(moves.alive(t, seed=102), at=tuple(at), heading=heading)
@@ -102,7 +102,7 @@ def act(t):
     arm_l = mf.mix(arm_l, slap, fx.smooth(f, 56, 6))  # strike lands f60 = button_clunk cue
     arm_l = mf.mix(arm_l, mf.arm(*props.ARMS["chest"]["arm_l"]), fx.smooth(f, 84, 24))
     pose["arm_l"] = arm_l
-    pose["bow"] = pose.get("bow", 0.0) + 30.0 * kneel * (1.0 - hug)  # leaning over the pit from its edge
+    pose["bow"] = pose.get("bow", 0.0) + 34.0 * kneel * (1.0 - hug)  # leaning over the pit from its edge
     pose["head_nod"] = pose.get("head_nod", 0.0) + 18.0 * kneel * (1.0 - hug) + 4.0 * mf.bump(f, 60, 9)
     pose["breath"] = 0.5 + 0.5 * math.sin(2.0 * math.pi * t / 1.4)
     pose["mouth"] = 0.14
@@ -122,9 +122,9 @@ def tick(stage, t):
     for leaf, sgn in zip(kept["leaves"], (-1, 1)):
         leaf.location = (GRATE_C[0] + sgn * (0.86 - 0.84 * close), GRATE_C[1], 0.068)
     gut = (1.0 - fx.smooth(f, 180, 102)) * (0.65 + 0.35 * math.sin(f * 2.3) * math.sin(f * 0.37))
-    stage.glows(kept["lantmat"], 2.6 * max(gut, 0.0))
+    stage.glows(kept["lantmat"], 1.4 * max(gut, 0.0))
     try:
-        kept["lantlamp"].data.energy = 7.0 * max(gut, 0.0)
+        kept["lantlamp"].data.energy = 1.4 * max(gut, 0.0)
     except Exception:
         pass
     ls = max(0.001, 1.0 - fx.smooth(f, 274, 22))

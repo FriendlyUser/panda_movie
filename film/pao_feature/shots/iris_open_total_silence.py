@@ -86,7 +86,7 @@ def dress(stage):
         _ball(stage, "s103_star%d" % i, (r * math.cos(a), 1.855, 1.9 + r * math.sin(a)), (s, s * 0.4, s), starm)
     kept["frostmat"] = props._chalky(stage.paint("s103_frostm", "#dff2fa", rough=1.0), "#dff2fa", see=0.85, soft=True)  # round motes, not cubes
     kept["plume"] = _ball(stage, "s103_plume", (0.0, 1.55, 0.9), (0.35, 0.35, 0.5),
-                          props._chalky(stage.paint("s103_plumem", "#eef4fa", rough=1.0), "#eef4fa", see=0.55, soft=True))
+                          props._chalky(stage.paint("s103_plumem", "#eef4fa", rough=1.0), "#eef4fa", glow=0.55, see=0.45, soft=True))  # wispy rush, readable at full res
     kept["streaks"] = []
     for i in range(4):
         kept["streaks"].append(_box(stage, "s103_streak%d" % i, (0.0, 0.0, 0.0), (0.07, 0.07, 1.5), kept["plume"].data.materials[0]))
@@ -165,9 +165,9 @@ def tick(stage, t):
     plume = kept["plume"]
     if 150.0 <= f < 210.0:
         u = fx.smooth(f, 150, 58)
-        plume.location = (0.05 * u, 1.55 + 0.38 * u, 0.9 + 1.05 * u)  # rushes up past Pao through the ring
-        s = 0.4 + 2.9 * u
-        plume.scale = (s, s, s)
+        plume.location = (0.05 * u, 1.55 + 0.42 * u, 1.15 + 0.95 * u)  # rushes up past Pao through the ring
+        s = 0.4 + 2.4 * u
+        plume.scale = (s, s, s * 1.25)  # stretched rush, not a blob
     else:
         plume.scale = (0.001, 0.001, 0.001)  # flashes away instantly at total silence
     for i, st in enumerate(kept["streaks"]):
